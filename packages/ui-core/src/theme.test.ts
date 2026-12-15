@@ -116,6 +116,7 @@ function contrastFailures(
 }
 
 const BACKDROPS = ["#ffffff", "#808080", "#000000"] as const;
+/** Native draws a flat tint, `tint.top` or `tint.denseTop`. The web tests cover the bottom stop of the gradient. */
 const GLASS_STOPS = ["top", "denseTop"] as const;
 
 /** A glass tint (`#rrggbbaa`) laid over an opaque backdrop. */
