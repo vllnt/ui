@@ -5,10 +5,10 @@ import type {
   AgentUiMessage,
   AgentUiPart,
   AgentUiProblem,
+  AgentUiTerminalStatus,
   FoldResult,
   SourceDetails,
   StreamedPart,
-  Terminal,
   ToolFailure,
   ToolPart,
 } from "./agent";
@@ -46,7 +46,7 @@ it("exports the part types that callers used to rebuild with Extract", () => {
   expectTypeOf<
     Extract<ToolPart["result"], { status: "error" }>
   >().toExtend<ToolFailure>();
-  expectTypeOf<Terminal>().toEqualTypeOf<
+  expectTypeOf<AgentUiTerminalStatus>().toEqualTypeOf<
     Exclude<AgentUiMessage["status"], "streaming">
   >();
 });

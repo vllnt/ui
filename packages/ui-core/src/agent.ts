@@ -22,7 +22,7 @@ type TextPartEvent<TKind extends "reasoning" | "text"> = PartRef &
     | { type: `${TKind}.start` }
   );
 /** How a message ends. */
-export type Terminal = "aborted" | "complete" | "error";
+export type AgentUiTerminalStatus = "aborted" | "complete" | "error";
 
 /** What a source part carries: a title, a url, or both. */
 export type SourceDetails = {
@@ -59,7 +59,7 @@ export type AgentUiEventV1 = {
       role: "assistant" | "developer" | "system" | "user";
       type: "message.start";
     })
-  | (MessageRef & { status: Terminal; type: "message.finish" })
+  | (MessageRef & { status: AgentUiTerminalStatus; type: "message.finish" })
   | (PartRef & SourceDetails & { type: "source.add" })
   | TextPartEvent<"reasoning">
   | TextPartEvent<"text">
@@ -107,7 +107,7 @@ export type AgentUiMessage = {
   readonly id: string;
   readonly parts: readonly AgentUiPart[];
   readonly role: Extract<AgentUiEventV1, { type: "message.start" }>["role"];
-  readonly status: "streaming" | Terminal;
+  readonly status: "streaming" | AgentUiTerminalStatus;
 };
 
 export type AgentUiInterrupt = {
@@ -170,7 +170,7 @@ function isPending(part: ToolPart): boolean {
 
 function settleMessage(
   message: AgentUiMessage,
-  status: Terminal,
+  status: AgentUiTerminalStatus,
   error?: AgentUiProblem,
 ): AgentUiMessage {
   const parts = message.parts.map((part): AgentUiPart => {
