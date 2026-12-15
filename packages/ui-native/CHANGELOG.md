@@ -15,6 +15,7 @@ All notable changes to `@vllnt/ui-native` are documented in this file.
 - `expo-glass-effect` and `expo-blur` are optional peer dependencies. They load through a `require` in a `try` block, so Metro treats them as optional and an app without them still bundles. The ESM build rewrites that `require`, so `tsup` restores it after the build and `pack:check` fails the package when a published file still has the rewritten form.
 
 - `GlassCard`, `Kbd` and `ThemeToggle`, which closes three web parity gaps.
+- `SceneList`, the native stand-in for the `@vllnt/ui-3d` scene components (S6, #678). It draws a `@vllnt/ui-core/scene` `SceneSpec` as one `HoloPanel` per node, in `spec.nodes` order (the reading order of the web `SceneA11yMirror`), each lifted by its `placement.depth` token, with a button for each intent the node lists (`activate`, `dismiss`, `next`, `previous`) that calls `onAction(intent, node)`, as the web `SceneA11yMirror` does for a click or a key. There is no GL: only the depth is used, not the position or rotation, and depth lifts a panel without reordering it. The buttons are at least 44 points wide and tall, and the panels draw solid under Reduce Transparency, as `HoloPanel` does. Unlike the web mirror, whose `label` names the list and defaults to "Scene", it has no `label` prop: the list has the list role and each panel's heading names its node. Import it from `@vllnt/ui-native/scene-list`.
 
 ### Changed
 
