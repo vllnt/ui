@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { models } from "../emit.ts";
-import { canonical, referenceMarkup, units } from "./fixtures.ts";
+import { canonical, referenceMarkup, units } from "../fixtures.ts";
+import { vueNode } from "./fixtures.ts";
 import { files, generation } from "./generate.ts";
 import { loadVue } from "./harness.ts";
 
@@ -46,7 +47,7 @@ test("renders every Badge, Heading and Button case like the React reference", as
   assert.ok(all.length > 250, "Expected the Badge, Heading and Button cases");
   const different: { id: string; vue: string[]; react: string[] }[] = [];
   for (const unit of all) {
-    const vue = canonical(await bundle.renderToString(bundle.createSSRApp({ render: () => unit.vue(bundle) })));
+    const vue = canonical(await bundle.renderToString(bundle.createSSRApp({ render: () => vueNode(unit, bundle) })));
     const react = canonical(referenceMarkup(unit));
     if (JSON.stringify(vue) !== JSON.stringify(react)) different.push({ id: unit.id, vue, react });
   }
