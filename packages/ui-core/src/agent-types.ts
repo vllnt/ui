@@ -13,3 +13,13 @@ export type AgentUiProblem = {
   readonly code?: string;
   readonly message: string;
 };
+
+/** The `code` of the error `reduceAgentUiEvent` returns when it rejects an event. */
+export type AgentUiFoldErrorCode =
+  | "invalid-patch"
+  | "invalid-sequence"
+  | "invalid-transition"
+  | "sequence-gap"
+  | "stream-mismatch"
+  | "unsupported-event"
+  | "unsupported-version";

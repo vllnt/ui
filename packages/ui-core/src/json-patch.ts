@@ -11,7 +11,14 @@ export type PatchOp =
   | { op: "add" | "replace" | "test"; path: string; value: Json }
   | { op: "remove"; path: string };
 
-class PatchError extends Error {}
+class PatchError extends Error {
+  readonly index?: number;
+
+  constructor(message: string, index?: number) {
+    super(message);
+    if (index !== undefined) this.index = index;
+  }
+}
 
 function parsePointer(path: string): readonly string[] {
   if (path === "") return [];
@@ -187,25 +194,29 @@ function applyOperation(
   }
 }
 
-/** Copy edited ancestors while applying a patch. Publish the result after every operation succeeds. */
+function applyAt(
+  document: Json | undefined,
+  operation: PatchOp,
+  index: number,
+): Json | undefined {
+  try {
+    return applyOperation(document, operation);
+  } catch (error) {
+    if (!(error instanceof PatchError)) throw error;
+    throw new PatchError(error.message, index);
+  }
+}
+
+/**
+ * Copy edited ancestors while applying a patch. Publish the result after every operation succeeds.
+ * A failure names the zero-based `index` of the operation that caused it, when one did.
+ */
 export function applyJsonPatch(
   document: Json,
   operations: readonly PatchOp[],
-): { message: string; ok: false } | { ok: true; value: Json } {
+): { index?: number; message: string; ok: false } | { ok: true; value: Json } {
   try {
-    const value = operations.reduce<Json | undefined>(
-      (current, operation, index) => {
-        try {
-          return applyOperation(current, operation);
-        } catch (error) {
-          if (!(error instanceof PatchError)) throw error;
-          throw new PatchError(
-            `Patch operation ${String(index + 1)}: ${error.message}`,
-          );
-        }
-      },
-      document,
-    );
+    const value = operations.reduce<Json | undefined>(applyAt, document);
     if (value === undefined) {
       return {
         message: "Patch must leave a JSON document at the root.",
@@ -215,6 +226,10 @@ export function applyJsonPatch(
     return { ok: true, value };
   } catch (error) {
     if (!(error instanceof PatchError)) throw error;
-    return { message: error.message, ok: false };
+    return {
+      message: error.message,
+      ok: false,
+      ...(error.index === undefined ? {} : { index: error.index }),
+    };
   }
 }
