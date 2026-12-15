@@ -72,7 +72,64 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
   [
     "a missing field",
     withButton({ ...validButton, name: undefined }),
-    "components.button.name must be non-empty text.",
+    "components.button.name must be text that is not blank.",
+    "both reject",
+  ],
+  [
+    "a blank name",
+    withButton({ ...validButton, name: "  " }),
+    "components.button.name must be text that is not blank.",
+    "both reject",
+  ],
+  [
+    "a blank description",
+    withButton({ ...validButton, description: "  " }),
+    "components.button.description must be text that is not blank.",
+    "both reject",
+  ],
+  [
+    "a blank prop description",
+    withButton({
+      ...validButton,
+      props: {
+        size: {
+          default: "md",
+          description: "  ",
+          type: "enum",
+          values: ["md"],
+        },
+      },
+    }),
+    "components.button.props.size.description must be text that is not blank.",
+    "both reject",
+  ],
+  [
+    "a blank part description",
+    withButton({ ...validButton, parts: { icon: { description: "  " } } }),
+    "components.button.parts.icon.description must be text that is not blank.",
+    "both reject",
+  ],
+  [
+    "a blank inherits",
+    withButton({ ...validButton, platforms: { web: { inherits: "  " } } }),
+    "components.button.platforms.web.inherits must be text that is not blank.",
+    "both reject",
+  ],
+  [
+    "a blank accessibility role",
+    withButton({ ...validButton, accessibility: { role: "  " } }),
+    "components.button.accessibility.role must be text that is not blank.",
+    "both reject",
+  ],
+  [
+    "a blank enum value",
+    withButton({
+      ...validButton,
+      props: {
+        size: { description: "Size.", type: "enum", values: ["md", " "] },
+      },
+    }),
+    "components.button.props.size.values must hold numbers or text that is not blank.",
     "both reject",
   ],
   [

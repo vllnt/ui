@@ -175,7 +175,8 @@ export * from "./components/atoms/typewriter/typewriter";
 export * from "./components/molecules/view-switcher/view-switcher";
 export * from "./components/molecules/workspace-switcher/workspace-switcher";
 export * from "./components/molecules/world-clock-bar/world-clock-bar";
-export { GlassSurface, useGlassTextColor } from "./primitives/glass-surface";
+export { useGlassTextColor } from "./primitives/glass-context";
+export { GlassSurface } from "./primitives/glass-surface";
 export type { GlassSurfaceProps } from "./primitives/glass-surface";
 export { IntentScope, useIntentTarget } from "./primitives/intent-scope";
 export type {

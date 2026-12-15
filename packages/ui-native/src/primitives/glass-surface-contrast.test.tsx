@@ -12,9 +12,10 @@ import {
 } from "../tests/glass-fixtures";
 import { styleOf } from "../tests/test-utils";
 
+import { useGlassTextColor } from "./glass-context";
 import { glassRenderer } from "./glass-peers";
 import type { GlassRenderer } from "./glass-renderer";
-import { GlassSurface, useGlassTextColor } from "./glass-surface";
+import { GlassSurface } from "./glass-surface";
 
 jest.mock("./glass-peers", () => ({ glassRenderer: jest.fn() }));
 

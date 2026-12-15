@@ -2,17 +2,20 @@
 
 import { type ReactNode, type Ref, useEffect, useRef } from "react";
 
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text as NativeText, type View } from "react-native";
 
 import {
   type PlacementProps,
   useAnchoredPanel,
 } from "../../../primitives/anchored-placement";
+import { GlassSurface } from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import type { MaterialProps } from "../../../primitives/material";
 import {
   ModalLayer,
   type ModalLayerCloseReason,
 } from "../../../primitives/modal-layer";
+import { SurfaceText } from "../../../primitives/surface-text";
 import { typeStyle } from "../../../primitives/type-style";
 import {
   controllableOptions,
@@ -21,33 +24,37 @@ import {
 import { useReducedMotion } from "../../../primitives/use-reduced-motion";
 import { useTheme } from "../../../theme/theme-provider";
 
-/** Props for explicit press and accessibility-help tooltip semantics. */
-export type TooltipProps = PlacementProps & {
-  readonly children: ReactNode;
-  readonly closeLabel: string;
-  readonly defaultOpen?: boolean;
-  /**
-   * Milliseconds between pressing the trigger and the tooltip opening, for
-   * pointer-free hover-intent parity. Defaults to 0: a press opens it at once
-   * (web waits 700 ms for hover intent). Pressing again before it opens
-   * cancels it.
-   */
-  readonly delayDuration?: number;
-  readonly helpHint: string;
-  readonly label: string;
-  readonly onOpenChange?: (open: boolean) => void;
-  readonly onRequestClose?: (reason: ModalLayerCloseReason) => void;
-  readonly open?: boolean;
-  readonly ref?: Ref<View>;
-  readonly trigger: ReactNode;
-  readonly triggerLabel: string;
-};
+/**
+ * Props for explicit press and accessibility-help tooltip semantics. The
+ * panel draws on glass by default; `material="solid"` opts out.
+ */
+export type TooltipProps = MaterialProps &
+  PlacementProps & {
+    readonly children: ReactNode;
+    readonly closeLabel: string;
+    readonly defaultOpen?: boolean;
+    /**
+     * Milliseconds between pressing the trigger and the tooltip opening, for
+     * pointer-free hover-intent parity. Defaults to 0: a press opens it at once
+     * (web waits 700 ms for hover intent). Pressing again before it opens
+     * cancels it.
+     */
+    readonly delayDuration?: number;
+    readonly helpHint: string;
+    readonly label: string;
+    readonly onOpenChange?: (open: boolean) => void;
+    readonly onRequestClose?: (reason: ModalLayerCloseReason) => void;
+    readonly open?: boolean;
+    readonly ref?: Ref<View>;
+    readonly trigger: ReactNode;
+    readonly triggerLabel: string;
+  };
 
 const styles = StyleSheet.create({
-  anchored: { borderWidth: 1, maxWidth: 320, minWidth: 160 },
+  anchored: { maxWidth: 320, minWidth: 160 },
   close: { alignItems: "center", justifyContent: "center" },
   content: { flex: 1, justifyContent: "center" },
-  surface: { alignSelf: "center", borderWidth: 1, maxWidth: 420, width: "88%" },
+  surface: { alignSelf: "center", maxWidth: 420, width: "88%" },
   trigger: {
     alignItems: "center",
     justifyContent: "center",
@@ -68,6 +75,7 @@ function Tooltip({
   delayDuration = 0,
   helpHint,
   label,
+  material,
   onOpenChange,
   onRequestClose,
   open,
@@ -128,9 +136,9 @@ function Tooltip({
         style={styles.trigger}
       >
         {typeof trigger === "string" || typeof trigger === "number" ? (
-          <Text style={typeStyle(theme, "bodySmall", "foreground")}>
+          <NativeText style={typeStyle(theme, "bodySmall", "foreground")}>
             {trigger}
-          </Text>
+          </NativeText>
         ) : (
           trigger
         )}
@@ -143,33 +151,30 @@ function Tooltip({
         ref={ref}
         visible={visible}
       >
-        <View
+        <GlassSurface
+          elevated
+          material={material}
           onLayout={placement.onLayout}
           style={[
             placement.style ? styles.anchored : styles.surface,
             {
-              backgroundColor: theme.colors.popover,
-              borderColor: theme.colors.border,
               borderRadius: theme.radius.md,
               gap: theme.spacing[3],
               padding: theme.spacing[4],
             },
             placement.style,
           ]}
+          variant="dense"
         >
-          <Text
+          <SurfaceText
             accessibilityRole="header"
-            style={typeStyle(theme, "bodySmall", {
-              color: "popoverForeground",
-              fontWeight: theme.typography.fontWeight.label,
-            })}
+            scale="bodySmall"
+            weight="label"
           >
             {label}
-          </Text>
+          </SurfaceText>
           {typeof children === "string" || typeof children === "number" ? (
-            <Text style={typeStyle(theme, "bodySmall", "popoverForeground")}>
-              {children}
-            </Text>
+            <SurfaceText scale="bodySmall">{children}</SurfaceText>
           ) : (
             children
           )}
@@ -188,11 +193,11 @@ function Tooltip({
               },
             ]}
           >
-            <Text style={{ color: theme.colors.secondaryForeground }}>
+            <NativeText style={{ color: theme.colors.secondaryForeground }}>
               {closeLabel}
-            </Text>
+            </NativeText>
           </InteractivePressable>
-        </View>
+        </GlassSurface>
       </ModalLayer>
     </>
   );
