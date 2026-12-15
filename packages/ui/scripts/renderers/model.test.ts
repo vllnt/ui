@@ -144,10 +144,8 @@ test("carries Button's native roots and Web Component attribute ownership", () =
   assert.equal(wc.root, "light-dom-button");
   assert.deepEqual(wc.attributes, {
     disabled: "presence",
-    mirror: ["disabled", "type", "form", "name", "value"],
+    mirror: ["disabled", "type", "form", "name", "value", "aria-*"],
     mirroredRemoval: "clear-mirror",
-    move: ["aria-*", "data-*", "remaining-button-and-global"],
-    movedUpdates: "host",
     observe: "host-attribute-mutations",
   });
   assert.equal(root.slot.attributePrecedence, "child");
@@ -207,11 +205,12 @@ test("rejects Web Component hosts that cannot forward attributes throughout thei
   for (const override of [
     { host: "button-role" },
     { root: "shadow-dom-button" },
-    { attributes: { ...wc.attributes, mirror: ["type", "form", "name", "value"] } },
-    { attributes: { ...wc.attributes, move: ["data-*", "remaining-button-and-global"] } },
+    { attributes: { ...wc.attributes, mirror: ["type", "form", "name", "value", "aria-*"] } },
+    { attributes: { ...wc.attributes, mirror: ["disabled", "type", "form", "name", "value"] } },
+    { attributes: { ...wc.attributes, mirror: [...wc.attributes.mirror, "data-*"] } },
+    { attributes: { ...wc.attributes, move: ["aria-*", "data-*"] } },
     { attributes: { ...wc.attributes, disabled: "string-value" } },
     { attributes: { ...wc.attributes, mirroredRemoval: "keep-value" } },
-    { attributes: { ...wc.attributes, movedUpdates: "root" } },
     { attributes: { ...wc.attributes, observe: "connect-only" } },
   ]) {
     assert.throws(() => buildRendererModel("button", buttonContract, {

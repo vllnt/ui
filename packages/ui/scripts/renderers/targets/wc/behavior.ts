@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import type { Browser, Page } from "playwright";
 
+import { checkWCHostAttributes } from "./host-attributes.test-browser.ts";
 import { checkWCOwnership } from "./ownership.test-browser.ts";
 
 const markup = `<form id="local"><input name="field" value="initial"><vllnt-button id="inside" type="submit" name="intent" value="save" aria-label="Save" data-test="old">Save</vllnt-button><vllnt-button id="reset" type="reset">Reset</vllnt-button></form>
@@ -24,7 +25,6 @@ async function setup(page: Page, url: string) {
     const registered = registrations.defineBadge();
     if (registered !== registrations.defineBadge()) throw new Error("Duplicate registration changed constructor");
     registrations.defineHeading();
-    // Keep the host references before the renderers move the ids onto the real roots.
     const buttons = Object.fromEntries(["inside", "reset", "outside", "plain", "slot", "external-reset"]
       .map((id) => [id, document.getElementById(id)!]));
     const state = {
@@ -72,7 +72,7 @@ async function checkNativeClick(page: Page, replace: boolean) {
       state.nativeClick = { sameEvent: event === native, trusted: event.isTrusted, innerTarget: event.target === root };
     }, { once: true });
   }, replace);
-  await page.locator("button#inside").click();
+  await page.locator("vllnt-button#inside button").click();
   const observed = await page.evaluate(() => {
     const { state } = Reflect.get(window, "wcBehavior");
     const result = { clicks: state.clicks, submissions: state.submissions, ...state.nativeClick };
@@ -91,10 +91,9 @@ async function contract(page: Page, fault?: Fault) {
     const { inside, outside, reset, plain, slot } = buttons;
     const checks = {
       upgrade: Reflect.get(badge, "root") === authoredBadge && Reflect.get(badge, "size") === "inline" &&
-        authoredBadge.firstElementChild?.matches('[data-badge-dot][aria-hidden="true"]') && authoredBadge.getAttribute("data-preserved") === "true",
-      mirrored: ["type", "name", "value"].every((name) => inside.getAttribute(name) === inside.root.getAttribute(name)),
-      moved: !inside.hasAttribute("aria-label") && !inside.hasAttribute("data-test") &&
-        inside.root.getAttribute("aria-label") === "Save" && inside.root.dataset.test === "old",
+        authoredBadge.firstElementChild?.matches('[data-badge-dot][aria-hidden="true"]') && badge.getAttribute("data-preserved") === "true",
+      mirrored: ["type", "name", "value", "aria-label"].every((name) => inside.getAttribute(name) === inside.root.getAttribute(name)),
+      hostOnly: inside.id === "inside" && inside.dataset.test === "old" && !inside.root.id && !inside.root.hasAttribute("data-test"),
       defaultType: plain.root.type,
       slot: [slot.root.localName, slot.root.getAttribute("href"), slot.root.getAttribute("aria-label"), slot.root.getAttribute("title"), slot.root.getAttribute("name"), slot.root.getAttribute("value")],
     };
@@ -116,16 +115,18 @@ async function contract(page: Page, fault?: Fault) {
       authoredBadge.classList.contains("bg-destructive") && Reflect.get(badge, "size") === undefined;
     inside.setAttribute("data-test", "new");
     inside.setAttribute("name", "updated");
+    inside.setAttribute("aria-label", "Updated");
     inside.root.setAttribute("data-late", "root");
-    inside.setAttribute("data-late", "host");
     await Promise.resolve();
-    const updated = inside.root.dataset.test === "new" && !inside.hasAttribute("data-test") &&
-      inside.root.name === "updated" && inside.root.dataset.late === "host";
-    inside.removeAttribute("data-test");
-    inside.removeAttribute("data-late");
-    inside.removeAttribute("name");
-    const removed = !inside.root.hasAttribute("name") && !inside.root.hasAttribute("data-test") &&
+    const updated = inside.dataset.test === "new" && !inside.root.hasAttribute("data-test") &&
+      inside.root.name === "updated" && inside.root.getAttribute("aria-label") === "Updated" &&
       !inside.root.hasAttribute("data-late");
+    inside.removeAttribute("data-test");
+    inside.removeAttribute("aria-label");
+    inside.removeAttribute("name");
+    await Promise.resolve();
+    const removed = !inside.root.hasAttribute("name") && !inside.root.hasAttribute("aria-label") &&
+      !inside.hasAttribute("data-test") && !inside.hasAttribute("aria-label");
     inside.setAttribute("name", "intent");
     if (fault === "redispatch") inside.root.addEventListener("click", () => inside.dispatchEvent(new MouseEvent("click", { bubbles: true })));
     const innerClick = state.during(() => inside.root.click());
@@ -176,7 +177,7 @@ async function contract(page: Page, fault?: Fault) {
   assert.deepEqual(observed.reset, [1, "initial"]);
   assert.deepEqual(observed.externalReset, [1, "initial"], "[external-reset]");
   assert.deepEqual(observed.reenabledHost, { clicks: 1, submissions: ["local:intent=save"] }, "[reenabled-host-click]");
-  assert.deepEqual(observed.checks, { upgrade: true, mirrored: true, moved: true, defaultType: "button",
+  assert.deepEqual(observed.checks, { upgrade: true, mirrored: true, hostOnly: true, defaultType: "button",
     slot: ["a", "#saved", "Child label", "Child title", "child", "child"] });
   assert.equal(observed.slotTitle, "Child title");
   for (const name of ["lateUpgrade", "reconnected", "updated", "removed", "mirroredDisabled", "reenabled", "slotClassUpdated"] as const) assert.equal(observed[name], true, name);
@@ -196,6 +197,7 @@ export async function checkWCBehavior(browser: Browser, url: string) {
       else {
         await contract(page);
         await checkWCOwnership(page);
+        await checkWCHostAttributes(page);
       }
       assert.deepEqual(errors, []);
       console.log(fault ? `WC correctly rejected ${fault}: ${expected}` : "WC upgrade, reconnect, attributes, activation, forms and slots passed");

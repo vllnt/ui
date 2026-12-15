@@ -56,18 +56,14 @@ type DefinitionButtonRoot = {
     readonly wc: {
       readonly attributes: {
         readonly disabled: "presence";
-        /** Keep these inert input attributes on the host and mirror them to the semantic root. */
-        readonly mirror: readonly ["disabled", "type", "form", "name", "value"];
+        /**
+         * The only attributes that reach the root. The host keeps its own copy, so an edit or removal through any
+         * API updates the root. Every other attribute, including `id`, `slot`, `part`, `exportparts`, `hidden`, `role`,
+         * `tabindex` and `data-*`, stays on the host.
+         */
+        readonly mirror: readonly ["disabled", "type", "form", "name", "value", "aria-*"];
         /** Remove the forwarded value without clearing authored child attributes or the owned type default. */
         readonly mirroredRemoval: "clear-mirror";
-        /** Transfer all other forwarded attributes off the host so IDs, roles and ARIA live solely on the root. */
-        readonly move: readonly [
-          "aria-*",
-          "data-*",
-          "remaining-button-and-global",
-        ];
-        /** Edit or remove transferred attributes on the host. The observer transfers new host writes. */
-        readonly movedUpdates: "host";
         /** Read initial attributes and observe additions, changes and removals after connect. */
         readonly observe: "host-attribute-mutations";
       };

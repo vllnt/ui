@@ -42,6 +42,8 @@ export class RootOwnership {
     for (const name of this.ownedRoot.getAttributeNames()) {
       if (!attributes.has(name)) this.ownedRoot.removeAttribute(name);
     }
-    for (const [name, value] of attributes) this.ownedRoot.setAttribute(name, value);
+    for (const [name, value] of attributes) {
+      if (this.ownedRoot.getAttribute(name) !== value) this.ownedRoot.setAttribute(name, value);
+    }
   }
 }

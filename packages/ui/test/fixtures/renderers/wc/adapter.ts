@@ -17,16 +17,6 @@ function badgeContent(root: HTMLSpanElement, input: BadgeInput) {
   else root.append(input.children);
 }
 
-const badgeAttributes = new WeakMap<BadgeElement, readonly string[]>();
-
-function badgeAttrs(host: BadgeElement, values: BadgeInput["attrs"] = {}) {
-  for (const name of badgeAttributes.get(host) ?? []) {
-    if (!Object.hasOwn(values, name)) host.removeAttribute(name);
-  }
-  attrs(host, values);
-  badgeAttributes.set(host, Object.keys(values));
-}
-
 window.rendererAdapter = {
   mount(container, input) {
     defineBadge();
@@ -34,7 +24,7 @@ window.rendererAdapter = {
     const root = document.createElement("span");
     badgeProps(host, input);
     host.className = input.className ?? "";
-    badgeAttrs(host, input.attrs);
+    attrs(root, input.attrs);
     badgeContent(root, input);
     host.append(root);
     container.append(host);
@@ -43,10 +33,16 @@ window.rendererAdapter = {
   update(container, input) {
     const host = container.firstElementChild as BadgeElement;
     const root = host.root!;
-    badgeAttrs(host, input.attrs);
-    host.className = input.className ?? "";
+    // The host owns the root's attributes while it is connected, so a new authored set is a new adoption.
+    root.remove();
+    host.remove();
+    for (const name of root.getAttributeNames()) root.removeAttribute(name);
+    attrs(root, input.attrs);
     badgeContent(root, input);
     badgeProps(host, input);
+    host.className = input.className ?? "";
+    host.append(root);
+    container.append(host);
     return root;
   },
   unmount(container) { container.replaceChildren(); },

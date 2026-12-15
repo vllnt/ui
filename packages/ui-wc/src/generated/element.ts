@@ -17,6 +17,10 @@ export function element<P extends object>(tag: string, properties: Properties, v
   const fields = Object.keys(properties);
   const attributes = fields.map((name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`));
   const mirror = view.button?.mirror ?? [];
+  const observed = mirror.filter((name) => !name.endsWith("*"));
+  const mirrored = (name: string) => mirror.some((entry) =>
+    entry.endsWith("*") ? name.startsWith(entry.slice(0, -1)) : name === entry);
+  const nested = (child: Element) => child.localName.startsWith("vllnt-");
 
   return (registry = customElements) => {
     const existing = registry.get(tag);
@@ -26,10 +30,9 @@ export function element<P extends object>(tag: string, properties: Properties, v
     }
 
     class LightElement extends HTMLElement {
-      static observedAttributes = [...new Set([...attributes, ...mirror, "class"])];
+      static observedAttributes = [...new Set([...attributes, ...observed, "class"])];
       #authored = false;
       #ownership: RootOwnership | undefined;
-      #forwarded = new Map<string, string>();
       #dot: HTMLElement | undefined;
       #observer = new MutationObserver(() => this.#update());
 
@@ -54,11 +57,6 @@ export function element<P extends object>(tag: string, properties: Properties, v
         this.#watch();
       }
 
-      override removeAttribute(name: string) {
-        super.removeAttribute(name);
-        if (this.#forwarded.delete(name.toLowerCase()) && this.isConnected) this.#update();
-      }
-
       attributeChangedCallback() {
         if (this.isConnected && this.#ownership) this.#update();
       }
@@ -69,7 +67,10 @@ export function element<P extends object>(tag: string, properties: Properties, v
         const candidates = [...this.children];
         if (slot && attached && !this.#authored) candidates.push(...previous.children);
         const authored = candidates.find((child): child is HTMLElement =>
-          child instanceof HTMLElement && child !== previous && (slot || child.localName === tagName));
+          child instanceof HTMLElement && child !== previous && !nested(child) && (slot || child.localName === tagName));
+        if (slot && !authored && [...this.children].some(nested)) {
+          console.warn(`<${tag} as-child> cannot use another vllnt-* element as its root. It renders its own <${tagName}> around it.`);
+        }
         if (!authored && attached && (slot || previous.localName === tagName)) return previous;
 
         const root = authored ?? this.ownerDocument.createElement(tagName);
@@ -107,16 +108,9 @@ export function element<P extends object>(tag: string, properties: Properties, v
         for (const node of [...this.childNodes]) {
           if (node !== root) root.append(node);
         }
-        const values = new Map(this.#forwarded);
-        // Keep forwarded inputs here while their DOM attributes live on the semantic root.
+        const values = new Map<string, string>();
         for (const name of this.getAttributeNames()) {
-          const mirrored = mirror.includes(name);
-          if (name === "class" || (attributes.includes(name) && !mirrored)) continue;
-          const value = this.getAttribute(name)!;
-          values.set(name, value);
-          if (mirrored) continue;
-          this.#forwarded.set(name, value);
-          super.removeAttribute(name);
+          if (mirrored(name)) values.set(name, this.getAttribute(name)!);
         }
         if (button && !this.#authored && !values.has("type")) values.set("type", button.defaultType);
         const { dotClass } = ownership.applyRecipe((caller) => view.classes(props, caller), this.className, values);

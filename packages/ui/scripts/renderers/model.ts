@@ -70,12 +70,10 @@ const buttonRoot = z.strictObject({
       root: z.literal("light-dom-button"),
       host: z.literal("non-interactive"),
       attributes: z.strictObject({
-        mirror: z.tuple([z.literal("disabled"), z.literal("type"), z.literal("form"), z.literal("name"), z.literal("value")]),
-        move: z.tuple([z.literal("aria-*"), z.literal("data-*"), z.literal("remaining-button-and-global")]),
+        mirror: z.tuple([z.literal("disabled"), z.literal("type"), z.literal("form"), z.literal("name"), z.literal("value"), z.literal("aria-*")]),
         disabled: z.literal("presence"),
         observe: z.literal("host-attribute-mutations"),
         mirroredRemoval: z.literal("clear-mirror"),
-        movedUpdates: z.literal("host"),
       }),
       click: z.strictObject({
         dispatch: z.literal("native-bubble-only"),
