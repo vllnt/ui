@@ -148,12 +148,19 @@ test("the Vue renderer sources and fixtures run the renderer gates", () => {
   assert.deepEqual(detect(["packages/ui/test/fixtures/renderers/vue/adapter.ts"]), only("true"));
 });
 
-test("the renderer gates run once per target, and neither leg stops the other", () => {
+test("the Svelte renderer sources and fixtures run the renderer gates", () => {
+  assert.deepEqual(detect(["packages/ui-svelte/src/generated/Badge.svelte"]), only("true", "false"));
+  assert.deepEqual(detect(["packages/ui-svelte/src/merge-props.ts"]), only("true", "false"));
+  assert.deepEqual(detect(["packages/ui-svelte/package.json"]), only("true", "false"));
+  assert.deepEqual(detect(["packages/ui/test/fixtures/renderers/svelte/Host.svelte"]), only("true"));
+});
+
+test("the renderer gates run once per target, and no leg stops another", () => {
   const job = jobBlock("renderers");
   const legs = [...job.matchAll(/^\s+- target:\s*(\S+)\s*\n\s+name:\s*(.+?)\s*$/gm)].map(([, target, name]) => [target, name]);
-  assert.deepEqual(legs, [["wc", "Renderer Gates (Web Components)"], ["vue", "Renderer Gates (Vue)"]]);
+  assert.deepEqual(legs, [["wc", "Renderer Gates (Web Components)"], ["vue", "Renderer Gates (Vue)"], ["svelte", "Renderer Gates (Svelte)"]]);
   assert.match(job, /^\s+fail-fast:\s*false\s*$/m);
-  assert.match(job, /^\s+max-parallel:\s*2\s*$/m);
+  assert.match(job, /^\s+max-parallel:\s*3\s*$/m);
 });
 
 test("each leg keeps its check name, verifies its own target and uploads its own evidence", () => {
@@ -164,17 +171,19 @@ test("each leg keeps its check name, verifies its own target and uploads its own
   assert.doesNotMatch(job, /pnpm renderers verify wc/);
 });
 
-test("the Vue leg runs the Vue unit tests after the browsers install and before it verifies", () => {
-  const steps = jobBlock("renderers").split(/^ {6}- /m).slice(1);
-  const at = (pattern) => steps.findIndex((step) => pattern.test(step));
-  const install = at(/playwright install/);
-  const unit = at(/^\s*run:\s*pnpm renderers test vue\s*$/m);
-  const verify = at(/pnpm renderers verify/);
-  assert.notEqual(unit, -1, "the renderer job has no step that runs `pnpm renderers test vue`");
-  assert.ok(install !== -1 && install < unit && unit < verify, "the unit tests must run after the browsers install and before verify");
-  assert.match(steps[unit], /^\s+if:\s*matrix\.target\s*==\s*['"]vue['"]\s*$/m);
-  assert.doesNotMatch(jobBlock("renderers"), /pnpm renderers test wc/);
-});
+for (const target of ["vue", "svelte"]) {
+  test(`the ${target} leg runs its unit tests after the browsers install and before it verifies`, () => {
+    const steps = jobBlock("renderers").split(/^ {6}- /m).slice(1);
+    const at = (pattern) => steps.findIndex((step) => pattern.test(step));
+    const install = at(/playwright install/);
+    const unit = at(new RegExp(`^\\s*run:\\s*pnpm renderers test ${target}\\s*$`, "m"));
+    const verify = at(/pnpm renderers verify/);
+    assert.notEqual(unit, -1, `the renderer job has no step that runs \`pnpm renderers test ${target}\``);
+    assert.ok(install !== -1 && install < unit && unit < verify, "the unit tests must run after the browsers install and before verify");
+    assert.match(steps[unit], new RegExp(`^\\s+if:\\s*matrix\\.target\\s*==\\s*['"]${target}['"]\\s*$`, "m"));
+    assert.doesNotMatch(jobBlock("renderers"), /pnpm renderers test wc/);
+  });
+}
 
 test("required reads the whole renderer matrix as one result", () => {
   const block = jobBlock("required");
