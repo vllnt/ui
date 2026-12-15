@@ -35,10 +35,14 @@
       },
       {
         "entry": "./ring",
-        "maxBytes": 2693,
-        "reason": "MAX_ITEMS_PER_RING, polarAngles and polarRadius, with the error messages that name the field, the value and the next step (1,980 B). Measured 2,614 B in 3 files, plus 3%."
+        "maxBytes": 2853,
+        "reason": "MAX_ITEMS_PER_RING, polarAngles and polarRadius, with the error messages that name the field, the value and the next step (1,980 B). Measured 2,769 B in 3 files, plus 3%. 89 B of that is the 60-character cut of long values in the shared received helper (#1297), so a pasted blob cannot flood the message."
       },
-      { "entry": "./scene", "maxBytes": 4830 }
+      {
+        "entry": "./scene",
+        "maxBytes": 5029,
+        "reason": "The scene spec checks, with messages that name the path, the value received and the next step. Measured 4,882 B in 3 files, plus 3%. 89 B of that is the 60-character cut of long values in the shared received helper (#1297), which this entry imports as ./ring does."
+      }
     ],
     "entries": [
       {
