@@ -155,12 +155,22 @@ test("the Svelte renderer sources and fixtures run the renderer gates", () => {
   assert.deepEqual(detect(["packages/ui/test/fixtures/renderers/svelte/Host.svelte"]), only("true"));
 });
 
+test("the Solid renderer sources and fixtures run the renderer gates", () => {
+  assert.deepEqual(detect(["packages/ui-solid/src/generated/badge.ts"]), only("true", "false"));
+  assert.deepEqual(detect(["packages/ui-solid/src/slot.ts"]), only("true", "false"));
+  assert.deepEqual(detect(["packages/ui-solid/package.json"]), only("true", "false"));
+  assert.deepEqual(detect(["packages/ui/test/fixtures/renderers/solid/Host.tsx"]), only("true"));
+});
+
 test("the renderer gates run once per target, and no leg stops another", () => {
   const job = jobBlock("renderers");
   const legs = [...job.matchAll(/^\s+- target:\s*(\S+)\s*\n\s+name:\s*(.+?)\s*$/gm)].map(([, target, name]) => [target, name]);
-  assert.deepEqual(legs, [["wc", "Renderer Gates (Web Components)"], ["vue", "Renderer Gates (Vue)"], ["svelte", "Renderer Gates (Svelte)"]]);
+  assert.deepEqual(legs, [
+    ["wc", "Renderer Gates (Web Components)"], ["vue", "Renderer Gates (Vue)"],
+    ["svelte", "Renderer Gates (Svelte)"], ["solid", "Renderer Gates (Solid)"],
+  ]);
   assert.match(job, /^\s+fail-fast:\s*false\s*$/m);
-  assert.match(job, /^\s+max-parallel:\s*3\s*$/m);
+  assert.match(job, /^\s+max-parallel:\s*4\s*$/m);
 });
 
 test("each leg keeps its check name, verifies its own target and uploads its own evidence", () => {
@@ -171,7 +181,7 @@ test("each leg keeps its check name, verifies its own target and uploads its own
   assert.doesNotMatch(job, /pnpm renderers verify wc/);
 });
 
-for (const target of ["vue", "svelte"]) {
+for (const target of ["vue", "svelte", "solid"]) {
   test(`the ${target} leg runs its unit tests after the browsers install and before it verifies`, () => {
     const steps = jobBlock("renderers").split(/^ {6}- /m).slice(1);
     const at = (pattern) => steps.findIndex((step) => pattern.test(step));
