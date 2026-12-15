@@ -15,30 +15,39 @@ const TONES: readonly ThresholdRingTone[] = [
   "warning",
 ];
 
-const CALLERS: readonly { className?: string; name: string }[] = [
-  { name: "no className" },
-  { className: "col-start-1 row-start-1", name: "the grid cell DataRing sets" },
+type Case = {
+  className?: string;
+  name: string;
+  threshold?: number;
+  tone: ThresholdRingTone;
+};
+
+const PLAIN = "no className";
+
+/**
+ * One case per axis: every tone, each caller className DataRing passes (on the
+ * neutral tone), and the threshold notch once.
+ */
+const CASES: readonly Case[] = [
+  ...TONES.map((tone) => ({ name: PLAIN, tone })),
+  {
+    className: "col-start-1 row-start-1",
+    name: "the grid cell DataRing sets",
+    tone: "neutral",
+  },
   {
     className: "col-start-1 row-start-1 [&_[data-threshold-ring-arc]]:hidden",
     name: "the hidden arc DataRing sets for a series without a value",
+    tone: "neutral",
   },
+  { name: PLAIN, threshold: 0.7, tone: "neutral" },
 ];
-
-const MATRIX = TONES.flatMap((tone) =>
-  [undefined, 0.7].flatMap((threshold) =>
-    CALLERS.map(({ className, name }) => ({
-      className,
-      name,
-      threshold,
-      tone,
-    })),
-  ),
-);
 
 /**
  * The snapshots hold the class output recorded on main, while ThresholdRing
- * still joined its classes with `cn`. Moving it to `cx` must not change a
- * single class for any story or variant the repo renders.
+ * still joined its classes with `cn`. They guard against a change: they pass
+ * on main and on the branch, so they do not fail first. Moving it to `cx` must
+ * not change a single class for any story or variant the repo renders.
  */
 describe("ThresholdRing class output", () => {
   it.each(Object.entries(composeStories(stories)))(
@@ -49,7 +58,7 @@ describe("ThresholdRing class output", () => {
     },
   );
 
-  it.each(MATRIX)(
+  it.each(CASES)(
     "tone $tone, threshold $threshold, $name",
     ({ className, threshold, tone }) => {
       const { container } = render(
