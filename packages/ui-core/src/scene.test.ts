@@ -382,22 +382,16 @@ describe("validateSceneSpec", () => {
       placed({ billboard: "yes" }),
       'nodes[0].placement.billboard is "yes"; use true or false.',
     ],
-    [
-      { nodes: [], version: 2 },
-      "version is 2; use 1.",
-    ],
-    [
-      "text",
-      'scene is "text"; use an object with nodes, version.',
-    ],
+    [{ nodes: [], version: 2 }, "version is 2; use 1."],
+    ["text", 'scene is "text"; use an object with nodes, version.'],
   ])("words the problem %#", (value, message) => {
     expect(validateSceneSpec(value)).toEqual([message]);
   });
 
   it("names the repeated id of a later node", () => {
-    expect(
-      validateSceneSpec({ nodes: [node, node], version: 1 }),
-    ).toEqual(['nodes[1].id is "a"; use non-empty text that no earlier node uses.']);
+    expect(validateSceneSpec({ nodes: [node, node], version: 1 })).toEqual([
+      'nodes[1].id is "menu"; use non-empty text that no earlier node uses.',
+    ]);
   });
 
   it("reads the fields of the scene itself, not of its prototype", () => {

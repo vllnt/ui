@@ -20,17 +20,41 @@ const rows: readonly (readonly [
   run: () => unknown,
   message: string,
 ])[] = [
-  ["a negative count", () => polarAngles({ count: -1 }), count("polarAngles", "-1")],
-  ["a fractional count", () => polarAngles({ count: 1.5 }), count("polarAngles", "1.5")],
-  ["a NaN count", () => polarAngles({ count: Number.NaN }), count("polarAngles", "NaN")],
+  [
+    "a negative count",
+    () => polarAngles({ count: -1 }),
+    count("polarAngles", "-1"),
+  ],
+  [
+    "a fractional count",
+    () => polarAngles({ count: 1.5 }),
+    count("polarAngles", "1.5"),
+  ],
+  [
+    "a NaN count",
+    () => polarAngles({ count: Number.NaN }),
+    count("polarAngles", "NaN"),
+  ],
   [
     "an infinite count",
     () => polarAngles({ count: Number.POSITIVE_INFINITY }),
     count("polarAngles", "Infinity"),
   ],
-  ["a zero sweep", () => polarAngles({ count: 3, sweep: 0 }), sweep("polarAngles", "0")],
-  ["a sweep above 360", () => polarAngles({ count: 3, sweep: 361 }), sweep("polarAngles", "361")],
-  ["a sweep below -360", () => polarAngles({ count: 3, sweep: -361 }), sweep("polarAngles", "-361")],
+  [
+    "a zero sweep",
+    () => polarAngles({ count: 3, sweep: 0 }),
+    sweep("polarAngles", "0"),
+  ],
+  [
+    "a sweep above 360",
+    () => polarAngles({ count: 3, sweep: 361 }),
+    sweep("polarAngles", "361"),
+  ],
+  [
+    "a sweep below -360",
+    () => polarAngles({ count: 3, sweep: -361 }),
+    sweep("polarAngles", "-361"),
+  ],
   [
     "a NaN sweep",
     () => polarAngles({ count: 3, sweep: Number.NaN }),

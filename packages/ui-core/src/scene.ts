@@ -1,4 +1,5 @@
 import { type InputIntentName, inputIntents } from "./intents";
+import { received } from "./received";
 
 export type { InputIntentName } from "./intents";
 
@@ -103,6 +104,8 @@ function oneOf(names: readonly string[]): (value: unknown) => boolean {
   return (value) => typeof value === "string" && names.includes(value);
 }
 
+const triple = "[x, y, z], three finite numbers";
+
 function choice(names: readonly string[], required = false): Rule {
   return [oneOf(names), `one of ${names.join(", ")}`, required];
 }
@@ -118,7 +121,7 @@ function isIntents(value: unknown): boolean {
 const sceneTable: Table = {
   owner: "scene",
   rules: {
-    nodes: [isList, "list", true],
+    nodes: [isList, "a list of nodes", true],
     version: [(value) => value === 1, "1", true],
   },
 };
@@ -129,22 +132,26 @@ const placementTable: Table = {
     anchor: choice(sceneAnchors),
     billboard: [(value) => typeof value === "boolean", "true or false"],
     depth: choice(Object.keys(depthSteps)),
-    position: [isTriple, "[x, y, z]", true],
-    rotation: [isTriple, "[x, y, z]"],
+    position: [isTriple, triple, true],
+    rotation: [isTriple, triple],
   },
 };
 
 const nodeTable = (unique: boolean): Table => ({
   owner: "node",
   rules: {
-    id: [(value) => unique && isText(value), "unique text", true],
+    id: [
+      (value) => unique && isText(value),
+      "non-empty text that no earlier node uses",
+      true,
+    ],
     intents: [
       isIntents,
       `a list of unique names from ${inputIntents.join(", ")}`,
     ],
     kind: choice(sceneKinds, true),
-    label: [isText, "text", true],
-    placement: [isRecord, "object", true],
+    label: [isText, "non-empty text (it becomes the accessible name)", true],
+    placement: [isRecord, "an object with a position", true],
   },
 });
 
@@ -152,19 +159,30 @@ const fieldPath = (path: string, name: string): string =>
   path === "" ? name : `${path}.${name}`;
 
 function problems(value: unknown, path: string, table: Table): string[] {
-  if (!isRecord(value))
-    return [`${path === "" ? table.owner : path}: expected object`];
   const entries = Object.entries(table.rules);
-  const known = new Set(entries.map(([name]) => name));
+  const names = entries.map(([name]) => name);
+  if (!isRecord(value)) {
+    const required = entries
+      .filter(([, rule]) => rule[2] === true)
+      .map(([name]) => name);
+    return [
+      `${path === "" ? table.owner : path} is ${received(value)}; use an object with ${required.join(", ")}.`,
+    ];
+  }
   return [
     ...entries.flatMap(([name, [valid, expected, required]]) => {
       const field = own(value, name);
       const wrong = field === undefined ? required === true : !valid(field);
-      return wrong ? [`${fieldPath(path, name)}: expected ${expected}`] : [];
+      return wrong
+        ? [`${fieldPath(path, name)} is ${received(field)}; use ${expected}.`]
+        : [];
     }),
     ...Object.keys(value)
-      .filter((key) => !known.has(key))
-      .map((key) => `${fieldPath(path, key)}: is not a ${table.owner} field`),
+      .filter((key) => !names.includes(key))
+      .map(
+        (key) =>
+          `${fieldPath(path, key)} is not a ${table.owner} field; remove it, or use one of ${names.join(", ")}.`,
+      ),
   ];
 }
 
@@ -181,9 +199,9 @@ function nodeProblems(node: unknown, index: number, unique: boolean): string[] {
 
 /**
  * Check a value that should be a `SceneSpec`, such as `snapshot.state` after
- * agent events fold. The result lists each problem as a path and what is
- * wrong: a missing or wrong field, a key the object does not have, a repeated
- * id or a repeated intent.
+ * agent events fold. The result lists each problem as one sentence that names
+ * the path, the value received and what to use instead: a missing or wrong
+ * field, a key the object does not have, a repeated id or a repeated intent.
  * @param value - Anything.
  * @returns The problems. Empty when the value is a valid scene.
  */
