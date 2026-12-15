@@ -8,6 +8,7 @@ import type { Browser, BrowserContext, Page } from "playwright";
 import type { Consumer, Fixture } from "./contract.ts";
 import type { Environment, EnvironmentResult } from "./evidence.ts";
 import type {} from "./fixture.ts";
+import { reviewShot } from "./review.ts";
 
 export const environments = [
   { width: 1280, height: 800 },
@@ -88,7 +89,7 @@ export async function inspect(page: Page, shot?: Buffer) {
   return { roots, aria };
 }
 
-async function checkAxe(page: Page) {
+export async function checkAxe(page: Page) {
   await page.addScriptTag({ content: axe.source });
   const result = await page.evaluate(async () => {
     const browserAxe: typeof axe = Reflect.get(window, "axe");
@@ -230,7 +231,7 @@ export async function compareShots(
 }
 
 export async function runParity(
-  browser: Browser, reference: Consumer, candidate: Consumer, cases: Fixture[], directory: string,
+  browser: Browser, reference: Consumer, candidate: Consumer, cases: Fixture[], directory: string, review?: string,
 ) {
   assert.equal(candidate.sha, reference.sha, "Comparison requires consumers from the same commit.");
   const results: EnvironmentResult[] = [];
@@ -254,6 +255,11 @@ export async function runParity(
       ]);
       for (const page of pages) await checkAxe(page);
       await compareShots(first.page, referenceShot, candidateShot, directory, label);
+      if (review && viewport.width === 390 && glass === "off") {
+        const selector = '[data-row]:has([data-case="story/Tones/1"])';
+        await reviewShot(first.page, selector, join(review, `badge-${label}-react.jpg`));
+        await reviewShot(second.page, selector, join(review, `badge-${label}-wc.jpg`));
+      }
       assert.equal(actual.aria, expected.aria, `[${label}] labelled fixture ARIA diverged`);
       assert.deepEqual(actual.roots.map(({ id }) => id), cases.map(({ id }) => id));
       for (const [index, root] of actual.roots.entries()) {
