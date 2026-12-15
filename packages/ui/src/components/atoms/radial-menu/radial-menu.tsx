@@ -20,6 +20,7 @@ import { cx } from "../../../lib/cx";
 import { FOCUS_RING } from "../../../lib/focus-ring";
 import {
   type InputIntent,
+  type IntentHandlers,
   normalizeIntentTarget,
   useIntentTarget,
 } from "../../../lib/intent-scope";
@@ -83,7 +84,7 @@ const ITEM_TRANSFORM =
   "translate(calc(var(--r) * sin(var(--a)) - 50%), calc(var(--r) * cos(var(--a)) * -1 - 50%))";
 
 const ITEM_CLASS =
-  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pending]:bg-destructive data-[pending]:text-destructive-foreground";
+  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pending]:bg-destructive data-[pending]:text-destructive-foreground forced-colors:data-[pending]:bg-[color:Highlight] forced-colors:data-[pending]:text-[color:HighlightText]";
 
 type RingStyle = CSSProperties & { "--a"?: string; "--r"?: string };
 
@@ -191,7 +192,9 @@ type IntentWiring = {
  * Answers the four intents with the code a key runs. `next` and `previous`
  * send an arrow key to the item that holds the tab stop, so the roving focus
  * handler moves focus. `dismiss` is the Escape action. `activate` focuses the
- * item and clicks it, after the danger gate lets it through.
+ * item and clicks it, after the danger gate lets it through. When no item can
+ * run, the menu takes `dismiss` and nothing else, so the scope reports the
+ * rest as ignored.
  */
 function useRadialIntents({
   close,
@@ -226,19 +229,23 @@ function useRadialIntents({
     disarm();
     node.click();
   };
-  useIntentTarget(
-    {
-      activate,
-      dismiss: close,
-      next: () => {
-        step("ArrowRight");
-      },
-      previous: () => {
-        step("ArrowLeft");
-      },
-    },
-    { active: open, labels: enabled.map(({ item }) => item.label) },
-  );
+  const handlers: IntentHandlers =
+    enabled.length === 0
+      ? { dismiss: close }
+      : {
+          activate,
+          dismiss: close,
+          next: () => {
+            step("ArrowRight");
+          },
+          previous: () => {
+            step("ArrowLeft");
+          },
+        };
+  useIntentTarget(handlers, {
+    active: open,
+    labels: enabled.map(({ item }) => item.label),
+  });
 }
 
 /** Moves focus into the menu when it opens and gives it back to the previous element when it closes. */
@@ -372,7 +379,7 @@ function RingItem({
       tabIndex={stop ? 0 : -1}
       type="button"
     >
-      <Glyph danger={tone === "danger"} icon={icon} />
+      <Glyph danger={tone === "danger" && !pending} icon={icon} />
       <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-xs text-foreground">
         {label}
       </span>
@@ -533,7 +540,7 @@ export const RadialMenu = /* @__PURE__ */ named(
           {...rest}
           aria-label={label}
           className={cx(
-            "z-50 size-0 animate-in fade-in-0 zoom-in-95",
+            "z-50 size-0 animate-in fade-in-0 zoom-in-95 motion-reduce:animate-none",
             anchored ? "fixed" : "absolute left-1/2 top-1/2",
             className,
           )}

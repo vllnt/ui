@@ -5,6 +5,7 @@ import {
   type IntentProvider as CoreIntentProvider,
   normalizeIntentTarget as coreNormalize,
 } from "@vllnt/ui-core/spatial";
+import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -30,6 +31,18 @@ function Target({ active = true, handlers, labels }: TargetProps): null {
     labels === undefined ? { active } : { active, labels },
   );
   return null;
+}
+
+/** A target that holds other targets, as a menu inside a dialog does. */
+function Layer({
+  children,
+  handlers,
+}: {
+  readonly children?: ReactNode;
+  readonly handlers: IntentHandlers;
+}): ReactNode {
+  useIntentTarget(handlers);
+  return children;
 }
 
 const agent = (intent: InputIntent["intent"], target?: string): InputIntent =>
@@ -133,6 +146,66 @@ describe("IntentScope", () => {
     scene.send(agent("next"));
     expect(first).toHaveBeenCalledTimes(1);
     expect(second).not.toHaveBeenCalled();
+  });
+
+  describe("targets that mount together", () => {
+    function nested(outer: IntentHandlers, inner: IntentHandlers): Scene {
+      const provider = createManualIntentProvider();
+      const providers = [provider];
+      const onIntent =
+        vi.fn<(intent: InputIntent, result: IntentResult) => void>();
+      render(
+        <IntentScope onIntent={onIntent} providers={providers}>
+          <Layer handlers={outer}>
+            <Layer handlers={inner} />
+          </Layer>
+        </IntentScope>,
+      );
+      return {
+        onIntent,
+        provider,
+        send: (intent) => {
+          act(() => {
+            provider.send(intent);
+          });
+        },
+      };
+    }
+
+    it("runs the innermost target first, so dismiss closes the top layer", () => {
+      const outer = vi.fn();
+      const inner = vi.fn();
+      const scene = nested({ dismiss: outer }, { dismiss: inner });
+      scene.send(agent("dismiss"));
+      expect(inner).toHaveBeenCalledTimes(1);
+      expect(outer).not.toHaveBeenCalled();
+    });
+
+    it("reaches the outer target for an intent the inner one does not take", () => {
+      const outer = vi.fn();
+      const scene = nested({ dismiss: outer }, { next: vi.fn() });
+      scene.send(agent("dismiss"));
+      expect(outer).toHaveBeenCalledTimes(1);
+    });
+
+    it("ranks a later sibling above the children of an earlier target", () => {
+      const child = vi.fn();
+      const sibling = vi.fn();
+      const provider = createManualIntentProvider();
+      render(
+        <IntentScope providers={[provider]}>
+          <Layer handlers={{}}>
+            <Layer handlers={{ dismiss: child }} />
+          </Layer>
+          <Layer handlers={{ dismiss: sibling }} />
+        </IntentScope>,
+      );
+      act(() => {
+        provider.send(agent("dismiss"));
+      });
+      expect(sibling).toHaveBeenCalledTimes(1);
+      expect(child).not.toHaveBeenCalled();
+    });
   });
 
   it("asks an older target when the newest has no handler for the intent", () => {

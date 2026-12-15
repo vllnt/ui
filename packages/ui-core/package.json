@@ -48,6 +48,18 @@
       "import": "./src/spatial.ts",
       "default": "./src/spatial.ts"
     },
+    "./intent-target": {
+      "types": "./src/intent-target.ts",
+      "react-native": "./src/intent-target.ts",
+      "import": "./src/intent-target.ts",
+      "default": "./src/intent-target.ts"
+    },
+    "./ring": {
+      "types": "./src/ring.ts",
+      "react-native": "./src/ring.ts",
+      "import": "./src/ring.ts",
+      "default": "./src/ring.ts"
+    },
     "./scene": {
       "types": "./src/scene.ts",
       "react-native": "./src/scene.ts",
@@ -55,7 +67,10 @@
       "default": "./src/scene.ts"
     },
     "./tokens.json": "./tokens.json",
-    "./contracts.json": "./component-contracts.json"
+    "./tokens.schema.json": "./tokens.schema.json",
+    "./contracts.json": "./component-contracts.json",
+    "./contracts.schema.json": "./component-contracts.schema.json",
+    "./package.json": "./package.json"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org",
@@ -89,6 +104,18 @@
         "import": "./dist/spatial.js",
         "default": "./dist/spatial.js"
       },
+      "./intent-target": {
+        "types": "./dist/intent-target.d.ts",
+        "react-native": "./dist/intent-target.js",
+        "import": "./dist/intent-target.js",
+        "default": "./dist/intent-target.js"
+      },
+      "./ring": {
+        "types": "./dist/ring.d.ts",
+        "react-native": "./dist/ring.js",
+        "import": "./dist/ring.js",
+        "default": "./dist/ring.js"
+      },
       "./scene": {
         "types": "./dist/scene.d.ts",
         "react-native": "./dist/scene.js",
@@ -96,7 +123,10 @@
         "default": "./dist/scene.js"
       },
       "./tokens.json": "./tokens.json",
-      "./contracts.json": "./component-contracts.json"
+      "./tokens.schema.json": "./tokens.schema.json",
+      "./contracts.json": "./component-contracts.json",
+      "./contracts.schema.json": "./component-contracts.schema.json",
+      "./package.json": "./package.json"
     }
   },
   "files": [

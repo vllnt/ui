@@ -12,12 +12,12 @@ import {
   useState,
 } from "react";
 
+import { normalizeIntentTarget } from "@vllnt/ui-core/intent-target";
 import {
   MAX_ITEMS_PER_RING,
-  normalizeIntentTarget,
   polarAngles,
   polarRadius,
-} from "@vllnt/ui-core/spatial";
+} from "@vllnt/ui-core/ring";
 import {
   type AccessibilityActionEvent,
   StyleSheet,
@@ -30,7 +30,10 @@ import {
   decorativeProps,
   useAnnounceOnChange,
 } from "../../../primitives/accessibility";
-import { useIntentTarget } from "../../../primitives/intent-scope";
+import {
+  type IntentHandlers,
+  useIntentTarget,
+} from "../../../primitives/intent-scope";
 import { interactionTokens } from "../../../primitives/interaction-state";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import {
@@ -94,6 +97,7 @@ const ITEM_ACTIONS = [
   { label: "Close menu", name: "dismiss" },
   { label: "Next item", name: "increment" },
   { label: "Previous item", name: "decrement" },
+  { name: "escape" },
 ];
 
 const styles = StyleSheet.create({
@@ -233,23 +237,27 @@ function useRadialIntents(
     gate.disarm();
     select(row);
   };
-  useIntentTarget(
-    {
-      activate: (intent) => {
-        activate(intent.target);
-      },
-      dismiss: close,
-      next: () => {
-        gate.disarm();
-        move("ArrowRight");
-      },
-      previous: () => {
-        gate.disarm();
-        move("ArrowLeft");
-      },
-    },
-    { active: open, labels: enabled.map(({ item }) => item.label) },
-  );
+  const handlers: IntentHandlers =
+    enabled.length === 0
+      ? { dismiss: close }
+      : {
+          activate: (intent) => {
+            activate(intent.target);
+          },
+          dismiss: close,
+          next: () => {
+            gate.disarm();
+            move("ArrowRight");
+          },
+          previous: () => {
+            gate.disarm();
+            move("ArrowLeft");
+          },
+        };
+  useIntentTarget(handlers, {
+    active: open,
+    labels: enabled.map(({ item }) => item.label),
+  });
 }
 
 /**
@@ -339,6 +347,7 @@ function actionHandlers(menu: MenuModel, row: Row): Record<string, () => void> {
       menu.move("ArrowLeft");
     },
     dismiss: menu.close,
+    escape: menu.close,
     increment: () => {
       menu.move("ArrowRight");
     },
@@ -509,7 +518,8 @@ function Ring({
  * allows: the arrow keys, Home and End move between items and wrap, Enter and
  * Space run the focused item, Escape or Tab closes the menu, and a press
  * outside the ring closes it. A screen reader reads each item with its label
- * and offers activate, dismiss, next and previous as actions.
+ * and offers activate, dismiss, next and previous as actions. VoiceOver's
+ * two-finger scrub (the `escape` action) closes the menu.
  *
  * Inside an `IntentScope`, `next` and `previous` move focus, `activate` runs
  * the focused item or the one a `target` label names, and `dismiss` closes. An

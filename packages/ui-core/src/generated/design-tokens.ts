@@ -1218,6 +1218,46 @@ export const componentContracts = {
         }
       }
     },
+    "glass-card": {
+      "name": "GlassCard",
+      "description": "A frosted-glass surface that groups related content, for a card that sits over imagery or a gradient. Choose Card on a plain background, where blur adds nothing.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLDivElement` attributes"
+        }
+      },
+      "props": {
+        "material": {
+          "type": "enum",
+          "values": [
+            "glass",
+            "solid"
+          ],
+          "default": "glass",
+          "description": "The surface material. \"glass\" is translucent with a backdrop blur, a hairline border and a top highlight. \"solid\" is opaque, with no blur, and makes everything inside it solid. A glass surface also turns solid when the user asks for reduced transparency or more contrast, when glass is switched off for the page, and where the platform cannot blur."
+        }
+      }
+    },
+    "glass-panel": {
+      "name": "GlassPanel",
+      "description": "A frosted-glass surface for floating chrome such as a toolbar, a dock or a sheet over page content. Choose GlassCard to group content inside the page.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLDivElement` attributes"
+        }
+      },
+      "props": {
+        "material": {
+          "type": "enum",
+          "values": [
+            "glass",
+            "solid"
+          ],
+          "default": "glass",
+          "description": "The surface material. \"glass\" is translucent with a backdrop blur, a hairline border and a top highlight. \"solid\" is opaque, with no blur, and makes everything inside it solid. A glass surface also turns solid when the user asks for reduced transparency or more contrast, when glass is switched off for the page, and where the platform cannot blur."
+        }
+      }
+    },
     "heading": {
       "name": "Heading",
       "description": "A section title, ranked h1 to h6, with theme-overridable typography.",

@@ -110,13 +110,14 @@ describe("RadialMenu structure", () => {
     expect(propertyOf(item("Archive"), "accessibilityActions")).toBeUndefined();
   });
 
-  it("offers activate, dismiss, next and previous to a screen reader", () => {
+  it("offers activate, dismiss, next, previous and escape to a screen reader", () => {
     renderThemed(ring());
     expect(item("Copy")).toHaveProp("accessibilityActions", [
       { name: "activate" },
       { label: "Close menu", name: "dismiss" },
       { label: "Next item", name: "increment" },
       { label: "Previous item", name: "decrement" },
+      { name: "escape" },
     ]);
   });
 
@@ -417,6 +418,12 @@ describe("RadialMenu screen reader actions", () => {
   it("closes on dismiss", () => {
     renderThemed(ring());
     perform("Copy", "dismiss");
+    expect(screen.queryByTestId("menu")).toBeNull();
+  });
+
+  it("closes on escape, the action VoiceOver sends for a two-finger scrub", () => {
+    renderThemed(ring());
+    perform("Copy", "escape");
     expect(screen.queryByTestId("menu")).toBeNull();
   });
 

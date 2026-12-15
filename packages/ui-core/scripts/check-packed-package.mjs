@@ -1,4 +1,5 @@
 import { mkdir, readdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -9,6 +10,14 @@ import { assertFile, checkPackedPackage } from "../../../scripts/packed-package.
 
 const themeRuntimeExports = ["createNativeTheme", "darkTheme", "lightTheme"];
 const rootOnlyExports = ["componentContracts", "designTokens", "tamaguiThemes", "tamaguiTokens"];
+// Subpaths that map to a file of the package: the subpath, then the file it must serve.
+const fileSubpaths = [
+  ["./tokens.json", "tokens.json"],
+  ["./tokens.schema.json", "tokens.schema.json"],
+  ["./contracts.json", "component-contracts.json"],
+  ["./contracts.schema.json", "component-contracts.schema.json"],
+  ["./package.json", "package.json"],
+];
 
 // Resolve every subpath from a consumer using only the extracted tarball.
 async function assertSubpathsResolve(packedDirectory) {
@@ -22,10 +31,21 @@ async function assertSubpathsResolve(packedDirectory) {
     'export * as theme from "@vllnt/ui-core/theme";',
     'export * as agent from "@vllnt/ui-core/agent";',
     'export * as spatial from "@vllnt/ui-core/spatial";',
+    'export * as intentTarget from "@vllnt/ui-core/intent-target";',
+    'export * as ring from "@vllnt/ui-core/ring";',
     'export * as scene from "@vllnt/ui-core/scene";',
     "",
   ].join("\n"));
-  const { theme, agent, spatial, scene } = await import(pathToFileURL(runtimeEntry).href);
+  const { theme, agent, spatial, intentTarget, ring, scene } = await import(pathToFileURL(runtimeEntry).href);
+  // Node resolves these through the exports map, so a missing entry throws ERR_PACKAGE_PATH_NOT_EXPORTED.
+  const consumerRequire = createRequire(runtimeEntry);
+  const packedManifest = JSON.parse(await readFile(consumerRequire.resolve("@vllnt/ui-core/package.json"), "utf8"));
+  if (packedManifest.name !== "@vllnt/ui-core") {
+    throw new Error(`Packed ./package.json is not the ui-core manifest: ${packedManifest.name}.`);
+  }
+  for (const subpath of fileSubpaths.map(([name]) => name).filter((name) => name.endsWith(".schema.json"))) {
+    consumerRequire.resolve(`@vllnt/ui-core/${subpath.slice(2)}`);
+  }
   const missing = themeRuntimeExports.filter((name) => !(name in theme));
   if (missing.length > 0) {
     throw new Error(`Packed ./theme runtime is missing: ${missing.join(", ")}.`);
@@ -50,6 +70,15 @@ async function assertSubpathsResolve(packedDirectory) {
   if (spatial.normalizeIntentTarget("Don’t save") !== "don't save") {
     throw new Error("Packed ./spatial normalizeIntentTarget returned the wrong form.");
   }
+  if (spatial.polarAngles !== ring.polarAngles || spatial.normalizeIntentTarget !== intentTarget.normalizeIntentTarget) {
+    throw new Error("Packed ./spatial does not re-export the ./ring and ./intent-target functions.");
+  }
+  if (!isDeepStrictEqual(ring.polarAngles({ count: 4 }), [0, 90, 180, 270])) {
+    throw new Error("Packed ./ring polarAngles returned the wrong angles.");
+  }
+  if (intentTarget.normalizeIntentTarget("Don’t save") !== "don't save") {
+    throw new Error("Packed ./intent-target normalizeIntentTarget returned the wrong form.");
+  }
   if (scene.validateSceneSpec({ nodes: [], version: 1 }).length !== 0) {
     throw new Error("Packed ./scene rejected an empty scene.");
   }
@@ -68,8 +97,12 @@ async function assertSubpathsResolve(packedDirectory) {
       'import { createAgentUiSnapshot, reduceAgentUiEvent, type AgentUiEventV1, type AgentUiPart, type FoldResult } from "@vllnt/ui-core/agent";',
       'import { matchVoiceIntent, polarRadius, type InputIntent } from "@vllnt/ui-core/spatial";',
       'import { validateSceneSpec, type SceneSpec } from "@vllnt/ui-core/scene";',
+      'import { normalizeIntentTarget } from "@vllnt/ui-core/intent-target";',
+      'import { MAX_ITEMS_PER_RING, polarAngles } from "@vllnt/ui-core/ring";',
       'export const heard: InputIntent | undefined = matchVoiceIntent("next");',
       "export const radius: number = polarRadius({ count: 6, gap: 8, targetMin: 44 });",
+      "export const angles: readonly number[] = polarAngles({ count: MAX_ITEMS_PER_RING });",
+      'export const target: string = normalizeIntentTarget("Copy");',
       'const scene: SceneSpec = { nodes: [{ id: "menu", kind: "panel", label: "Menu", placement: { depth: "z-2", position: [0, 1.5, -2] } }], version: 1 };',
       "export const problems: readonly string[] = validateSceneSpec(scene);",
       'const scheme: ThemeColorScheme = "dark";',
@@ -162,12 +195,20 @@ await checkPackedPackage({
     }
     await assertFile(join(packedDirectory, tokensExport), "tokens export");
     await assertFile(join(packedDirectory, contractsExport), "contracts export");
+    for (const [subpath, file] of fileSubpaths) {
+      if (manifest.exports?.[subpath] !== `./${file}`) {
+        throw new Error(`Packed exports["${subpath}"] must be ./${file}; received ${manifest.exports?.[subpath]}.`);
+      }
+      await assertFile(join(packedDirectory, file), `exports["${subpath}"]`);
+    }
 
     const themeExport = manifest.exports?.["./theme"];
     const agentExport = manifest.exports?.["./agent"];
     const spatialExport = manifest.exports?.["./spatial"];
+    const intentTargetExport = manifest.exports?.["./intent-target"];
+    const ringExport = manifest.exports?.["./ring"];
     const sceneExport = manifest.exports?.["./scene"];
-    for (const [subpath, entry] of [["./theme", themeExport], ["./agent", agentExport], ["./spatial", spatialExport], ["./scene", sceneExport]]) {
+    for (const [subpath, entry] of [["./theme", themeExport], ["./agent", agentExport], ["./spatial", spatialExport], ["./intent-target", intentTargetExport], ["./ring", ringExport], ["./scene", sceneExport]]) {
       for (const condition of ["types", "react-native", "import", "default"]) {
         const target = entry?.[condition];
         if (typeof target !== "string" || !target.startsWith("./dist/")) {
@@ -201,10 +242,16 @@ await checkPackedPackage({
     const spatialExports = ["createManualIntentProvider", "matchVoiceIntent", "normalizeIntentTarget", "polarRadius"];
     const sceneExports = ["depthOffset", "sortByDepth", "validateSceneSpec"];
     const spatialFamily = [...spatialExports, ...sceneExports];
+    const voiceExports = ["createManualIntentProvider", "matchVoiceIntent"];
+    const intentTargetExports = ["normalizeIntentTarget"];
+    const ringExports = ["MAX_ITEMS_PER_RING", "polarAngles", "polarRadius"];
     for (const condition of ["types", "react-native", "import", "default"]) {
       await assertGraphExcludes(join(packedDirectory, agentExport[condition]), [...tokenExports, ...spatialFamily]);
       await assertGraphExcludes(join(packedDirectory, themeExport[condition]), [...agentExports, ...spatialFamily]);
       await assertGraphExcludes(join(packedDirectory, spatialExport[condition]), [...tokenExports, ...agentExports, ...sceneExports]);
+      // The two small subpaths exist so a ring or a scope never loads the voice matcher, the provider or each other.
+      await assertGraphExcludes(join(packedDirectory, ringExport[condition]), [...tokenExports, ...agentExports, ...sceneExports, ...voiceExports, ...intentTargetExports]);
+      await assertGraphExcludes(join(packedDirectory, intentTargetExport[condition]), [...tokenExports, ...agentExports, ...sceneExports, ...voiceExports, ...ringExports]);
       // Every entry that names `InputIntentName` also exports it, so each declaration file imports it from the shared chunk. One that does not follows the first entry that does, and drags that entry's graph in.
       await assertGraphExcludes(join(packedDirectory, sceneExport[condition]), [...tokenExports, ...agentExports, ...spatialExports]);
     }
@@ -213,7 +260,7 @@ await checkPackedPackage({
     }
 
     console.log(
-      `Packed core resolves ./agent, ./spatial, ./scene and ./theme in Node ESM and TypeScript, with isolated graphs, relative-only dist imports and zero runtime dependencies (${manifest.version}).`,
+      `Packed core resolves ./agent, ./spatial, ./intent-target, ./ring, ./scene and ./theme in Node ESM and TypeScript, with isolated graphs, relative-only dist imports and zero runtime dependencies (${manifest.version}).`,
     );
   },
 });

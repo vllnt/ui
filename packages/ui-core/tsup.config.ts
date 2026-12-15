@@ -9,6 +9,8 @@ export default defineConfig({
     "src/theme.ts",
     "src/agent.ts",
     "src/spatial.ts",
+    "src/intent-target.ts",
+    "src/ring.ts",
     "src/scene.ts",
   ],
   format: ["esm"],

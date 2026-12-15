@@ -1,19 +1,21 @@
 "use client";
 
 import type { ReactNode, Ref, RefObject } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text as NativeText, type View } from "react-native";
 
 import { useFocusWhenShown } from "../../../primitives/accessibility";
 import {
   type PlacementProps,
   useAnchoredPanel,
 } from "../../../primitives/anchored-placement";
+import { GlassSurface } from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import type { MaterialProps } from "../../../primitives/material";
 import {
   ModalLayer,
   type ModalLayerCloseReason,
 } from "../../../primitives/modal-layer";
-import { typeStyle } from "../../../primitives/type-style";
+import { SurfaceText } from "../../../primitives/surface-text";
 import {
   controllableOptions,
   useControllableState,
@@ -21,30 +23,33 @@ import {
 import { useReducedMotion } from "../../../primitives/use-reduced-motion";
 import { useTheme } from "../../../theme/theme-provider";
 
-/** Props for a native popover surface. */
-export type PopoverProps = PlacementProps & {
-  /**
-   * Element the popover opens against, like web `PopoverAnchor`. Without it
-   * (or when it cannot be measured) the popover stays centred and the
-   * placement props do not apply.
-   */
-  readonly anchorRef?: RefObject<null | View>;
-  readonly cancelLabel: string;
-  readonly children?: ReactNode;
-  readonly defaultOpen?: boolean;
-  readonly description?: string;
-  readonly label: string;
-  /** `false` draws the popover in place instead of in a host Modal. */
-  readonly modal?: boolean;
-  readonly onOpenChange?: (open: boolean) => void;
-  readonly onRequestClose?: (reason: ModalLayerCloseReason) => void;
-  readonly open?: boolean;
-  readonly ref?: Ref<View>;
-};
+/**
+ * Props for a native popover surface. The panel draws on glass by default;
+ * `material="solid"` opts out.
+ */
+export type PopoverProps = MaterialProps &
+  PlacementProps & {
+    /**
+     * Element the popover opens against, like web `PopoverAnchor`. Without it
+     * (or when it cannot be measured) the popover stays centred and the
+     * placement props do not apply.
+     */
+    readonly anchorRef?: RefObject<null | View>;
+    readonly cancelLabel: string;
+    readonly children?: ReactNode;
+    readonly defaultOpen?: boolean;
+    readonly description?: string;
+    readonly label: string;
+    /** `false` draws the popover in place instead of in a host Modal. */
+    readonly modal?: boolean;
+    readonly onOpenChange?: (open: boolean) => void;
+    readonly onRequestClose?: (reason: ModalLayerCloseReason) => void;
+    readonly open?: boolean;
+    readonly ref?: Ref<View>;
+  };
 
 const styles = StyleSheet.create({
   anchored: {
-    borderWidth: 1,
     maxHeight: "80%",
     maxWidth: 560,
     width: 288,
@@ -53,7 +58,6 @@ const styles = StyleSheet.create({
   content: { flex: 1, justifyContent: "center" },
   surface: {
     alignSelf: "center",
-    borderWidth: 1,
     maxHeight: "80%",
     maxWidth: 560,
     width: "92%",
@@ -73,6 +77,7 @@ function Popover({
   defaultOpen = false,
   description,
   label,
+  material,
   modal = true,
   onOpenChange,
   onRequestClose,
@@ -86,7 +91,7 @@ function Popover({
   const [visible, setVisible] = useControllableState(
     controllableOptions(open, defaultOpen, onOpenChange),
   );
-  const titleRef = useFocusWhenShown<Text>(visible && !modal);
+  const titleRef = useFocusWhenShown<NativeText>(visible && !modal);
   const placement = useAnchoredPanel({
     active: visible,
     align,
@@ -110,34 +115,33 @@ function Popover({
       ref={ref}
       visible={visible}
     >
-      <View
+      <GlassSurface
+        elevated
+        material={material}
         onLayout={placement.onLayout}
         style={[
           placement.style ? styles.anchored : styles.surface,
           {
-            backgroundColor: theme.colors.popover,
-            borderColor: theme.colors.border,
             borderRadius: theme.radius.md,
             gap: theme.spacing[4],
             padding: theme.spacing[4],
           },
           placement.style,
         ]}
+        variant="dense"
       >
-        <Text
+        <SurfaceText
           accessibilityRole="header"
           ref={titleRef}
-          style={typeStyle(theme, "bodyLarge", {
-            color: "popoverForeground",
-            fontWeight: theme.typography.fontWeight.heading,
-          })}
+          scale="bodyLarge"
+          weight="heading"
         >
           {label}
-        </Text>
+        </SurfaceText>
         {description ? (
-          <Text style={typeStyle(theme, "bodySmall", "mutedForeground")}>
+          <SurfaceText scale="bodySmall" tone="muted">
             {description}
-          </Text>
+          </SurfaceText>
         ) : null}
         {children}
         <InteractivePressable
@@ -155,11 +159,11 @@ function Popover({
             },
           ]}
         >
-          <Text style={{ color: theme.colors.secondaryForeground }}>
+          <NativeText style={{ color: theme.colors.secondaryForeground }}>
             {cancelLabel}
-          </Text>
+          </NativeText>
         </InteractivePressable>
-      </View>
+      </GlassSurface>
     </ModalLayer>
   );
 }

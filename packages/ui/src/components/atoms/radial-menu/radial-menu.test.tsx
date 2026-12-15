@@ -556,6 +556,36 @@ describe("RadialMenu intents", () => {
     );
   });
 
+  describe("when no item can run", () => {
+    const blocked: readonly RadialMenuItemProps[] = [
+      { disabled: true, label: "Archive", value: "archive" },
+    ];
+
+    it.each(["activate", "next", "previous"] as const)(
+      "reports %s as ignored, so the scope can say nothing is there",
+      (intent) => {
+        const { onIntent, onSelect, send } = scene({ items: blocked });
+        send({ intent });
+        expect(onSelect).not.toHaveBeenCalled();
+        expect(onIntent).toHaveBeenLastCalledWith(
+          { intent, source: "voice" },
+          "ignored",
+        );
+      },
+    );
+
+    it("still closes on dismiss", () => {
+      const onOpenChange = vi.fn();
+      const { onIntent, send } = scene({ items: blocked, onOpenChange });
+      send({ intent: "dismiss" });
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+      expect(onIntent).toHaveBeenLastCalledWith(
+        { intent: "dismiss", source: "voice" },
+        "handled",
+      );
+    });
+  });
+
   it("stops hearing intents once it closes", () => {
     const { onIntent, send } = scene();
     send({ intent: "dismiss" });
@@ -656,5 +686,50 @@ describe("RadialMenu danger items", () => {
     send({ intent: "activate", target: "Delete" });
     fireEvent.click(item("Delete"));
     expect(onSelect).toHaveBeenCalledExactlyOnceWith("delete");
+  });
+});
+
+const iconBox = (): HTMLElement => {
+  const box = screen.getByTestId("trash").parentElement;
+  if (box === null) throw new Error("The icon has no wrapper.");
+  return box;
+};
+
+describe("RadialMenu look", () => {
+  const WITH_ICONS: readonly RadialMenuItemProps[] = [
+    {
+      icon: <svg data-testid="trash" />,
+      label: "Delete",
+      tone: "danger",
+      value: "delete",
+    },
+    { label: "Copy", value: "copy" },
+  ];
+
+  it("drops the red icon while a danger item waits, so it is not red on its red fill", () => {
+    vi.useFakeTimers();
+    const { send } = scene({ items: WITH_ICONS });
+    expect(iconBox()).toHaveClass("text-destructive");
+    send({ intent: "activate", target: "Delete" });
+    expect(item("Delete")).toHaveAttribute("data-pending");
+    expect(iconBox()).not.toHaveClass("text-destructive");
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(item("Delete")).not.toHaveAttribute("data-pending");
+    expect(iconBox()).toHaveClass("text-destructive");
+  });
+
+  it("shows a waiting item in the system highlight colours when forced colours are on", () => {
+    render(menu({ items: WITH_ICONS }));
+    expect(item("Delete")).toHaveClass(
+      "forced-colors:data-[pending]:bg-[color:Highlight]",
+      "forced-colors:data-[pending]:text-[color:HighlightText]",
+    );
+  });
+
+  it("stops the open animation when the reader asks for less motion", () => {
+    render(menu());
+    expect(screen.getByRole("menu")).toHaveClass("motion-reduce:animate-none");
   });
 });

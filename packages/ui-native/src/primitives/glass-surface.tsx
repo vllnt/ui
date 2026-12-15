@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  type ComponentType,
-  createContext,
-  type Ref,
-  use,
-  useMemo,
-} from "react";
+import { type ComponentType, type Ref, use, useMemo } from "react";
 
-import type { TextTone, ThemeColorScheme } from "@vllnt/ui-core";
+import type { ThemeColorScheme } from "@vllnt/ui-core";
 import {
   type StyleProp,
   StyleSheet,
@@ -19,13 +13,14 @@ import {
 
 import { useTheme } from "../theme/theme-provider";
 
+import { type GlassSurfaceColors, GlassSurfaceContext } from "./glass-context";
 import { glassRenderer } from "./glass-peers";
 import type {
   BlurViewProps,
   GlassRenderer,
   GlassViewProps,
 } from "./glass-renderer";
-import type { Material, MaterialProps } from "./material";
+import type { MaterialProps } from "./material";
 import { useGlassAvailability } from "./use-glass-availability";
 
 /** Props for {@link GlassSurface}. */
@@ -41,17 +36,7 @@ export type GlassSurfaceProps = MaterialProps &
     readonly variant?: "dense" | "regular";
   };
 
-type GlassSurfaceColors = {
-  readonly foreground: string;
-  readonly material: Material;
-  readonly mutedForeground: string;
-};
-
 type DrawnGlass = Exclude<GlassRenderer, { readonly kind: "none" }>;
-
-const GlassSurfaceContext = createContext<GlassSurfaceColors | undefined>(
-  undefined,
-);
 
 const solidRenderer: GlassRenderer = { kind: "none" };
 
@@ -222,10 +207,11 @@ function GlassSurface({
   const colors = useMemo<GlassSurfaceColors>(
     () => ({
       foreground: tokens.foreground,
+      input: tokens.input,
       material: renderer.kind === "none" ? "solid" : "glass",
       mutedForeground: tokens.mutedForeground,
     }),
-    [renderer.kind, tokens.foreground, tokens.mutedForeground],
+    [renderer.kind, tokens.foreground, tokens.input, tokens.mutedForeground],
   );
 
   return (
@@ -246,17 +232,4 @@ function GlassSurface({
 }
 GlassSurface.displayName = "GlassSurface";
 
-/**
- * Text color the nearest {@link GlassSurface} sets for `tone`: the glass
- * foreground colors while glass draws, the solid ones in the fallback. It
- * returns `undefined` outside a surface, so the caller keeps its own color.
- *
- * @param tone Text tone, `default` or `muted`.
- * @returns The surface's text color, or `undefined` outside a surface.
- */
-function useGlassTextColor(tone: TextTone): string | undefined {
-  const colors = use(GlassSurfaceContext);
-  return tone === "muted" ? colors?.mutedForeground : colors?.foreground;
-}
-
-export { GlassSurface, useGlassTextColor };
+export { GlassSurface };

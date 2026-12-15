@@ -19,7 +19,7 @@ import {
   type PanResponderGestureState,
   type StyleProp,
   StyleSheet,
-  Text,
+  Text as NativeText,
   useWindowDimensions,
   View,
   type ViewStyle,
@@ -29,7 +29,9 @@ import {
   decorativeProps,
   useFocusWhenShown,
 } from "../../../primitives/accessibility";
+import { GlassSurface } from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import type { MaterialProps } from "../../../primitives/material";
 import {
   ModalLayer,
   type ModalLayerCloseReason,
@@ -40,7 +42,7 @@ import {
   resolveSnapPoints,
   type SnapPoint,
 } from "../../../primitives/snap-points";
-import { typeStyle } from "../../../primitives/type-style";
+import { SurfaceText } from "../../../primitives/surface-text";
 import {
   controllableOptions,
   useControllableState,
@@ -53,8 +55,11 @@ export type { SnapPoint } from "../../../primitives/snap-points";
 /** Edge a native drawer slides in from. */
 export type DrawerDirection = "bottom" | "left" | "right" | "top";
 
-/** Props for an edge-anchored native modal drawer. */
-export type DrawerProps = {
+/**
+ * Props for an edge-anchored native modal drawer. The panel draws on glass by
+ * default; `material="solid"` opts out.
+ */
+export type DrawerProps = MaterialProps & {
   /** Snap point the drawer rests on; controlled when present. */
   readonly activeSnapPoint?: null | SnapPoint;
   /** Moves screen-reader focus to the title when the drawer opens. */
@@ -113,66 +118,47 @@ const styles = StyleSheet.create({
   },
   handleSlot: { alignItems: "center", justifyContent: "center" },
   horizontalBar: { height: 48, width: 4 },
+  panel: { flexGrow: 1 },
   verticalBar: { height: 4, width: 48 },
 });
 
-type Layout = { readonly content: ViewStyle; readonly surface: ViewStyle };
+type Layout = {
+  readonly content: ViewStyle;
+  readonly panel: ViewStyle;
+  readonly surface: ViewStyle;
+};
 
 function layoutFor(
   direction: DrawerDirection,
-  radius: number,
   snapSize: number | undefined,
 ): Layout {
   switch (direction) {
     case "top":
       return {
         content: { flex: 1, justifyContent: "flex-start" },
-        surface: {
-          borderBottomLeftRadius: radius,
-          borderBottomRightRadius: radius,
-          borderBottomWidth: 1,
-          flexDirection: "column-reverse",
-          height: snapSize,
-          width: "100%",
-        },
+        panel: { flexDirection: "column-reverse" },
+        surface: { height: snapSize, width: "100%" },
       };
 
     case "left":
       return {
         content: { alignItems: "flex-start", flex: 1 },
-        surface: {
-          borderBottomRightRadius: radius,
-          borderRightWidth: 1,
-          borderTopRightRadius: radius,
-          flexDirection: "row-reverse",
-          height: "100%",
-          width: snapSize ?? "82%",
-        },
+        panel: { flexDirection: "row-reverse" },
+        surface: { height: "100%", width: snapSize ?? "82%" },
       };
 
     case "right":
       return {
         content: { alignItems: "flex-end", flex: 1 },
-        surface: {
-          borderBottomLeftRadius: radius,
-          borderLeftWidth: 1,
-          borderTopLeftRadius: radius,
-          flexDirection: "row",
-          height: "100%",
-          width: snapSize ?? "82%",
-        },
+        panel: { flexDirection: "row" },
+        surface: { height: "100%", width: snapSize ?? "82%" },
       };
 
     case "bottom":
       return {
         content: { flex: 1, justifyContent: "flex-end" },
-        surface: {
-          borderTopLeftRadius: radius,
-          borderTopRightRadius: radius,
-          borderTopWidth: 1,
-          height: snapSize,
-          width: "100%",
-        },
+        panel: { flexDirection: "column" },
+        surface: { height: snapSize, width: "100%" },
       };
   }
 }
@@ -363,25 +349,23 @@ function DrawerBody({
   readonly description: string | undefined;
   readonly onClose: () => void;
   readonly title: string;
-  readonly titleRef: Ref<Text>;
+  readonly titleRef: Ref<NativeText>;
 }) {
   const theme = useTheme();
   return (
     <View style={[styles.body, { gap: theme.spacing[4] }]}>
-      <Text
+      <SurfaceText
         accessibilityRole="header"
         ref={titleRef}
-        style={typeStyle(theme, "bodyLarge", {
-          color: "foreground",
-          fontWeight: theme.typography.fontWeight.heading,
-        })}
+        scale="bodyLarge"
+        weight="heading"
       >
         {title}
-      </Text>
+      </SurfaceText>
       {description ? (
-        <Text style={typeStyle(theme, "bodySmall", "mutedForeground")}>
+        <SurfaceText scale="bodySmall" tone="muted">
           {description}
-        </Text>
+        </SurfaceText>
       ) : null}
       {children}
       <InteractivePressable
@@ -397,9 +381,9 @@ function DrawerBody({
           },
         ]}
       >
-        <Text style={{ color: theme.colors.secondaryForeground }}>
+        <NativeText style={{ color: theme.colors.secondaryForeground }}>
           {closeLabel}
-        </Text>
+        </NativeText>
       </InteractivePressable>
     </View>
   );
@@ -424,6 +408,7 @@ function Drawer({
   dismissible = true,
   handleLabel,
   handleOnly = false,
+  material,
   modal = true,
   onAnimationEnd,
   onClose,
@@ -454,7 +439,7 @@ function Drawer({
   const [measured, setMeasured] = useState(0);
   const [released, setReleased] = useState(0);
   const travel = useMemo(() => new Animated.Value(0), []);
-  const titleRef = useFocusWhenShown<Text>(visible && autoFocus);
+  const titleRef = useFocusWhenShown<NativeText>(visible && autoFocus);
 
   const {
     activeIndex,
@@ -539,11 +524,7 @@ function Drawer({
     if (next) setActiveSnap(next.point);
   };
 
-  const layout = layoutFor(
-    direction,
-    theme.radius.lg,
-    hasSnaps ? largest : undefined,
-  );
+  const layout = layoutFor(direction, hasSnaps ? largest : undefined);
   const barStyle = [
     vertical ? styles.verticalBar : styles.horizontalBar,
     { backgroundColor: theme.colors.muted, borderRadius: theme.radius.full },
@@ -573,41 +554,52 @@ function Drawer({
         style={[
           layout.surface,
           {
-            backgroundColor: theme.colors.background,
-            borderColor: theme.colors.border,
-            gap: theme.spacing[4],
-            padding: theme.spacing[4],
             transform: [
               vertical ? { translateY: travel } : { translateX: travel },
             ],
           },
         ]}
       >
-        <View
-          {...(handleOnly ? panHandlers : null)}
-          accessible={false}
-          style={styles.handleSlot}
+        <GlassSurface
+          elevated
+          material={material}
+          style={[
+            styles.panel,
+            layout.panel,
+            {
+              borderRadius: theme.radius.lg,
+              gap: theme.spacing[4],
+              padding: theme.spacing[4],
+            },
+          ]}
+          variant="dense"
         >
-          <DrawerHandle
-            activeIndex={activeIndex}
-            barStyle={barStyle}
-            label={handleLabel ?? title}
-            onSnap={goToSnap}
-            percent={shownPercent}
-            snapCount={snaps.length}
-          />
-        </View>
-        <DrawerBody
-          closeLabel={closeLabel}
-          description={description}
-          onClose={() => {
-            closeFromUser("requestClose");
-          }}
-          title={title}
-          titleRef={titleRef}
-        >
-          {children}
-        </DrawerBody>
+          <View
+            {...(handleOnly ? panHandlers : null)}
+            accessible={false}
+            style={styles.handleSlot}
+          >
+            <DrawerHandle
+              activeIndex={activeIndex}
+              barStyle={barStyle}
+              label={handleLabel ?? title}
+              onSnap={goToSnap}
+              percent={shownPercent}
+              snapCount={snaps.length}
+            />
+          </View>
+          <DrawerBody
+            closeLabel={closeLabel}
+            description={description}
+            onClose={() => {
+              closeFromUser("requestClose");
+            }}
+            title={title}
+            titleRef={titleRef}
+          >
+            {children}
+          </DrawerBody>
+        </GlassSurface>
       </Animated.View>
     </ModalLayer>
   );

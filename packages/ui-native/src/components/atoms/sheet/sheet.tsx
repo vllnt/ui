@@ -1,15 +1,17 @@
 "use client";
 
 import type { ReactNode, Ref } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text as NativeText, type View } from "react-native";
 
 import { useFocusWhenShown } from "../../../primitives/accessibility";
+import { GlassSurface } from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import type { MaterialProps } from "../../../primitives/material";
 import {
   ModalLayer,
   type ModalLayerCloseReason,
 } from "../../../primitives/modal-layer";
-import { typeStyle } from "../../../primitives/type-style";
+import { SurfaceText } from "../../../primitives/surface-text";
 import {
   controllableOptions,
   useControllableState,
@@ -19,8 +21,11 @@ import { useTheme } from "../../../theme/theme-provider";
 
 /** Native sheet edge. */
 export type SheetSide = "bottom" | "left" | "right" | "top";
-/** Props for an edge-anchored native modal sheet. */
-export type SheetProps = {
+/**
+ * Props for an edge-anchored native modal sheet. The panel draws on glass by
+ * default; `material="solid"` opts out.
+ */
+export type SheetProps = MaterialProps & {
   readonly children?: ReactNode;
   readonly closeLabel: string;
   readonly defaultOpen?: boolean;
@@ -43,7 +48,6 @@ const styles = StyleSheet.create({
   },
   content: { flex: 1 },
   horizontal: { height: "100%", width: "82%" },
-  surface: { borderWidth: 1 },
   vertical: { maxHeight: "82%", width: "100%" },
 });
 
@@ -53,6 +57,7 @@ function Sheet({
   closeLabel,
   defaultOpen = false,
   description,
+  material,
   modal = true,
   onOpenChange,
   onRequestClose,
@@ -67,7 +72,7 @@ function Sheet({
   const [visible, setVisible] = useControllableState(
     controllableOptions(open, defaultOpen, onOpenChange),
   );
-  const titleRef = useFocusWhenShown<Text>(visible && !modal);
+  const titleRef = useFocusWhenShown<NativeText>(visible && !modal);
   const close = (reason: ModalLayerCloseReason) => {
     onRequestClose?.(reason);
     setVisible(false);
@@ -104,32 +109,31 @@ function Sheet({
       safeArea={safeArea}
       visible={visible}
     >
-      <View
+      <GlassSurface
+        elevated
+        material={material}
         style={[
-          styles.surface,
           horizontal ? styles.horizontal : styles.vertical,
           {
-            backgroundColor: theme.colors.background,
-            borderColor: theme.colors.border,
+            borderRadius: 0,
             gap: theme.spacing[4],
             padding: theme.spacing[6],
           },
         ]}
+        variant="dense"
       >
-        <Text
+        <SurfaceText
           accessibilityRole="header"
           ref={titleRef}
-          style={typeStyle(theme, "bodyLarge", {
-            color: "foreground",
-            fontWeight: theme.typography.fontWeight.heading,
-          })}
+          scale="bodyLarge"
+          weight="heading"
         >
           {title}
-        </Text>
+        </SurfaceText>
         {description ? (
-          <Text style={typeStyle(theme, "bodySmall", "mutedForeground")}>
+          <SurfaceText scale="bodySmall" tone="muted">
             {description}
-          </Text>
+          </SurfaceText>
         ) : null}
         {children}
         <InteractivePressable
@@ -147,11 +151,11 @@ function Sheet({
             },
           ]}
         >
-          <Text style={{ color: theme.colors.secondaryForeground }}>
+          <NativeText style={{ color: theme.colors.secondaryForeground }}>
             {closeLabel}
-          </Text>
+          </NativeText>
         </InteractivePressable>
-      </View>
+      </GlassSurface>
     </ModalLayer>
   );
 }
