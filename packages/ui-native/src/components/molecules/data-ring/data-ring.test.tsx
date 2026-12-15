@@ -3,8 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { screen } from "@testing-library/react-native";
-import { lightTheme } from "@vllnt/ui-core/theme";
-import { StyleSheet, type View } from "react-native";
+import { darkTheme, lightTheme } from "@vllnt/ui-core/theme";
+import {
+  type StyleProp,
+  StyleSheet,
+  type View,
+  type ViewStyle,
+} from "react-native";
 
 import { renderThemed, themed } from "../../../tests/test-utils";
 
@@ -18,6 +23,34 @@ function fillColor(name: string): unknown {
     throw new Error(`Meter "${name}" has no fill`);
   }
   return StyleSheet.flatten(fill.props.style).backgroundColor;
+}
+
+const DOT_SIZE = 8;
+
+type Probe = {
+  readonly props: { readonly style?: StyleProp<ViewStyle> };
+  readonly type: unknown;
+};
+
+const isProbe = (value: unknown): value is Probe =>
+  typeof value === "object" && value !== null && "props" in value;
+
+function isDot(node: Probe): boolean {
+  const style = StyleSheet.flatten(node.props.style);
+  return (
+    typeof node.type === "string" &&
+    style?.width === DOT_SIZE &&
+    style.height === DOT_SIZE
+  );
+}
+
+function dotColours(): unknown[] {
+  const found: unknown[] = screen.UNSAFE_root.findAll(isDot);
+  return found
+    .filter(isProbe)
+    .map(
+      (dot): unknown => StyleSheet.flatten(dot.props.style)?.backgroundColor,
+    );
 }
 
 describe("DataRing meters", () => {
@@ -125,6 +158,51 @@ describe("DataRing legend and tone", () => {
       screen.getByRole("progressbar", { name: "Credits" }).props
         .accessibilityValue.text,
     ).toBe("62 of 100 %");
+  });
+
+  it.each([
+    ["danger", lightTheme.colors.destructive],
+    ["neutral", lightTheme.colors.mutedForeground],
+    ["success", lightTheme.colors.success],
+    ["warn", lightTheme.colors.warning],
+    ["warning", lightTheme.colors.warning],
+  ] as const)(
+    "draws the %s legend dot in the theme colour of that tone",
+    (tone, colour) => {
+      renderThemed(
+        <DataRing label="Usage">
+          <DataRingSeries label="Credits" tone={tone} value={50} />
+        </DataRing>,
+      );
+      expect(dotColours()).toEqual([colour]);
+    },
+  );
+
+  it("draws the success and warning dots in the dark theme colours", () => {
+    renderThemed(
+      <DataRing label="Usage">
+        <DataRingSeries label="Credits" tone="success" value={50} />
+        <DataRingSeries label="Storage" tone="warning" value={50} />
+      </DataRing>,
+      "dark",
+    );
+    expect(dotColours()).toEqual([
+      darkTheme.colors.success,
+      darkTheme.colors.warning,
+    ]);
+  });
+
+  it("draws one dot per visible series and none when the legend is hidden", () => {
+    const chart = (legend: "hidden" | "visible") => (
+      <DataRing label="Usage" legend={legend}>
+        <DataRingSeries label="Credits" value={50} />
+        <DataRingSeries label="Storage" value={50} />
+      </DataRing>
+    );
+    const { rerender } = renderThemed(chart("visible"));
+    expect(dotColours()).toHaveLength(2);
+    rerender(themed(chart("hidden")));
+    expect(dotColours()).toHaveLength(0);
   });
 
   it("colours only the danger bar and says the tone in text beside it", () => {

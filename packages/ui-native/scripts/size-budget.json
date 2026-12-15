@@ -29,6 +29,11 @@
       { "entry": ".", "maxBytes": 851000 },
       { "entry": "./theme", "maxBytes": 13600 },
       { "entry": "./button", "maxBytes": 28300 },
+      {
+        "entry": "./data-ring",
+        "maxBytes": 23000,
+        "reason": "Stacks Meter rows with Text, and shares status-tone with Badge, so each bar is a progressbar without react-native-svg. About 9.4 KB over ./theme (13,218 B); the ./* cap would let it grow to 55,700 B."
+      },
       { "entry": "./*", "maxBytes": 55700 }
     ]
   }

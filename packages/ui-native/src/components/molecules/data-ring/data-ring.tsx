@@ -9,6 +9,7 @@ import {
 import { StyleSheet, View, type ViewProps } from "react-native";
 
 import { keyByOccurrence } from "../../../primitives/occurrence-keys";
+import { statusToneColor } from "../../../primitives/status-tone";
 import { useTheme } from "../../../theme/theme-provider";
 import { Meter } from "../../atoms/meter/meter";
 import { Text } from "../../atoms/text/text";
@@ -89,13 +90,8 @@ function SeriesRow({
 }) {
   const theme = useTheme();
   const text = seriesText(series);
-  const dot = {
-    danger: theme.colors.destructive,
-    neutral: theme.colors.mutedForeground,
-    success: theme.colors.primary,
-    warn: theme.colors.secondaryForeground,
-    warning: theme.colors.secondaryForeground,
-  } satisfies Record<DataRingTone, string>;
+  const tone = series.tone ?? "neutral";
+  const dot = statusToneColor(theme, tone === "warn" ? "warning" : tone);
   return (
     <View style={{ gap: theme.spacing[1] }}>
       {legend ? (
@@ -109,7 +105,7 @@ function SeriesRow({
               style={[
                 styles.dot,
                 {
-                  backgroundColor: dot[series.tone ?? "neutral"],
+                  backgroundColor: dot,
                   borderRadius: theme.radius.full,
                 },
               ]}
