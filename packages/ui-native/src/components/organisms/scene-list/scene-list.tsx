@@ -1,13 +1,13 @@
-import {
-  type InputIntentName,
-  type SceneNode,
-  type SceneSpec,
-  sortByDepth,
+import type {
+  InputIntentName,
+  SceneNode,
+  SceneSpec,
 } from "@vllnt/ui-core/scene";
 import type { Ref } from "react";
 import { View, type ViewProps } from "react-native";
 
 import { interactionTokens } from "../../../primitives/interaction-state";
+import { sortByDepth } from "../../../primitives/scene-depth";
 import { useTheme } from "../../../theme/theme-provider";
 import { Button } from "../../atoms/button/button";
 import { HoloPanel } from "../../molecules/holo-panel/holo-panel";

@@ -21,7 +21,7 @@
     }
   ],
   "importWalk": {
-    "uiCoreMaxBytes": 17452,
+    "uiCoreMaxBytes": 12852,
     "coreEntries": [
       {
         "entry": "./spatial",
@@ -47,8 +47,8 @@
     "entries": [
       {
         "entry": ".",
-        "maxBytes": 868900,
-        "reason": "Measured 864,490 B in 228 files, plus 0.5%. SceneList adds 6,751 B to the root: its own module, 2,440 B, and the @vllnt/ui-core scene module it needs for sortByDepth, 4,311 B (scene.js 4,191 B and a 120 B chunk; the 606 B received chunk was already there through ./ring). The old 861,700 B budget came from #1302, #1297 and #1305. The ui-core share of the root rose from 12,632 B to 16,943 B, which is why uiCoreMaxBytes rose too."
+        "maxBytes": 864800,
+        "reason": "Measured 860,488 B in 227 files, plus 0.5%. SceneList adds 2,749 B in 2 files to the root: its own module, 2,452 B, and the local depth sort in primitives/scene-depth, 297 B. The root before it was 857,739 B in 225 files, under the old 861,700 B budget, which came from #1302, #1297 and #1305. The ui-core share of the root stays at 12,632 B, because both modules import types from @vllnt/ui-core/scene and no values."
       },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
@@ -74,8 +74,8 @@
       },
       {
         "entry": "./scene-list",
-        "maxBytes": 52954,
-        "reason": "Measured 51,411 B in 28 files, plus 3%. It starts from ./holo-panel's 32,755 B in 17 files, which hold the glass pipeline, the theme and Heading. SceneList adds its own module, 2,440 B, the @vllnt/ui-core scene module for sortByDepth, 4,917 B in 3 files, and Button with what it imports beyond HoloPanel's graph, 11,299 B in 7 files by subtraction. It takes the intent order from its own word record, not from inputIntents in @vllnt/ui-core/spatial: a build that imported ./spatial measured 56,556 B in 31 files, 5,145 B more, because Metro bundles the whole module with its voice and gesture code. The ui-core share of this entry is 14,199 B (theme 9,282 B and scene 4,917 B). That is over the old 12,852 B cap, so uiCoreMaxBytes rose to 17,452 B, the barrel's 16,943 B plus 3%."
+        "maxBytes": 48208,
+        "reason": "Measured 46,803 B in 26 files, plus 3%. It starts from ./holo-panel's 32,755 B in 17 files, which hold the glass pipeline, the theme and Heading. SceneList adds its own module, 2,452 B, the local depth sort, 297 B, and Button with what it imports beyond HoloPanel's graph, 11,299 B in 7 files by subtraction. It imports no value from @vllnt/ui-core except through the theme, so the ui-core share is the theme's 9,282 B, under the 12,852 B cap. Two ui-core values were left out on purpose, because Metro bundles a whole module for one value: sortByDepth from ./scene (4,917 B, which took the entry to 51,411 B and the ui-core share to 14,199 B) and inputIntents from ./spatial (5,145 B more, with its voice and gesture code). The depth sort is a local copy that a test compares with ui-core's, and the intent order comes from the word record."
       },
       { "entry": "./*", "maxBytes": 55700 }
     ]
