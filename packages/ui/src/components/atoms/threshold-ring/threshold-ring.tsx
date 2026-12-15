@@ -91,6 +91,8 @@ type Geometry = {
   circumference: number;
   cx: number;
   cy: number;
+  max: number;
+  now: number;
   r: number;
   ratio: number;
   size: number;
@@ -106,7 +108,8 @@ const computeGeometry = (input: {
   value: number;
 }): Geometry => {
   const safeMax = input.max <= 0 ? 1 : input.max;
-  const ratio = clamp(input.value / safeMax, 0, 1);
+  const now = clamp(input.value, 0, safeMax);
+  const ratio = now / safeMax;
   const cx = input.size / 2;
   const cy = input.size / 2;
   const r = (input.size - input.stroke) / 2;
@@ -119,6 +122,8 @@ const computeGeometry = (input: {
     circumference,
     cx,
     cy,
+    max: safeMax,
+    now,
     r,
     ratio,
     size: input.size,
@@ -126,6 +131,13 @@ const computeGeometry = (input: {
     tickAngle,
   };
 };
+
+/** The meter's range and text for assistive technology; `aria-valuenow` stays on the element. */
+const meterRange = (geom: Geometry) => ({
+  "aria-valuemax": geom.max,
+  "aria-valuemin": 0,
+  "aria-valuetext": `${Math.round(geom.ratio * 100)}%`,
+});
 
 const Tick = (props: { geom: Geometry }): null | React.ReactElement => {
   const { geom } = props;
@@ -164,6 +176,11 @@ const Tick = (props: { geom: Geometry }): null | React.ReactElement => {
  * Use to overlay budget / quota / SLA indicators on canvas objects
  * without consuming card real-estate.
  *
+ * The root is a `role="meter"`: assistive technology hears the clamped value,
+ * the `0..max` range and a percentage (`"68%"`). Name it with `labels.region`
+ * (default `"Threshold ring"`), and word the value with `aria-valuetext`
+ * when a percentage is not what the host means (`"68 of 100 credits"`).
+ *
  * Distinct from `MetricGauge`: this primitive is small, headless, and
  * meant to attach to a runtime object — not a dashboard tile.
  *
@@ -198,14 +215,16 @@ export const ThresholdRing = /* @__PURE__ */ named(
     return (
       <svg
         aria-label={resolvedLabels.region}
+        aria-valuenow={geom.now}
         className={cn("inline-block", className)}
         data-threshold-ring
         data-threshold-tone={tone}
         height={geom.size}
         ref={ref}
-        role="img"
+        role="meter"
         viewBox={`0 0 ${geom.size} ${geom.size}`}
         width={geom.size}
+        {...meterRange(geom)}
         {...rest}
       >
         <circle
