@@ -70,6 +70,7 @@ export * from "./components/atoms/glass-panel/glass-panel";
 export * from "./components/atoms/glass-progress/glass-progress";
 export * from "./components/atoms/grid/grid";
 export * from "./components/atoms/heading/heading";
+export * from "./components/molecules/holo-panel/holo-panel";
 export * from "./components/molecules/horizontal-scroll-row/horizontal-scroll-row";
 export * from "./components/atoms/icon/icon";
 export * from "./components/molecules/inline-input/inline-input";

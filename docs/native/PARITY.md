@@ -14,11 +14,11 @@ The Affordance column below shows what each existing component styles today; the
 
 | Status | Count | Meaning |
 | --- | --- | --- |
-| native-0.1.0, built | 174 | A native module exists in `registry.json`. |
+| native-0.1.0, built | 175 | A native module exists in `registry.json`. |
 | native-0.1.0, planned (missing) | 0 | Foundation component that 0.1.0 must add; not built yet. |
 | web-only | 90 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
 | later | 70 | Native releases after 0.1.0: 0.2.0 (20), 0.3.0 (37), 0.4.0 (12), 0.5.0 (1). |
-| **Web components** | **334** | One entry each. |
+| **Web components** | **335** | One entry each. |
 | Native-only primitives | 3 | `icon`, `stack`, `spacer`: no web component behind them (0 planned, 3 built). |
 
 Foundation set: 41 rows, 40 exist on native, 0 missing, 1 mapped to a native equivalent. Open decisions: 0.
@@ -120,12 +120,13 @@ Everything here ships in 0.1.0. **State**: exists = native module today; MISSING
 
 Foundation components are listed above and not repeated here.
 
-### Layout (7)
+### Layout (8)
 
-native-0.1.0 2 · web-only 5 · later 0
+native-0.1.0 3 · web-only 5 · later 0
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
+| `holo-panel` | molecules | native-0.1.0 | — | molecules/holo-panel | The same title, phase, error, depth, labels and material props, on a native GlassPanel. It is a plain group, not a region (React Native has none), and the busy state sits on the status text, which stays visible because React Native has no visually hidden text. A change of phase is announced through the announce helper, on both platforms. `headingLevel` is accepted for the same props as web, and no screen reader speaks the level. `depth` moves the panel up by the token's points. It takes View props and `style` where web takes section props and `className`. |
 | `horizontal-scroll-row` | molecules | native-0.1.0 | — | molecules/horizontal-scroll-row |  |
 | `resizable` | atoms | native-0.1.0 | — | atoms/resizable |  |
 | `scroll-area` | atoms | web-only | — | `ScrollView`, `FlatList` | Custom-styled scrollbars over DOM overflow; native scroll containers are platform-drawn. |

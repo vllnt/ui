@@ -378,6 +378,11 @@
       "source": "src/components/atoms/heading/heading.tsx"
     },
     {
+      "name": "holo-panel",
+      "compatibility": "native-adapted",
+      "source": "src/components/molecules/holo-panel/holo-panel.tsx"
+    },
+    {
       "name": "horizontal-scroll-row",
       "compatibility": "native-adapted",
       "source": "src/components/molecules/horizontal-scroll-row/horizontal-scroll-row.tsx"
