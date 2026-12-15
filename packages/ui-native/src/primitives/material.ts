@@ -1,5 +1,12 @@
 import type { Material } from "@vllnt/ui-core";
 
+/**
+ * `@vllnt/ui-core` owns this type. Native re-exports it here because the
+ * subpath generator accepts `./primitives/*` exports in the barrel, so the
+ * barrel cannot re-export core itself.
+ */
+export type { Material } from "@vllnt/ui-core";
+
 /** The `material` prop every glass-capable component accepts. */
 export type MaterialProps = {
   /**

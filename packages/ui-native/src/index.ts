@@ -176,8 +176,7 @@ export * from "./components/molecules/workspace-switcher/workspace-switcher";
 export * from "./components/molecules/world-clock-bar/world-clock-bar";
 export { GlassSurface, useGlassTextColor } from "./primitives/glass-surface";
 export type { GlassSurfaceProps } from "./primitives/glass-surface";
-export type { Material } from "@vllnt/ui-core";
-export type { MaterialProps } from "./primitives/material";
+export type { Material, MaterialProps } from "./primitives/material";
 export type {
   ModalLayerCloseReason,
   ModalLayerPresentationProps,
