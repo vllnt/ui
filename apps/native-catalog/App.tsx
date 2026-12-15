@@ -19,13 +19,13 @@ import {
   DataSection,
   FormSection,
   FoundationSection,
-  GlassSection,
   LayoutSection,
   NavigationSection,
   OverlaySection,
   ThemeSection,
   ViewSection,
 } from "./catalog-sections";
+import { GlassSection } from "./glass-section";
 
 function CatalogContent({
   onThemeChange,
