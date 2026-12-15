@@ -1,5 +1,5 @@
 // Generated from the webRender definitions. Run pnpm renderers generate wc.
-import { RootOwnership } from "./root-ownership.js";
+import { type Classes, RootOwnership } from "./root-ownership.js";
 
 type Value = string | number | boolean | undefined;
 type Properties = Record<string, readonly (string | number)[] | null>;
@@ -10,7 +10,7 @@ type Properties = Record<string, readonly (string | number)[] | null>;
  */
 type View<P> = {
   tag_(props: P): string;
-  classes_(props: P, className: string): { rootClass_: string; dotClass_?: string };
+  classes_(props: P, className: string): Classes;
   leading_?: { tag_: string; attrs_: Record<string, string> };
   button_?: ButtonView<P>;
 };
@@ -73,10 +73,11 @@ export function element<P extends object>(tag: string, properties: Properties, v
       }
 
       /**
-       * Pick the root. A new root is not in the host yet: `place` puts it there once its attributes are written, because
-       * a native button autofocuses only when it already has the attribute at insertion.
+       * Pick the root. A new root is not in the host yet: the returned `place` puts it there once its attributes are
+       * written, because a native button autofocuses only when it already has the attribute at insertion. A released
+       * `as-child` child stays in the host, and the caller moves it into the new button with the other content.
        */
-      #useRoot(tagName: string, slot?: ButtonView<P>): { root: HTMLElement; place?: () => void } {
+      #useRoot(tagName: string, slot?: ButtonView<P>): [root: HTMLElement, place?: () => void] {
         const previous = this.root;
         const attached = previous?.parentNode === this;
         const candidates = [...this.children];
@@ -85,7 +86,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
         const authored = candidates.find((child): child is HTMLElement =>
           child instanceof HTMLElement && child !== previous && !nested(child) && (!!slot || child.localName === tagName));
         if (slot && !authored && [...this.children].some(nested)) console.warn(slot.nestedWarning_);
-        if (!authored && attached && (slot || previous.localName === tagName)) return { root: previous };
+        if (!authored && attached && (slot || previous.localName === tagName)) return [previous];
 
         const root = authored ?? this.ownerDocument.createElement(tagName);
         const wasAuthored = this.#authored;
@@ -95,17 +96,10 @@ export function element<P extends object>(tag: string, properties: Properties, v
           root.remove();
           root.prepend(...previous.childNodes);
         }
-        return {
-          root,
-          place: () => {
-            if (attached) {
-              previous.replaceWith(root);
-              if (wasAuthored && view.button_ && !authored) root.append(previous);
-            } else if (!authored) {
-              this.append(root);
-            }
-          },
-        };
+        return [root, () => {
+          if (attached && !(wasAuthored && view.button_ && !authored)) previous.replaceWith(root);
+          else if (!authored) this.append(root);
+        }];
       }
 
       #releaseRoot() {
@@ -122,25 +116,24 @@ export function element<P extends object>(tag: string, properties: Properties, v
         const instance = this as unknown as Record<string, Value>;
         const props = Object.fromEntries(fields.map((name) => [name, instance[name]])) as P;
         const { button_, leading_ } = view;
-        const { root, place } = this.#useRoot(view.tag_(props), button_ && props[button_.slotProp_] ? button_ : undefined);
-        if (!this.#ownership?.ownsRoot_) this.#ownership = new RootOwnership(root);
-        const ownership = this.#ownership;
+        const [root, place] = this.#useRoot(view.tag_(props), button_ && props[button_.slotProp_] ? button_ : undefined);
+        const ownership = this.#ownership?.ownsRoot_ ? this.#ownership : (this.#ownership = new RootOwnership(root));
         const values = new Map<string, string>();
-        for (const name of this.getAttributeNames()) {
-          if (mirror.has(name)) values.set(name, this.getAttribute(name)!);
+        for (const name of mirror) {
+          if (this.hasAttribute(name)) values.set(name, this.getAttribute(name)!);
         }
         if (button_ && !this.#authored && !values.has("type")) values.set("type", button_.defaultType_);
-        const { dotClass_ } = ownership.applyRecipe_((caller) => view.classes_(props, caller), this.className, values);
+        const [, dotClass] = ownership.applyRecipe_((caller) => view.classes_(props, caller), this.className, values);
         place?.();
         for (const node of [...this.childNodes]) {
           if (node !== root) root.append(node);
         }
-        if (leading_ && dotClass_) {
+        if (leading_ && dotClass) {
           if (!this.#dot) {
             this.#dot = this.ownerDocument.createElement(leading_.tag_);
             for (const [key, value] of Object.entries(leading_.attrs_)) this.#dot.setAttribute(key, value);
           }
-          this.#dot.className = dotClass_;
+          this.#dot.className = dotClass;
           if (root.firstChild !== this.#dot) root.prepend(this.#dot);
         } else {
           this.#dot?.remove();

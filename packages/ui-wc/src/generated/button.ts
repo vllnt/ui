@@ -23,8 +23,8 @@ declare global {
 
 export const defineButton = element<ButtonProperties>("vllnt-button", {"disabled":null,"size":["default","icon","icon-lg","lg","sm"],"variant":["default","destructive","ghost","link","outline","secondary","unstyled"],"asChild":null,"type":["button","submit","reset"]}, {
   tag_: () => "button",
-  classes_: ({ size, variant }, className) => ({
-    rootClass_: variant === "unstyled" ? cn(className) : cn(styles({ size, variant }), className),
-  }),
+  classes_: ({ size, variant }, className) => [
+    variant === "unstyled" ? cn(className) : cn(styles({ size, variant }), className),
+  ],
   button_: {"slotProp_":"asChild","mirror_":["disabled","type","form","name","value","title","popovertarget","popovertargetaction","commandfor","command","formaction","formmethod","formenctype","formnovalidate","formtarget","autofocus","aria-label","aria-labelledby","aria-describedby","aria-description","aria-pressed","aria-expanded","aria-haspopup","aria-controls","aria-current","aria-disabled","aria-hidden","aria-keyshortcuts","aria-roledescription","aria-details"],"defaultType_":"button","nestedPrefix_":"vllnt-","nestedWarning_":"\u003cvllnt-button as-child\u003e cannot use another vllnt-* element as its root. It renders its own \u003cbutton\u003e around it."},
 });

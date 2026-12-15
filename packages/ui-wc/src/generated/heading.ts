@@ -20,7 +20,7 @@ declare global {
 
 export const defineHeading = element<HeadingProperties>("vllnt-heading", {"level":[1,2,3,4,5,6],"size":[1,2,3,4,5,6]}, {
   tag_: (props) => `h${props.level ?? 2}`,
-  classes_: ({ size, level }, className) => ({
-    rootClass_: cn("font-[family-name:var(--font-display)] [font-weight:var(--font-weight-heading)] text-balance tracking-tight text-foreground", sizeClasses[size ?? level ?? 2], className),
-  }),
+  classes_: ({ size, level }, className) => [
+    cn("font-[family-name:var(--font-display)] [font-weight:var(--font-weight-heading)] text-balance tracking-tight text-foreground", sizeClasses[size ?? level ?? 2], className),
+  ],
 });

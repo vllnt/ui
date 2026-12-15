@@ -24,7 +24,7 @@ export const defineBadge = element<BadgeProperties>("vllnt-badge", {"border":["n
   tag_: () => "span",
   classes_: (props, className) => {
     const { rootClass, dotClass } = resolveBadgeStyles({ ...props, className });
-    return { rootClass_: rootClass, dotClass_: dotClass };
+    return [rootClass, dotClass];
   },
   leading_: {"tag_":"span","attrs_":{"aria-hidden":"true","data-badge-dot":""}},
 });

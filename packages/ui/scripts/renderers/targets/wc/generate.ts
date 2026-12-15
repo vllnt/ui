@@ -50,7 +50,7 @@ function component({ id, props, recipe, webRender }: (typeof models)[number]) {
     view = `tag_: () => ${codeLiteral(root)},
   classes_: (props, className) => {
     const { rootClass, dotClass } = resolveBadgeStyles({ ...props, className });
-    return { rootClass_: rootClass, dotClass_: dotClass };
+    return [rootClass, dotClass];
   },
   leading_: ${codeLiteral({ tag_: leading.tag, attrs_: leading.attrs })},`;
   } else if ("headingLevel" in root) {
@@ -60,16 +60,16 @@ function component({ id, props, recipe, webRender }: (typeof models)[number]) {
     setup = `import { cn } from ${runtime};
 const sizeClasses = ${codeLiteral(recipe.variants.size)};`;
     view = `tag_: (props) => \`h\${props.${headingLevel} ?? ${defaultLevel}}\`,
-  classes_: ({ size, ${headingLevel} }, className) => ({
-    rootClass_: cn(${codeLiteral(recipe.base)}, sizeClasses[size ?? ${headingLevel} ?? ${defaultLevel}], className),
-  }),`;
+  classes_: ({ size, ${headingLevel} }, className) => [
+    cn(${codeLiteral(recipe.base)}, sizeClasses[size ?? ${headingLevel} ?? ${defaultLevel}], className),
+  ],`;
   } else {
     setup = `import { cn, cva } from ${runtime};
 const styles = cva(${codeLiteral(recipe.base)}, ${codeLiteral({ defaultVariants: recipe.defaultVariants, variants: recipe.variants })});`;
     view = `tag_: () => ${codeLiteral(root.tag)},
-  classes_: ({ size, variant }, className) => ({
-    rootClass_: variant === ${codeLiteral(root.unstyled)} ? cn(className) : cn(styles({ size, variant }), className),
-  }),
+  classes_: ({ size, variant }, className) => [
+    variant === ${codeLiteral(root.unstyled)} ? cn(className) : cn(styles({ size, variant }), className),
+  ],
   button_: ${codeLiteral({
     slotProp_: root.slot.prop,
     mirror_: root.targets.wc.attributes.mirror,

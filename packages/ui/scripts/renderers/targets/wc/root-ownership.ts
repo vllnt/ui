@@ -1,5 +1,8 @@
 const owners = new WeakMap<HTMLElement, RootOwnership>();
 
+/** The classes a component resolves: the root's, then the leading dot's when the component has one. */
+export type Classes = readonly [root: string, dot?: string];
+
 /**
  * Keeps the only child input for one adoption and restores it before a handoff.
  * Members ending in `_` are the bundle's private protocol. The build renames them and rejects a library that owns one.
@@ -17,14 +20,12 @@ export class RootOwnership {
     return owners.get(this.ownedRoot_) === this;
   }
 
-  applyRecipe_<T extends { rootClass_: string }>(
-    resolve: (caller: string) => T, host: string, forwarded: ReadonlyMap<string, string>,
-  ) {
+  applyRecipe_(resolve: (caller: string) => Classes, host: string, forwarded: ReadonlyMap<string, string>) {
     // Match React's slot order: resolve component and host classes before child classes.
     const result = resolve(`${host} ${this.#snapshot.get("class") ?? ""}`);
     if (this.ownsRoot_) {
       const attributes = new Map([...forwarded, ...this.#snapshot]);
-      if (result.rootClass_ || attributes.has("class")) attributes.set("class", result.rootClass_);
+      if (result[0] || attributes.has("class")) attributes.set("class", result[0]);
       this.#write(attributes);
     }
     return result;
