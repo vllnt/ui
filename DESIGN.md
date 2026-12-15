@@ -423,9 +423,9 @@ document.documentElement.dataset.glass = lowPower ? "off" : "on";
 |---------------|------|-------|------|-------|
 | Foreground | Default | 6.14 | 4.51 | 4.5 |
 | Foreground | Dense | 14.29 | 8.79 | 4.5 |
-| `glass-muted-foreground` | Dense | 7.48 | 6.19 | 4.5 |
-| `glass-input` border | Dense | 5.06 | 3.64 | 3 |
-| `glass-muted-foreground` | Default | 3.22 | 3.17 | fails, so muted text takes the dense tint |
+| `glass-muted-foreground` | Dense | 8.34 | 6.76 | 4.5 |
+| `glass-input` border | Dense | 5.55 | 4.52 | 3 |
+| `glass-muted-foreground` | Default | 3.58 | 3.46 | fails, so muted text takes the dense tint |
 
 The dark default foreground is the tightest figure (white backdrop, top of the part). Status colours (destructive, success, warning, info) are not part of this check.
 
