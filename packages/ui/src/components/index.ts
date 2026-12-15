@@ -454,6 +454,13 @@ export {
   type HistoricalFigureCardQuote,
 } from "./molecules/historical-figure-card/historical-figure-card";
 export {
+  HOLO_MAX_GLASS_LAYERS,
+  type HoloDepth,
+  HoloPanel,
+  type HoloPanelProps,
+  type HoloProblem,
+} from "./molecules/holo-panel/holo-panel";
+export {
   ContextMenu,
   ContextMenuCheckboxItem,
   ContextMenuContent,
