@@ -12,6 +12,7 @@ export default defineConfig({
     "src/intent-target.ts",
     "src/ring.ts",
     "src/scene.ts",
+    "src/list.ts",
   ],
   format: ["esm"],
   outDir: "dist",
