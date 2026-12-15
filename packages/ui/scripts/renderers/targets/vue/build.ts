@@ -11,7 +11,7 @@ import { assertBuildSources, checkGrowthBoundaries, measureEntries } from "../me
 import { generated, generation } from "./generate.ts";
 
 const ui = resolve(import.meta.dirname, "../../../..");
-const entries = ["index", "badge"];
+const entries = ["index", "badge", "button", "heading"];
 
 /** The flags a browser bundle of Vue is built with, so the parity adapter and its local test bundle the same Vue. */
 export const browserDefine = {

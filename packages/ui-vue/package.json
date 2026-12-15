@@ -14,6 +14,14 @@
       "types": "./dist/badge.d.ts",
       "import": "./dist/badge.js"
     },
+    "./button": {
+      "types": "./dist/button.d.ts",
+      "import": "./dist/button.js"
+    },
+    "./heading": {
+      "types": "./dist/heading.d.ts",
+      "import": "./dist/heading.js"
+    },
     "./styles.css": "./dist/styles.css"
   },
   "files": [
@@ -23,12 +31,7 @@
     "./dist/styles.css"
   ],
   "peerDependencies": {
-    "vue": "3.5.47"
-  },
-  "peerDependenciesMeta": {
-    "vue": {
-      "optional": true
-    }
+    "vue": "^3.5.0"
   },
   "devDependencies": {
     "vue": "3.5.47"

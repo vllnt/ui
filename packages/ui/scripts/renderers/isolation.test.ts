@@ -83,6 +83,10 @@ async function stageFixture(
     : "export declare const badgeClass: () => string;\n";
   await writeFile(join(dist, "badge.d.ts"), badgeTypes);
   await writeFile(join(dist, "index.d.ts"), 'export * from "./badge.js";\n');
+  for (const name of target === "vue" ? ["button", "heading"] : []) {
+    await writeFile(join(dist, `${name}.js`), 'export * from "./badge.js";\n');
+    await writeFile(join(dist, `${name}.d.ts`), 'export * from "./badge.js";\n');
+  }
   return source;
 }
 
