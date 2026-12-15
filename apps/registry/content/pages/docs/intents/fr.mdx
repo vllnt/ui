@@ -75,12 +75,10 @@ Passez le même tableau à chaque rendu, une constante ou un `useMemo`. Un nouve
 
 Quatre aides produisent des intentions. Chacune aboutit à `provider.send`, ou dans un fournisseur que vous démarrez dans la portée.
 
-| Aide | Ce qu'elle fait |
-| ---- | --------------- |
-| `createManualIntentProvider()` | Un fournisseur que vous pilotez à la main avec `send`. Pour un agent, une démo ou un test. |
-| `matchVoiceIntent(transcript, vocabulary?)` | Transforme ce qu'un moteur de reconnaissance vocale a entendu en intention, ou `undefined`. |
-| `gestureToIntent(event, map?)` | Transforme un geste de la main en intention, ou `undefined`. |
-| `createXrIntentProvider(session)` | Dans `@vllnt/ui-3d/xr`. Un `select` du casque active et un `squeeze` ferme. |
+- `createManualIntentProvider()` est un fournisseur que vous pilotez à la main avec `send`. Pour un agent, une démo ou un test.
+- `matchVoiceIntent(transcript, vocabulary?)` transforme ce qu'un moteur de reconnaissance vocale a entendu en intention, ou `undefined`.
+- `gestureToIntent(event, map?)` transforme un geste de la main en intention, ou `undefined`.
+- `createXrIntentProvider(session)` vient de `@vllnt/ui-3d/xr`. Un `select` du casque active et un `squeeze` ferme.
 
 **Voix.** L'énoncé entier est comparé une fois mis en minuscules et réduit à ses mots. « next » donne `next`. « select Copy » donne `activate` avec la cible « copy ». Tout le reste ne donne aucune intention : la correspondance échoue par prudence et ne devine jamais, et une phrase qui se lit comme deux intentions n'en donne aucune. Seule `activate` accepte une cible à la voix.
 

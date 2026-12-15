@@ -34,7 +34,7 @@ three.js casse entre versions mineures et ne promet aucune stabilité : la plage
 
 ## Utilisation
 
-Chaque composant se place dans `<Canvas>`.
+Chaque composant se place dans le `Canvas`.
 
 ```tsx
 import { Canvas } from "@react-three/fiber"
@@ -55,14 +55,12 @@ function Scene({ node, spec }: { node: SceneNode; spec: SceneSpec }) {
 }
 ```
 
-| Composant | Rôle |
-| --------- | ---- |
-| `ScenePanel` | Un panneau plat de vrai DOM. L'ordre du focus, ARIA et le texte fonctionnent comme dans une page. `size` est en mètres, et un pixel CSS vaut un millimètre. |
-| `SceneLabel` | Une étiquette qui fait face à la caméra, dont les enfants sont des objets three.js, comme un texte en maillage ou un sprite : elle se dessine donc aussi dans une session immersive. |
-| `SceneLayerStack` | Dessine ses enfants de l'arrière vers l'avant selon `node.placement.depth`. Des profondeurs égales gardent leur ordre. |
-| `SceneHudAnchor` | Garde ses enfants devant la caméra, à 1 m par défaut, et tourne avec elle. |
-| `SceneA11yMirror` | Une liste cachée avec un vrai bouton par nœud : le chemin du clavier et du lecteur d'écran vers le canvas. |
-| `createXrIntentProvider` | Dans `@vllnt/ui-3d/xr`. Un `select` du casque lance `activate` et `squeeze` lance `dismiss`. |
+- `ScenePanel` est un panneau plat de vrai DOM. L'ordre du focus, ARIA et le texte fonctionnent comme dans une page. `size` est en mètres, et un pixel CSS vaut un millimètre.
+- `SceneLabel` est une étiquette qui fait face à la caméra, dont les enfants sont des objets three.js, comme un texte en maillage ou un sprite : elle se dessine donc aussi dans une session immersive.
+- `SceneLayerStack` dessine ses enfants de l'arrière vers l'avant selon `node.placement.depth`. Des profondeurs égales gardent leur ordre.
+- `SceneHudAnchor` garde ses enfants devant la caméra, à 1 m par défaut, et tourne avec elle.
+- `SceneA11yMirror` est une liste cachée avec un vrai bouton par nœud : le chemin du clavier et du lecteur d'écran vers le canvas.
+- `createXrIntentProvider` vient de `@vllnt/ui-3d/xr`. Un `select` du casque lance `activate` et `squeeze` lance `dismiss`.
 
 La `depth` d'un placement pousse un nœud vers l'observateur le long de son propre axe z. Un placement avec `billboard: true` se tourne vers la caméra. `anchor: "camera"` est le rôle de `SceneHudAnchor`, car `ScenePanel` et `SceneLabel` se placent dans le monde.
 

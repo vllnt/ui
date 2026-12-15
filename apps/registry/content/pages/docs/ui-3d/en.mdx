@@ -34,7 +34,7 @@ three.js breaks between minors and promises no stability, so the range is one mi
 
 ## Use
 
-Every component goes inside `<Canvas>`.
+Every component goes inside the `Canvas`.
 
 ```tsx
 import { Canvas } from "@react-three/fiber"
@@ -55,14 +55,12 @@ function Scene({ node, spec }: { node: SceneNode; spec: SceneSpec }) {
 }
 ```
 
-| Component | What it does |
-| --------- | ------------ |
-| `ScenePanel` | A flat panel of real DOM. Focus order, ARIA and text work as on a page. `size` is in metres, and one CSS pixel is one millimetre. |
-| `SceneLabel` | A billboard whose children are three.js objects, such as mesh text or a sprite, so it also draws in an immersive session. |
-| `SceneLayerStack` | Draws its children back to front by `node.placement.depth`. Equal depths keep their order. |
-| `SceneHudAnchor` | Keeps its children in front of the camera, 1 m away by default, and turns with it. |
-| `SceneA11yMirror` | A hidden list with one real button per node: the keyboard and screen reader path to the canvas. |
-| `createXrIntentProvider` | From `@vllnt/ui-3d/xr`. A headset `select` runs `activate` and `squeeze` runs `dismiss`. |
+- `ScenePanel` is a flat panel of real DOM. Focus order, ARIA and text work as on a page. `size` is in metres, and one CSS pixel is one millimetre.
+- `SceneLabel` is a billboard whose children are three.js objects, such as mesh text or a sprite, so it also draws in an immersive session.
+- `SceneLayerStack` draws its children back to front by `node.placement.depth`. Equal depths keep their order.
+- `SceneHudAnchor` keeps its children in front of the camera, 1 m away by default, and turns with it.
+- `SceneA11yMirror` is a hidden list with one real button per node: the keyboard and screen reader path to the canvas.
+- `createXrIntentProvider` comes from `@vllnt/ui-3d/xr`. A headset `select` runs `activate` and `squeeze` runs `dismiss`.
 
 A placement's `depth` pushes a node toward the viewer along its own z axis. A placement with `billboard: true` turns to face the camera. `anchor: "camera"` is the job of `SceneHudAnchor`, because `ScenePanel` and `SceneLabel` place in the world.
 

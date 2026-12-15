@@ -75,12 +75,10 @@ Pass the same array on every render, a constant or a `useMemo`. A new array rest
 
 Four helpers make intents. Each one ends at `provider.send`, or inside a provider you start in the scope.
 
-| Helper | What it does |
-| ------ | ------------ |
-| `createManualIntentProvider()` | A provider you drive by hand with `send`. Use it for an agent, a demo or a test. |
-| `matchVoiceIntent(transcript, vocabulary?)` | Turns what a speech engine heard into an intent, or `undefined`. |
-| `gestureToIntent(event, map?)` | Turns a hand gesture into an intent, or `undefined`. |
-| `createXrIntentProvider(session)` | From `@vllnt/ui-3d/xr`. A headset `select` activates and `squeeze` dismisses. |
+- `createManualIntentProvider()` is a provider you drive by hand with `send`. Use it for an agent, a demo or a test.
+- `matchVoiceIntent(transcript, vocabulary?)` turns what a speech engine heard into an intent, or `undefined`.
+- `gestureToIntent(event, map?)` turns a hand gesture into an intent, or `undefined`.
+- `createXrIntentProvider(session)` comes from `@vllnt/ui-3d/xr`. A headset `select` activates and `squeeze` dismisses.
 
 **Voice.** The whole utterance is matched after it is lowercased and cut to its words. "next" is `next`. "select Copy" is `activate` with the target "copy". Anything else gives no intent: the match fails closed and never guesses, and a phrase that reads as two intents gives none. Only `activate` takes a target by voice.
 
