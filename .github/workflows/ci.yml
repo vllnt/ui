@@ -259,6 +259,7 @@ jobs:
       native: ${{ steps.areas.outputs.native }}
       web: ${{ steps.areas.outputs.web }}
       renderers: ${{ steps.areas.outputs.renderers }}
+      threed: ${{ steps.areas.outputs.threed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -273,7 +274,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT" != "pull_request" ]; then
-            printf 'core=true\nnative=true\nweb=true\nrenderers=true\n' >> "$GITHUB_OUTPUT"
+            printf 'core=true\nnative=true\nweb=true\nrenderers=true\nthreed=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed=$(git diff --name-only "$BASE" HEAD)
@@ -286,11 +287,14 @@ jobs:
           # packages, and its isolation check imports scripts/renderer-dependencies.ts. A narrower
           # path list drifts as the build gains inputs, so it runs on every web change.
           renderers="$web|^(packages/ui-(wc|vue|svelte|solid)/|scripts/renderer-dependencies\.ts)"
+          # ui-3d reads packages/ui-core (already SHARED) and its bridge test imports packages/ui.
+          threed="$shared|^(packages/ui-3d/|packages/ui/)"
           {
             if grep -qE "$core" <<< "$changed"; then echo "core=true"; else echo "core=false"; fi
             if grep -qE "$native" <<< "$changed"; then echo "native=true"; else echo "native=false"; fi
             if grep -qE "$web" <<< "$changed"; then echo "web=true"; else echo "web=false"; fi
             if grep -qE "$renderers" <<< "$changed"; then echo "renderers=true"; else echo "renderers=false"; fi
+            if grep -qE "$threed" <<< "$changed"; then echo "threed=true"; else echo "threed=false"; fi
           } >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
@@ -358,6 +362,45 @@ jobs:
 
       - name: Verify native packages and Expo bundles
         run: pnpm ci:native
+
+  # @vllnt/ui-3d (#678). `required` insists this passed when its filter says it was affected.
+  threed:
+    name: 3D Package Gates
+    needs: changes
+    if: needs.changes.outputs.threed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --filter '@vllnt/ui-3d...'
+
+      - name: Lint ui-3d
+        run: pnpm -F @vllnt/ui-3d lint
+
+      - name: Typecheck ui-3d
+        run: pnpm -F @vllnt/ui-3d typecheck
+
+      - name: Build ui-3d
+        run: pnpm -F @vllnt/ui-3d build
+
+      - name: Test ui-3d
+        run: pnpm -F @vllnt/ui-3d test:once
+
+      - name: Check the ui-3d bundle size
+        run: pnpm -F @vllnt/ui-3d size
+
+      - name: Check the ui-3d package contents
+        run: pnpm -F @vllnt/ui-3d pack:check
 
   # Every Playwright spec, against a production build served with `next start`: what ships,
   # parallel-safe, and nothing compiles on demand (the dev server's on-demand compiles made
@@ -496,7 +539,7 @@ jobs:
   required:
     name: required
     if: always()
-    needs: [changes, repo, web-static, web-unit, web-package, web-site, core, native, e2e, renderers]
+    needs: [changes, repo, web-static, web-unit, web-package, web-site, core, native, threed, e2e, renderers]
     runs-on: ubuntu-latest
     steps:
       - name: Every affected lane passed
@@ -504,6 +547,8 @@ jobs:
           RESULTS: ${{ toJSON(needs.*.result) }}
           RENDERERS_AFFECTED: ${{ needs.changes.outputs.renderers }}
           RENDERERS_RESULT: ${{ needs.renderers.result }}
+          THREED_AFFECTED: ${{ needs.changes.outputs.threed }}
+          THREED_RESULT: ${{ needs.threed.result }}
         run: |
           echo "$RESULTS"
           if ! jq -e 'all(.[]; . == "success" or . == "skipped")' <<< "$RESULTS" > /dev/null; then
@@ -512,5 +557,9 @@ jobs:
           fi
           if [ "$RENDERERS_AFFECTED" = "true" ] && [ "$RENDERERS_RESULT" != "success" ]; then
             echo "::error::The renderer gates were affected but did not pass (${RENDERERS_RESULT:-no result})"
+            exit 1
+          fi
+          if [ "$THREED_AFFECTED" = "true" ] && [ "$THREED_RESULT" != "success" ]; then
+            echo "::error::The 3D package gates were affected but did not pass (${THREED_RESULT:-no result})"
             exit 1
           fi
