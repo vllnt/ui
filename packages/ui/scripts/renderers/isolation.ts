@@ -24,6 +24,12 @@ export const rendererTargets = {
 export type RendererTarget = keyof typeof rendererTargets;
 export const targetNames = Object.keys(rendererTargets) as RendererTarget[];
 
+/**
+ * The targets cleared for publish, with the range each peer must declare. Their peer is required.
+ * Every other target keeps an optional peer pinned to the version it was tested with.
+ */
+export const publishedPeers: Readonly<Partial<Record<RendererTarget, string>>> = { vue: "^3.5.0" };
+
 type Dependencies = Record<string, string>;
 type ExportTarget = string | Record<string, string>;
 interface Manifest {
@@ -56,10 +62,12 @@ export async function readRendererManifest(
     Object.keys(manifest.peerDependencies ?? {}),
     peer ? [peer] : [],
   );
+  const range = publishedPeers[target];
   assert.deepEqual(
     manifest.peerDependenciesMeta ?? {},
-    peer ? { [peer]: { optional: true } } : {},
+    peer && !range ? { [peer]: { optional: true } } : {},
   );
+  if (peer && range) assert.equal(manifest.peerDependencies?.[peer], range);
   const approved = new Set<string>(peer ? [peer, ...tools] : tools);
   assert.deepEqual(
     findRendererDependencyViolations(manifest, (name) => !approved.has(name)),
@@ -197,7 +205,7 @@ export async function assertRendererIsolation(
   }
   const exportFiles = (entry: ExportTarget) =>
     typeof entry === "string" ? [entry] : Object.values(entry);
-  for (const name of [".", "./badge"]) {
+  for (const name of Object.keys(manifest.exports).filter((key) => key !== "./styles.css")) {
     const outputs = exportFiles(manifest.exports[name]);
     assert.ok(
       outputs.some((file) => runtimeFile.test(file)) &&
