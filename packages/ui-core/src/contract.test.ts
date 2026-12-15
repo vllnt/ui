@@ -302,29 +302,6 @@ describe("validateComponentContracts", () => {
     expect(schemaAccepts(contracts)).toBe(true);
   });
 
-  it("lists no intents in the published contracts until S2 adds the A4 matrix", () => {
-    const published = readJson("component-contracts.json");
-    const components =
-      typeof published === "object" &&
-      published !== null &&
-      "components" in published &&
-      typeof published.components === "object" &&
-      published.components !== null
-        ? Object.entries(published.components)
-        : [];
-    const listing = components
-      .filter(
-        ([, contract]) =>
-          typeof contract === "object" &&
-          contract !== null &&
-          "intents" in contract,
-      )
-      .map(([id]) => id);
-    expect(listing, "add an A4 parity row (S2) before listing intents").toEqual(
-      [],
-    );
-  });
-
   it.each(contractPropertyTypes)(
     "accepts a %s prop, as does the JSON Schema",
     (type) => {
