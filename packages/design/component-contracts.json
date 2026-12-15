@@ -272,6 +272,64 @@
         "role": "heading"
       }
     },
+    "orbital-menu": {
+      "name": "OrbitalMenu",
+      "description": "A toolbar that stays on screen. Its toggle buttons orbit a hub, eight to a ring, with a new ring outside the last for each eight more. A pointer, a key, a voice command, a gesture or an agent can each reach every item. Use a radial menu for a few actions that close once one runs.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLDivElement` attributes, forwarded to the toolbar element"
+        },
+        "native": {
+          "inherits": "all `ViewProps`"
+        }
+      },
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Names the toolbar for assistive technology, such as \"Canvas tools\"."
+        },
+        "hubLabel": {
+          "type": "string",
+          "description": "Visible text on the hub, at the centre of the rings. Leave it out for an empty hub."
+        },
+        "startAngle": {
+          "type": "number",
+          "default": 0,
+          "description": "Where the first item of each ring sits, in degrees clockwise from the top."
+        }
+      },
+      "states": {
+        "danger-pending": {
+          "description": "An item with tone \"danger\" that a voice, gesture or agent activate intent reached once. It takes focus and the toolbar says so. A second activate within 5 seconds runs it. A key press or a tap runs it at once."
+        },
+        "pressed": {
+          "description": "An item whose pressed prop is true. The toolbar does not keep this state: the app sets pressed from what onSelect reports."
+        }
+      },
+      "accessibility": {
+        "role": "toolbar",
+        "labels": {
+          "label": {
+            "required": true,
+            "description": "The toolbar's name, such as \"Canvas tools\"."
+          },
+          "item": {
+            "required": true,
+            "description": "An item's visible label is its accessible name, so a spoken label and a screen reader name match."
+          }
+        }
+      },
+      "intents": ["activate", "dismiss", "next", "previous"],
+      "parts": {
+        "OrbitalMenu": {
+          "description": "The toolbar and its hub. It reads OrbitalMenuItem children, eight to a ring, and calls onDismiss() when Escape or a dismiss intent reaches it. It never hides itself."
+        },
+        "OrbitalMenuItem": {
+          "description": "One toggle button: value, label, icon, tone, disabled, pressed and onSelect(value). It renders nothing itself; OrbitalMenu draws it."
+        }
+      }
+    },
     "radial-menu": {
       "name": "RadialMenu",
       "description": "A menu whose items sit on a ring around a point, for up to eight quick actions that a pointer, a key, a voice command, a gesture or an agent can each reach. Use a dropdown menu for a longer list.",
