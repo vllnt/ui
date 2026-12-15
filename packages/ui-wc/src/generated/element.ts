@@ -90,14 +90,16 @@ export function element<P extends object>(tag: string, properties: Properties, v
 
         const root = authored ?? this.ownerDocument.createElement(tagName);
         const wasAuthored = this.#authored;
+        /** A released `as-child` child stays in the host as content, and the new `<button>` wraps it. */
+        const kept = wasAuthored && !!view.button_ && !authored;
         this.#releaseRoot();
         this.#authored = !!authored;
-        if (attached && (!wasAuthored || (!view.button_ && !authored))) {
+        if (attached && (!wasAuthored || (!kept && !authored))) {
           root.remove();
           root.prepend(...previous.childNodes);
         }
         return [root, () => {
-          if (attached && !(wasAuthored && view.button_ && !authored)) previous.replaceWith(root);
+          if (attached && !kept) previous.replaceWith(root);
           else if (!authored) this.append(root);
         }];
       }
