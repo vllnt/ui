@@ -35,7 +35,8 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   one entry per problem, an empty list still means a valid file, and the same
   inputs are rejected as before. Text and names longer than 60 characters are
   cut and end in `…`, so a value of any length cannot flood a message; the value
-  shown in a `validateSceneSpec` message is cut the same way.
+  or unknown field name shown in a `validateSceneSpec` message is cut the same
+  way.
 
 - `polarAngles` and `polarRadius` throw a `RangeError` that names the field, the
   value it received and what to use, for example `polarAngles input.sweep is 0;
