@@ -3,33 +3,11 @@ import { join } from "node:path";
 
 import type { Browser, Page } from "playwright";
 
-import type { AdditionalInput, Consumer } from "./contract.ts";
+import { additionalCases as cases } from "./additional-cases.ts";
+import type { Consumer } from "./contract.ts";
 import type { Environment } from "./evidence.ts";
 import { reviewShot } from "./review.ts";
 import { captureShot, checkAxe, compareShots, createContext, environments } from "./run.ts";
-
-const levels = [1, 2, 3, 4, 5, 6] as const;
-const variants = ["default", "destructive", "ghost", "link", "outline", "secondary", "unstyled"] as const;
-const sizes = ["default", "icon", "icon-lg", "lg", "sm"] as const;
-const cases: { id: string; input: AdditionalInput; review?: boolean }[] = [
-  { id: "heading/default", input: { component: "heading", children: "Overview" } },
-  ...levels.flatMap((level) => [undefined, ...levels].map((headingSize) => ({
-    id: `heading/${level}/${headingSize ?? "auto"}`,
-    input: { component: "heading" as const, level, headingSize, children: `Heading level ${level}` },
-    review: headingSize === undefined,
-  }))),
-  ...variants.flatMap((variant) => sizes.map((size) => ({
-    id: `button/${variant}/${size}`,
-    input: { component: "button" as const, variant, size, children: size.startsWith("icon") ? "X" : variant,
-      ...(size.startsWith("icon") && { attrs: { "aria-label": `${variant} ${size}` } }),
-      // Unstyled Button consumers provide their own accessible hit area.
-      ...(variant === "unstyled" && { className: "h-9 border-foreground" }),
-    },
-    review: size === "default",
-  }))),
-  { id: "button/link-slot", input: { component: "button", variant: "link", link: true, children: "More details" } },
-  { id: "button/disabled", input: { component: "button", disabled: true, children: "Unavailable" } },
-];
 
 async function open(page: Page, url: string, environment: Environment) {
   const errors: string[] = [];
@@ -101,13 +79,13 @@ async function open(page: Page, url: string, environment: Environment) {
 }
 
 async function compareButtonStates(
-  pages: readonly [Page, Page], label: string, evidence: string, review?: string,
+  pages: readonly [Page, Page], names: readonly [string, string], label: string, evidence: string, review?: string,
 ) {
   const selector = '[data-review="button"]';
   const ghost = '[data-case="button/ghost/default"] button';
   const [first, second] = pages;
   for (const state of ["rest", "hover", "focus-visible"] as const) {
-    for (const [page, target] of [[first, "react"], [second, "wc"]] as const) {
+    for (const [page, target] of [[first, names[0]], [second, names[1]]] as const) {
       if (state === "hover") {
         await page.locator(ghost).hover();
         assert.ok(await page.locator(ghost).evaluate((element) => element.matches(":hover")));
@@ -164,8 +142,8 @@ async function keyboardAndUpdate(page: Page) {
   return update;
 }
 
-export async function compareAdditional(browser: Browser, react: Consumer, wc: Consumer, evidence: string, review?: string) {
-  assert.equal(react.sha, wc.sha);
+export async function compareAdditional(browser: Browser, react: Consumer, candidate: Consumer, evidence: string, review?: string) {
+  assert.equal(react.sha, candidate.sha);
   assert.equal(new Set(cases.map(({ id }) => id)).size, cases.length);
   const reports = [];
   for (const environment of environments) {
@@ -174,8 +152,8 @@ export async function compareAdditional(browser: Browser, react: Consumer, wc: C
     try {
       const [first, second] = await Promise.all(contexts.map((context) => context.newPage()));
       const reference = await open(first, react.url, environment);
-      const candidate = await open(second, wc.url, environment);
-      assert.deepEqual(candidate.result, reference.result, `[${label}] semantic roots, attributes or CSS diverged`);
+      const built = await open(second, candidate.url, environment);
+      assert.deepEqual(built.result, reference.result, `[${label}] semantic roots, attributes or CSS diverged`);
       assert.equal(await second.locator("main").ariaSnapshot(), await first.locator("main").ariaSnapshot());
       for (const page of [first, second]) {
         await checkAxe(page);
@@ -183,10 +161,10 @@ export async function compareAdditional(browser: Browser, react: Consumer, wc: C
       }
       await compareShots(first, await captureShot(first), await captureShot(second), evidence, `${label}-heading-button`);
       if (environment.glass === "off") {
-        await compareButtonStates([first, second], label, evidence, review);
+        await compareButtonStates([first, second], [react.target, candidate.target], label, evidence, review);
         if (review && environment.viewport.width === 390) {
-          await reviewShot(first, '[data-review="heading"]', join(review, `heading-${label}-react.jpg`));
-          await reviewShot(second, '[data-review="heading"]', join(review, `heading-${label}-wc.jpg`));
+          await reviewShot(first, '[data-review="heading"]', join(review, `heading-${label}-${react.target}.jpg`));
+          await reviewShot(second, '[data-review="heading"]', join(review, `heading-${label}-${candidate.target}.jpg`));
         }
       }
       assert.deepEqual(await keyboardAndUpdate(second), await keyboardAndUpdate(first));
@@ -199,7 +177,7 @@ export async function compareAdditional(browser: Browser, react: Consumer, wc: C
           }
         });
       }
-      assert.deepEqual([...reference.errors, ...candidate.errors], []);
+      assert.deepEqual([...reference.errors, ...built.errors], []);
       reports.push({ ...environment, differingPixels: 0, caseIds: cases.map(({ id }) => id) });
       console.log(`${label} · ${cases.length} Heading and Button cases · 0 differing pixels`);
     } finally {

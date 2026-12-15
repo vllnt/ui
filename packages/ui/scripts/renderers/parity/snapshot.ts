@@ -47,13 +47,16 @@ export function within(root: string, path: string) {
   return !isAbsolute(fromRoot) && fromRoot !== ".." && !fromRoot.startsWith(`..${sep}`);
 }
 
-/** Copy the installed toolchain without following pnpm's relative workspace links. */
-export function stageDependencies(checkout: string, root: string) {
+/**
+ * Copy the installed toolchain without following pnpm's relative workspace links.
+ * A renderer with a peer also needs its own package's install, which holds that peer.
+ */
+export function stageDependencies(checkout: string, root: string, rendererModules: readonly string[] = []) {
   const lock = readFileSync(join(root, "pnpm-lock.yaml"));
   assert.ok(lock.equals(readFileSync(join(checkout, "node_modules/.pnpm/lock.yaml"))),
     "[snapshot] Installed dependencies do not match the archived lockfile.");
   const bins = new Set<string>();
-  for (const modules of ["node_modules", "packages/ui/node_modules", "packages/ui-core/node_modules"]) {
+  for (const modules of ["node_modules", "packages/ui/node_modules", "packages/ui-core/node_modules", ...rendererModules]) {
     cpSync(join(checkout, modules), join(root, modules), {
       recursive: true,
       verbatimSymlinks: true,

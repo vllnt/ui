@@ -39,3 +39,13 @@ Each sync computes the root's attributes and classes from the component props, `
 `autofocus` works on connect and on upgrade, whichever of `defineButton()` or the element comes first. A new root gets its attributes before it enters the page, and a native button only autofocuses that way. The browser still honours one autofocus per page load, so a page that already focused something ignores it.
 
 Set `RENDERER_PARITY_REVIEW` to a directory under the UI cache to retain paired mobile JPEGs from both themes. The pixel gate compares the original lossless screenshots.
+
+## Vue
+
+Run `pnpm renderers generate vue` to refresh the committed sources, `pnpm renderers check vue` to check drift, `pnpm renderers test vue` for the unit tests, and `pnpm renderers verify vue` to build from a clean revision and compare the packed consumers. `pnpm renderers measure vue` reports minified raw and gzip sizes per entry. The unit tests bundle the generated sources with Vue in memory and compare them with the React components, rendered to a string in Node and mounted in jsdom.
+
+`Badge`, `Heading` and `Button` are `defineComponent` components. Props are camelCase (`asChild`), and a template may write `as-child`. Heading `level` and `size` take `3` or `"3"`. Content is the default slot, with no `children` prop. Attributes and listeners fall through to the root element, and a `ref` on a component reaches that root as `root`.
+
+`<Button as-child>` renders the first element of its slot as the button's root, as the React renderer does. The child wins attributes, classes read button then child, styles merge, and a listener on both runs the child's first. A slot with no element renders nothing.
+
+Server rendering and hydration are not supported. Importing the package and rendering to a string need no DOM, and the unit tests cover both, but no consumer test hydrates server markup in a browser, so the package makes no SSR or hydration claim. Use it in the browser only.

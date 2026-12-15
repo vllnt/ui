@@ -19,7 +19,7 @@ import { cn } from "../../src/lib/utils.ts";
 import { cva } from "../../src/lib/variants.ts";
 import { loadDefinitions } from "../lib/definition-generator.ts";
 import { buildRendererModel } from "./model.ts";
-import { codeLiteral } from "./targets/wc/generate.ts";
+import { codeLiteral } from "./targets/emit.ts";
 
 const { contract, webRender } = definition;
 

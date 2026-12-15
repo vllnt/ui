@@ -15,7 +15,7 @@ const directory = await mkdtemp(join(cache, "renderer-snapshot-"));
 
 try {
   const { root, snapshotSha256 } = await archiveRevision(checkout, sha, directory);
-  stageDependencies(checkout, root);
+  stageDependencies(checkout, root, target === "vue" ? ["packages/ui-vue/node_modules"] : []);
   const run = join(directory, "run");
   await mkdir(run);
   const output = process.env.RENDERER_PARITY_EVIDENCE;

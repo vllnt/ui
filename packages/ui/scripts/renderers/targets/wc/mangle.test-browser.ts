@@ -5,8 +5,8 @@ import { basename, join } from "node:path";
 import type { Browser, Page } from "playwright";
 
 import { bundleBadgeResolver } from "../../build.ts";
+import { models } from "../emit.ts";
 import { assertMangleSafe } from "./build.ts";
-import { models } from "./generate.ts";
 
 /** The key list that shipped before the guard. It renamed `leading`, `rootClass` and `dotClass` in tailwind-merge and the recipe. */
 const previousKeys = /^(applyRecipe|attrs|button|classes|defaultType|dotClass|leading|mirror|nestedPrefix|nestedWarning|ownedRoot|ownsRoot|release|restore|rootClass|slotProp|tag)$/;

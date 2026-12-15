@@ -178,7 +178,7 @@ const negatives: Negative[] = [
     importer: "badge.js",
     source: `\nexport const sizeProbe = "${"x".repeat(769)}";\n`,
     error: /JS growth 791 B raw .* exceeds 512 B/,
-    target: "vue",
+    target: "solid",
   },
 ];
 
