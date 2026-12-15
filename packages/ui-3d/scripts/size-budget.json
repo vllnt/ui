@@ -1,0 +1,6 @@
+{
+  "entries": [
+    { "name": "index", "maxBytes": 6144, "maxGzipBytes": 2457 },
+    { "name": "xr", "maxBytes": 1229, "maxGzipBytes": 614 }
+  ]
+}

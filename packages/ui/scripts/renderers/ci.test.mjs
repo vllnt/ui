@@ -67,7 +67,7 @@ function detect(files, event = "pull_request") {
 }
 
 /** Run the aggregation script of the `required` job. Returns its exit status. */
-function required({ results, affected, renderers }) {
+function required({ results, affected, renderers, threedAffected = "false", threed = "skipped" }) {
   return spawnSync("bash", ["-c", stepScript("Every affected lane passed")], {
     encoding: "utf8",
     env: {
@@ -75,12 +75,15 @@ function required({ results, affected, renderers }) {
       RESULTS: JSON.stringify(results),
       RENDERERS_AFFECTED: affected,
       RENDERERS_RESULT: renderers,
+      THREED_AFFECTED: threedAffected,
+      THREED_RESULT: threed,
     },
   }).status;
 }
 
-const only = (renderers, web = "true") => ({ core: "false", native: "false", web, renderers });
-const every = { core: "true", native: "true", web: "true", renderers: "true" };
+/** The outputs for a change that touches `packages/ui/` (web and 3D both read it) or one renderer package. */
+const only = (renderers, web = "true") => ({ core: "false", native: "false", web, renderers, threed: web });
+const every = { core: "true", native: "true", web: "true", renderers: "true", threed: "true" };
 
 test("a renderer-only change runs the renderer gates and the web lane, not core or native", () => {
   assert.deepEqual(detect(["packages/ui/scripts/renderers/targets/wc/element.ts"]), only("true"));
@@ -122,8 +125,18 @@ test("a shared input runs every lane, the renderers included", () => {
 });
 
 test("an unrelated change runs no renderer gate", () => {
-  assert.deepEqual(detect(["docs/agents/PR_PLAYBOOK.md"]), { core: "false", native: "false", web: "false", renderers: "false" });
-  assert.deepEqual(detect(["packages/ui-native/src/index.ts"]), { core: "false", native: "true", web: "false", renderers: "false" });
+  assert.deepEqual(detect(["docs/agents/PR_PLAYBOOK.md"]), { core: "false", native: "false", web: "false", renderers: "false", threed: "false" });
+  assert.deepEqual(detect(["packages/ui-native/src/index.ts"]), { core: "false", native: "true", web: "false", renderers: "false", threed: "false" });
+});
+
+test("a ui-3d change runs the 3D gates and no other lane", () => {
+  assert.deepEqual(detect(["packages/ui-3d/src/index.ts"]), { core: "false", native: "false", web: "false", renderers: "false", threed: "true" });
+});
+
+test("the web package and the shared inputs run the 3D gates, and the other packages do not", () => {
+  assert.equal(detect(["packages/ui/src/lib/format-date.ts"]).threed, "true");
+  assert.equal(detect(["packages/ui-core/src/index.ts"]).threed, "true");
+  assert.equal(detect(["packages/ui-wc/src/generated/badge.ts", "packages/ui-native/src/index.ts"]).threed, "false");
 });
 
 test("one renderer file among unrelated ones is enough", () => {
@@ -216,4 +229,26 @@ test("required fails on a failed or cancelled lane", () => {
   assert.equal(required({ results: ["success", "failure"], affected: "true", renderers: "failure" }), 1);
   assert.equal(required({ results: ["success", "cancelled"], affected: "true", renderers: "cancelled" }), 1);
   assert.equal(required({ results: ["cancelled", "skipped"], affected: "false", renderers: "skipped" }), 1);
+});
+
+test("the 3D job runs on the filter output and the required gate waits for it", () => {
+  const job = jobBlock("threed");
+  assert.match(job, /^\s+needs:\s*changes\s*$/m);
+  assert.match(job, /^\s+if:\s*needs\.changes\.outputs\.threed\s*==\s*['"]true['"]\s*$/m);
+  assert.match(jobBlock("required"), /^\s+needs:\s*\[[^\]]*\bthreed\b[^\]]*\]/m);
+  assert.match(jobBlock("required"), /^\s+THREED_RESULT:\s*\$\{\{\s*needs\.threed\.result\s*\}\}\s*$/m);
+});
+
+test("the 3D job installs only ui-3d and what it needs, then runs every ui-3d gate", () => {
+  const job = jobBlock("threed");
+  assert.match(job, /^\s+- run:\s*pnpm install --frozen-lockfile --filter '@vllnt\/ui-3d\.\.\.'\s*$/m);
+  const gates = [...job.matchAll(/^\s+run:\s*pnpm -F @vllnt\/ui-3d (\S+)\s*$/gm)].map(([, script]) => script);
+  assert.deepEqual(gates, ["lint", "typecheck", "build", "test:once", "size", "pack:check"]);
+});
+
+test("required fails when the 3D gates were affected but skipped, and passes when they were not affected", () => {
+  assert.equal(required({ results: ["success", "success"], affected: "false", renderers: "skipped", threedAffected: "true", threed: "success" }), 0);
+  assert.equal(required({ results: ["success", "skipped"], affected: "false", renderers: "skipped", threedAffected: "true", threed: "skipped" }), 1);
+  assert.equal(required({ results: ["success"], affected: "false", renderers: "skipped", threedAffected: "true", threed: "" }), 1);
+  assert.equal(required({ results: ["success", "skipped"], affected: "false", renderers: "skipped", threedAffected: "false", threed: "skipped" }), 0);
 });
