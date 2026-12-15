@@ -1,5 +1,7 @@
 import { type InputIntentName, inputIntents } from "./intents";
 
+export type { InputIntentName } from "./intents";
+
 const depthSteps = {
   "z-0": 0,
   "z-1": 2,

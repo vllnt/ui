@@ -1,3 +1,4 @@
+import { type InputIntentName, inputIntents } from "./intents";
 import { type ComponentPlatform, isComponentPlatform } from "./platform";
 
 /**
@@ -81,6 +82,11 @@ export type ComponentContract = {
   readonly accessibility?: ContractAccessibility;
   /** What the component is for and when to choose it. */
   readonly description: string;
+  /**
+   * The input intents that run the component's actions as a key does. A
+   * component that lists one gives it the same effect as its key.
+   */
+  readonly intents?: readonly InputIntentName[];
   /** The exported component name, such as `Button`. */
   readonly name: string;
   readonly parts?: Readonly<Record<string, ContractPart>>;
@@ -291,11 +297,29 @@ function checkAccessibility(value: unknown, path: string): string[] {
   ];
 }
 
+const knownIntents: ReadonlySet<unknown> = new Set(inputIntents);
+
+function checkIntents(intents: unknown, path: string): string[] {
+  if (!Array.isArray(intents)) return [`${path} must be an array.`];
+  if (intents.length === 0) return [`${path} must list at least one intent.`];
+  return [
+    ...intents
+      .filter((name) => !knownIntents.has(name))
+      .map(
+        (name) =>
+          `${path}.${JSON.stringify(name)} is not an input intent; use one of ${inputIntents.join(", ")}.`,
+      ),
+    ...(new Set(intents).size === intents.length
+      ? []
+      : [`${path} must be unique.`]),
+  ];
+}
+
 function checkContract(contract: unknown, path: string): string[] {
   if (!isShape(contract)) return [`${path} must be an object.`];
   return [
     ...checkKeys(contract, path, {
-      optional: ["accessibility", "parts", "states"],
+      optional: ["accessibility", "intents", "parts", "states"],
       required: ["description", "name", "platforms", "props"],
     }),
     ...(isText(contract.name) ? [] : [`${path}.name must be non-empty text.`]),
@@ -306,6 +330,9 @@ function checkContract(contract: unknown, path: string): string[] {
     ...checkPlatforms(contract, `${path}.platforms`),
     ...("accessibility" in contract
       ? checkAccessibility(contract.accessibility, `${path}.accessibility`)
+      : []),
+    ...("intents" in contract
+      ? checkIntents(contract.intents, `${path}.intents`)
       : []),
     ...("parts" in contract
       ? checkDescribed(contract.parts, `${path}.parts`)
