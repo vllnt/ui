@@ -14,21 +14,19 @@ import {
 } from "./module-edges.mjs";
 import { assertStandaloneStyles } from "./size.ts";
 
+/**
+ * Each target's peer and build tools. A target with a `range` is cleared for publish: its peer is required and
+ * must declare that range. Every other target keeps an optional peer pinned to the version it was tested with.
+ */
 export const rendererTargets = {
-  wc: { peer: undefined, tools: [] },
-  vue: { peer: "vue", tools: [] },
-  svelte: { peer: "svelte", tools: ["@sveltejs/vite-plugin-svelte"] },
-  solid: { peer: "solid-js", tools: ["@babel/core", "babel-preset-solid"] },
+  wc: { peer: undefined, range: undefined, tools: [] },
+  vue: { peer: "vue", range: "^3.5.0", tools: [] },
+  svelte: { peer: "svelte", range: undefined, tools: ["@sveltejs/vite-plugin-svelte"] },
+  solid: { peer: "solid-js", range: undefined, tools: ["@babel/core", "babel-preset-solid"] },
 } as const;
 
 export type RendererTarget = keyof typeof rendererTargets;
 export const targetNames = Object.keys(rendererTargets) as RendererTarget[];
-
-/**
- * The targets cleared for publish, with the range each peer must declare. Their peer is required.
- * Every other target keeps an optional peer pinned to the version it was tested with.
- */
-export const publishedPeers: Readonly<Partial<Record<RendererTarget, string>>> = { vue: "^3.5.0" };
 
 type Dependencies = Record<string, string>;
 type ExportTarget = string | Record<string, string>;
@@ -52,7 +50,7 @@ export async function readRendererManifest(
   const manifest = JSON.parse(
     await readFile(join(directory, "package.json"), "utf8"),
   ) as Manifest;
-  const { peer, tools } = rendererTargets[target];
+  const { peer, range, tools } = rendererTargets[target];
   assert.equal(manifest.name, `@vllnt/ui-${target}`);
   assert.deepEqual(manifest.dependencies ?? {}, {});
   assert.deepEqual(manifest.optionalDependencies ?? {}, {});
@@ -62,7 +60,6 @@ export async function readRendererManifest(
     Object.keys(manifest.peerDependencies ?? {}),
     peer ? [peer] : [],
   );
-  const range = publishedPeers[target];
   assert.deepEqual(
     manifest.peerDependenciesMeta ?? {},
     peer && !range ? { [peer]: { optional: true } } : {},
