@@ -25,3 +25,43 @@ test("rejects web package subpaths without rejecting the native/core packages", 
     await rm(directory, { force: true, recursive: true });
   }
 });
+
+test("rejects 3D and SVG packages by import specifier, and lets a comment name them", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "native-boundary-test-"));
+  try {
+    await mkdir(join(directory, "scripts"));
+    await mkdir(join(directory, "src"));
+    const script = join(directory, "scripts/check-boundaries.mjs");
+    await copyFile(new URL("./check-boundaries.mjs", import.meta.url), script);
+    const run = async (source) => {
+      await writeFile(join(directory, "src/example.ts"), source);
+      return spawnSync(process.execPath, [script], { encoding: "utf8" });
+    };
+    for (const source of [
+      'import * as THREE from "three";\n',
+      "import { Mesh } from 'three/src/objects/Mesh.js';\n",
+      'import { Canvas } from "@react-three/fiber";\n',
+      'import "@react-three/drei";\n',
+      'import Svg from "react-native-svg";\n',
+      'export { Circle } from "react-native-svg";\n',
+      'const svg = require("react-native-svg");\n',
+      'const three = await import("three");\n',
+    ]) {
+      const result = await run(source);
+      assert.equal(result.status, 1, source);
+      assert.match(result.stderr, /Native renderer boundary check failed/);
+    }
+    const allowed = await run(
+      [
+        'import { View } from "react-native";',
+        "// react-native-svg and three are not dependencies of this package.",
+        'const note = "uses react-native-svg and @react-three/fiber";',
+        'import "three-stdlib-lookalike";',
+        "",
+      ].join("\n"),
+    );
+    assert.equal(allowed.status, 0, allowed.stderr);
+  } finally {
+    await rm(directory, { force: true, recursive: true });
+  }
+});
