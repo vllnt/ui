@@ -164,8 +164,9 @@ function hear(
 }
 
 /**
- * Match a whole utterance after lowercasing and dropping punctuation.
- * "next" gives next. "select Copy" gives activate with target "copy".
+ * Match a whole utterance after lowercasing it and keeping its words. An inner
+ * `'` or `-` stays, so "don't" and "built-in" are one word each. Every other
+ * mark goes. "next" gives next. "select Copy" gives activate with target "copy".
  * Anything else gives `undefined`: it fails closed and never guesses.
  * A phrase that reads as two intents (or two targets) gives `undefined` too.
  * @param transcript - What the speech engine heard.
