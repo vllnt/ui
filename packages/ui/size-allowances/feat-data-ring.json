@@ -1,0 +1,6 @@
+{
+  "reason": "Adds the DataRing and DataRingSeries exports: concentric ThresholdRing meters with a text legend. DataRing's own cost over ThresholdRing is 1,780 B minified and 692 B gzip.",
+  "bytes": {
+    "* (every export, up front)": 2000
+  }
+}

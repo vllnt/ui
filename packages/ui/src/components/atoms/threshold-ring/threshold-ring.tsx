@@ -62,7 +62,7 @@ export type ThresholdRingProps = {
   tone?: ThresholdRingTone;
   /** Current value `0..max`. */
   value: number;
-} & ComponentPropsWithoutRef<"svg">;
+} & Omit<ComponentPropsWithoutRef<"svg">, "stroke">;
 
 const clamp = (v: number, min: number, max: number): number => {
   if (v < min) {

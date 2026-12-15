@@ -1,0 +1,202 @@
+import { createRef } from "react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { screen } from "@testing-library/react-native";
+import { lightTheme } from "@vllnt/ui-core/theme";
+import { StyleSheet, type View } from "react-native";
+
+import { renderThemed, themed } from "../../../tests/test-utils";
+
+import { DataRing, DataRingSeries } from "./data-ring";
+
+const hidden = { includeHiddenElements: true } as const;
+
+function fillColor(name: string): unknown {
+  const [fill] = screen.getByRole("progressbar", { name }).children;
+  if (fill === undefined || typeof fill === "string") {
+    throw new Error(`Meter "${name}" has no fill`);
+  }
+  return StyleSheet.flatten(fill.props.style).backgroundColor;
+}
+
+describe("DataRing meters", () => {
+  it("names the chart and gives each series a bar with a range and text", () => {
+    renderThemed(
+      <DataRing label="Usage">
+        <DataRingSeries label="Credits" unit="%" value={62} />
+        <DataRingSeries label="Storage" max={500} unit="GB" value={120} />
+      </DataRing>,
+    );
+    expect(screen.getByRole("header", { name: "Usage" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("progressbar", { name: "Credits" }).props
+        .accessibilityValue,
+    ).toEqual({ max: 100, min: 0, now: 62, text: "62 of 100 %" });
+    expect(
+      screen.getByRole("progressbar", { name: "Storage" }).props
+        .accessibilityValue,
+    ).toEqual({ max: 500, min: 0, now: 120, text: "120 of 500 GB" });
+  });
+
+  it("lets valueText replace the default words, with or without a value", () => {
+    renderThemed(
+      <DataRing label="Usage">
+        <DataRingSeries label="Credits" value={62} valueText="62 left" />
+        <DataRingSeries label="Requests" valueText="aucune donnée" />
+      </DataRing>,
+    );
+    expect(
+      screen.getByRole("progressbar", { name: "Credits" }).props
+        .accessibilityValue.text,
+    ).toBe("62 left");
+    expect(
+      screen.getByRole("progressbar", { name: "Requests" }).props
+        .accessibilityValue.text,
+    ).toBe("aucune donnée");
+    expect(screen.getByText("aucune donnée", hidden)).toBeOnTheScreen();
+  });
+
+  it("draws at most four series, in order, and ignores anything else", () => {
+    renderThemed(
+      <DataRing label="Usage">
+        <DataRingSeries label="A" value={1} />
+        {null}
+        <DataRingSeries label="B" value={2} />
+        <DataRingSeries label="C" value={3} />
+        <DataRingSeries label="D" value={4} />
+        <DataRingSeries label="E" value={5} />
+      </DataRing>,
+    );
+    const bars = screen.getAllByRole("progressbar");
+    expect(bars).toHaveLength(4);
+    ["A", "B", "C", "D"].forEach((name, index) => {
+      expect(bars[index]).toHaveProp("accessibilityLabel", name);
+    });
+    expect(screen.queryByText("E", hidden)).not.toBeOnTheScreen();
+  });
+
+  it("keeps two series with the same label apart", () => {
+    renderThemed(
+      <DataRing label="Usage">
+        <DataRingSeries label="Same" value={1} />
+        <DataRingSeries label="Same" value={2} />
+      </DataRing>,
+    );
+    const bars = screen.getAllByRole("progressbar");
+    expect(bars).toHaveLength(2);
+    expect(bars[0]).toHaveProp("accessibilityValue", {
+      max: 100,
+      min: 0,
+      now: 1,
+      text: "1 of 100",
+    });
+    expect(bars[1]).toHaveProp("accessibilityValue", {
+      max: 100,
+      min: 0,
+      now: 2,
+      text: "2 of 100",
+    });
+  });
+});
+
+describe("DataRing legend and tone", () => {
+  it("says each label and value in text and hides that copy from screen readers", () => {
+    renderThemed(
+      <DataRing centerLabel="62%" label="Usage">
+        <DataRingSeries label="Credits" tone="danger" unit="%" value={91} />
+        <DataRingSeries label="Storage" tone="success" unit="%" value={34} />
+      </DataRing>,
+    );
+    expect(screen.getByText("91 of 100 %", hidden)).toBeOnTheScreen();
+    expect(screen.getByText("34 of 100 %", hidden)).toBeOnTheScreen();
+    expect(screen.queryByText("91 of 100 %")).not.toBeOnTheScreen();
+    expect(screen.getByText("62%")).toBeOnTheScreen();
+  });
+
+  it("drops the legend text and keeps every bar named when legend is hidden", () => {
+    renderThemed(
+      <DataRing label="Usage" legend="hidden">
+        <DataRingSeries label="Credits" unit="%" value={62} />
+      </DataRing>,
+    );
+    expect(screen.queryByText("62 of 100 %", hidden)).not.toBeOnTheScreen();
+    expect(
+      screen.getByRole("progressbar", { name: "Credits" }).props
+        .accessibilityValue.text,
+    ).toBe("62 of 100 %");
+  });
+
+  it("colours only the danger bar and says the tone in text beside it", () => {
+    renderThemed(
+      <DataRing label="Usage">
+        <DataRingSeries label="Over" tone="danger" value={95} />
+        <DataRingSeries label="Close" tone="warning" value={75} />
+        <DataRingSeries label="Plain" value={50} />
+      </DataRing>,
+    );
+    expect(fillColor("Over")).toBe(lightTheme.colors.destructive);
+    expect(fillColor("Close")).toBe(lightTheme.colors.primary);
+    expect(fillColor("Plain")).toBe(lightTheme.colors.primary);
+    expect(screen.getByText("Over", hidden)).toBeOnTheScreen();
+    expect(screen.getByText("95 of 100", hidden)).toBeOnTheScreen();
+  });
+});
+
+describe("DataRing without a value", () => {
+  it("shows an empty bar that says no data yet", () => {
+    renderThemed(
+      <DataRing label="Usage">
+        <DataRingSeries label="Requests" />
+      </DataRing>,
+    );
+    expect(
+      screen.getByRole("progressbar", { name: "Requests" }).props
+        .accessibilityValue,
+    ).toEqual({ max: 100, min: 0, now: 0, text: "no data yet" });
+    expect(screen.getByText("no data yet", hidden)).toBeOnTheScreen();
+  });
+
+  it("keeps the same rows when the value arrives", () => {
+    const { rerender } = renderThemed(
+      <DataRing label="Usage">
+        <DataRingSeries label="Credits" value={62} />
+        <DataRingSeries label="Requests" />
+      </DataRing>,
+    );
+    const before = screen.getAllByRole("progressbar").length;
+    rerender(
+      themed(
+        <DataRing label="Usage">
+          <DataRingSeries label="Credits" value={62} />
+          <DataRingSeries label="Requests" value={40} />
+        </DataRing>,
+      ),
+    );
+    expect(screen.getAllByRole("progressbar")).toHaveLength(before);
+    expect(screen.getByText("40 of 100", hidden)).toBeOnTheScreen();
+  });
+});
+
+describe("DataRing element", () => {
+  it("forwards ref and host props to the root", () => {
+    const ref = createRef<View>();
+    renderThemed(
+      <DataRing label="Usage" ref={ref} testID="ring">
+        <DataRingSeries label="Credits" value={62} />
+      </DataRing>,
+    );
+    expect(ref.current).not.toBeNull();
+    expect(screen.getByTestId("ring")).toBeOnTheScreen();
+  });
+
+  it("has display names for DevTools and slot lookups", () => {
+    expect(DataRing.displayName).toBe("DataRing");
+    expect(DataRingSeries.displayName).toBe("DataRingSeries");
+  });
+
+  it("does not import react-native-svg", () => {
+    const source = readFileSync(join(__dirname, "data-ring.tsx"), "utf8");
+    expect(source).not.toMatch(/from\s+["']react-native-svg/);
+  });
+});

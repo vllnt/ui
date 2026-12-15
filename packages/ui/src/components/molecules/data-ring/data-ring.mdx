@@ -1,0 +1,111 @@
+import { Meta, Primary, Controls, Canvas } from '@storybook/addon-docs/blocks'
+import * as Stories from './data-ring.stories'
+
+<Meta of={Stories} />
+
+# DataRing
+
+Up to four concentric rings in one chart. Each series is a `ThresholdRing`, so it keeps that ring's look and its `role="meter"`. A legend beside the rings says every label and value in text.
+
+Use it for a few related quotas or budgets at a glance, such as credits, storage and seats. For a single value, use `ThresholdRing`. For a dashboard tile, use `MetricGauge`.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/data-ring.json
+```
+
+## Import
+
+```tsx
+import { DataRing, DataRingSeries } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<DataRing centerLabel="62%" label="Plan usage">
+  <DataRingSeries label="Credits" threshold={80} tone="warning" unit="%" value={62} />
+  <DataRingSeries label="Storage" tone="success" unit="%" value={34} />
+  <DataRingSeries label="Requests" />
+</DataRing>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+Props: `DataRingProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `centerLabel` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `children` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `label` | `string` | Yes | - |
+| `legend` | `"hidden" \| "visible"` | No | `hidden`, `visible` |
+| `size` | `number` | No | - |
+| `stroke` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+Props: `DataRingSeriesProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `label` | `string` | Yes | - |
+| `max` | `number` | No | - |
+| `threshold` | `number` | No | - |
+| `tone` | `"danger" \| "neutral" \| "success" \| "warn" \| "warning"` | No | `danger`, `neutral`, `success`, `warn`, `warning` |
+| `unit` | `string` | No | - |
+| `value` | `number` | No | - |
+| `valueText` | `string` | No | - |
+
+{/* api-table:end */}
+
+## Four series
+
+The first series is the outermost ring. A fifth series and any child that is not a `DataRingSeries` draw nothing.
+
+<Canvas of={Stories.FourSeries} sourceState="shown" />
+
+## No data yet
+
+Leave `value` out until it arrives. The ring stays in place with no arc, the legend row says "no data yet", and nothing moves when the value comes in.
+
+<Canvas of={Stories.NoDataYet} sourceState="shown" />
+
+## Hidden legend
+
+`legend="hidden"` hides the legend from the eye and keeps it for screen readers. Use it only when the chart sits next to text that already says the values.
+
+<Canvas of={Stories.HiddenLegend} sourceState="shown" />
+
+## Compact
+
+`size` and `stroke` scale every ring. Each ring is one step smaller than the one outside it and never drops below twice the stroke.
+
+<Canvas of={Stories.Compact} sourceState="shown" />
+
+## Accessibility
+
+- The chart is a `role="group"` named by `label`. Each series is a `role="meter"` named by its `label`, with `aria-valuenow`, `aria-valuemin` (`0`), `aria-valuemax` and `aria-valuetext`.
+- The value text reads `62 of 100 %` (value, max and `unit`). Pass `valueText` to word it your way or to translate it, for example `62 credits left`. It also replaces "no data yet".
+- A series without a `value` reads "no data yet" with a value of `0`, so it is never announced as zero used.
+- The legend lists every label and value as text. Tone colours the ring and the legend dot, but never carries meaning alone: say what a tone means in the label or in `valueText`.
+- Name the chart and each series so they make sense out of context, for example "Plan usage" and "Credits".
+
+## Native
+
+`@vllnt/ui-native` ships a `DataRing` with the same `label`, `centerLabel`, `legend` and series props. It draws one `Meter` bar per series instead of rings, because rings need `react-native-svg`, which the package does not depend on. Each bar is a `progressbar` with the series label, value and text. `size`, `stroke` and `threshold` have no native counterpart.
+
+## Notes
+
+- Ring number `i`, counting from `0` at the outside, is `size - 2 × i × (stroke + 4)` wide, so the gap between rings stays `4` whatever the stroke.
+- Each series defaults to `max` `100`. Values clamp to `0..max`.
+- Colours come from `ThresholdRing` tones and design tokens. There are no literal colours in the chart.

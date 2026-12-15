@@ -2332,6 +2332,39 @@
     ],
     "title": "Data List"
   },
+  "data-ring": {
+    "category": "data",
+    "defaultStoryId": "data-dataring--default",
+    "description": "Up to four concentric threshold rings in one chart, each a labelled meter with a text legend.",
+    "name": "data-ring",
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "stories": [
+      {
+        "id": "data-dataring--default",
+        "name": "Default"
+      },
+      {
+        "id": "data-dataring--four-series",
+        "name": "Four Series"
+      },
+      {
+        "id": "data-dataring--no-data-yet",
+        "name": "No Data Yet"
+      },
+      {
+        "id": "data-dataring--hidden-legend",
+        "name": "Hidden Legend"
+      },
+      {
+        "id": "data-dataring--compact",
+        "name": "Compact"
+      }
+    ],
+    "title": "Data Ring"
+  },
   "data-table": {
     "category": "data",
     "defaultStoryId": "data-datatable--default",

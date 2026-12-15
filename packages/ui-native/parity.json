@@ -669,6 +669,14 @@
       "note": "Data-driven: items replace DataListItem, DataListLabel and DataListValue."
     },
     {
+      "name": "data-ring",
+      "level": "molecules",
+      "status": "native-0.1.0",
+      "category": "charts",
+      "source": "src/components/molecules/data-ring/data-ring.tsx",
+      "note": "Stacked Meter rows with the same label, value and valueText props. Concentric rings need react-native-svg, which is not approved, so size, stroke and threshold have no native counterpart."
+    },
+    {
       "name": "data-table",
       "level": "organisms",
       "status": "later",

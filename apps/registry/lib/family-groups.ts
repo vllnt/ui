@@ -316,6 +316,7 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
           "metric-gauge",
           "sticky-metric",
           "threshold-ring",
+          "data-ring",
           "sparkline-grid",
           "overview-board",
           "progress-bar",

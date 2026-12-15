@@ -1126,6 +1126,12 @@ export {
   type MetricGaugeThreshold,
 } from "./molecules/metric-gauge/metric-gauge";
 export {
+  DataRing,
+  type DataRingProps,
+  DataRingSeries,
+  type DataRingSeriesProps,
+} from "./molecules/data-ring/data-ring";
+export {
   ModelComparison,
   ModelComparisonColumn,
   type ModelComparisonColumnProps,
