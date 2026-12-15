@@ -35,9 +35,9 @@ const bannerVariants = /* @__PURE__ */ cva(
         neutral:
           "border-border bg-muted text-foreground [&_svg]:text-muted-foreground",
         success:
-          "border-success/40 bg-success/10 text-emerald-900 dark:text-emerald-200 [&_svg]:text-success",
+          "border-success/40 bg-success/10 text-foreground [&_svg]:text-success",
         warning:
-          "border-warning/40 bg-warning/10 text-amber-900 dark:text-amber-200 [&_svg]:text-warning",
+          "border-warning/40 bg-warning/10 text-foreground [&_svg]:text-warning",
       },
     },
   },

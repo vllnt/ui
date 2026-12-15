@@ -46,16 +46,15 @@ describe("Banner", () => {
   });
 
   it.each(["success", "warning"] as const)(
-    "draws the %s bar and icon from theme tokens",
+    "draws the %s bar, text and icon from theme tokens",
     (variant) => {
       const { container } = render(<Banner variant={variant}>x</Banner>);
       const classes = container.firstElementChild?.className ?? "";
       expect(classes).toContain(`border-${variant}/40`);
       expect(classes).toContain(`bg-${variant}/10`);
       expect(classes).toContain(`[&_svg]:text-${variant}`);
-      expect(classes).not.toMatch(
-        /(?:bg|border|\[&_svg\]:text)-(?:amber|emerald)-/,
-      );
+      expect(container.firstElementChild).toHaveClass("text-foreground");
+      expect(classes).not.toMatch(/(?:amber|emerald)-/);
     },
   );
 
