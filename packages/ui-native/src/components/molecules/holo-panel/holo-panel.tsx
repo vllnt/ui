@@ -13,6 +13,7 @@ import { View } from "react-native";
 
 import { useAnnounceOnChange } from "../../../primitives/accessibility";
 import type { MaterialProps } from "../../../primitives/material";
+import { depthLift } from "../../../primitives/scene-depth";
 import { useTheme } from "../../../theme/theme-provider";
 import {
   GlassPanel,
@@ -66,15 +67,6 @@ const DEFAULT_LABELS = {
   ready: "Ready",
   streaming: "Streaming",
 } as const satisfies Record<HoloPhase, string>;
-
-/** Points per depth role: the `depth.*.offset` tokens of `@vllnt/ui-core/scene`. A test fails if they drift. */
-const HOLO_DEPTH_LIFT = {
-  "z-0": 0,
-  "z-1": 2,
-  "z-2": 8,
-  "z-3": 16,
-  "z-4": 32,
-} as const satisfies Record<SceneDepth, number>;
 
 let warned = false;
 
@@ -174,7 +166,7 @@ function HoloPanel({
   const theme = useTheme();
   const { glass, layers } = useGlassLayer(material);
   const status = phase === "error" ? undefined : phase;
-  const lift = depth === undefined ? 0 : HOLO_DEPTH_LIFT[depth];
+  const lift = depthLift(depth);
   useAnnounceOnChange(error?.message);
 
   return (

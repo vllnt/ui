@@ -162,6 +162,11 @@
         },
         "reason": { "type": "string", "minLength": 1 },
         "proposedApi": { "type": "string", "minLength": 1 },
+        "webOnlyIn": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Package of the web component this one stands in for, when that component is web-only and not in this repo's web parity list, for example @vllnt/ui-3d. Leave it out when no web component is behind the primitive."
+        },
         "dependency": { "type": "string", "minLength": 1 },
         "note": { "type": "string", "minLength": 1 },
         "decision": { "type": "boolean" },
