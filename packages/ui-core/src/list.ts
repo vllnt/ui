@@ -1,3 +1,5 @@
+import { received } from "./received";
+
 /** An item paired with a React key that survives edits to other items. */
 export type OccurrenceKeyed<TItem> = {
   readonly item: TItem;
@@ -19,7 +21,7 @@ export type RovingTargetOptions = {
   readonly loop: boolean;
   /** Arrow keys that move focus. Defaults to `"both"`, the keys of the `next` and `previous` intents. */
   readonly orientation?: RovingOrientation;
-  /** Items PageUp and PageDown skip. Without it, PageUp and PageDown do nothing. */
+  /** Items PageUp and PageDown skip, a positive integer. Without it, PageUp and PageDown do nothing. */
   readonly pageStep?: number;
 };
 
@@ -75,13 +77,30 @@ function enabledIndexes(
   );
 }
 
+function checkPageStep(pageStep: number | undefined): void {
+  if (pageStep === undefined) return;
+  if (Number.isInteger(pageStep) && pageStep > 0) return;
+  throw new RangeError(
+    `rovingTarget pageStep is ${received(pageStep)}; use a positive integer.`,
+  );
+}
+
+function edgeTarget({
+  current,
+  enabled,
+  key,
+}: RovingTargetOptions): number | undefined {
+  if (key !== "Home" && key !== "End") return undefined;
+  const edge =
+    key === "Home" ? enabled.indexOf(true) : enabled.lastIndexOf(true);
+  return edge < 0 ? current : edge;
+}
+
 function targetPosition(
   { key, loop, orientation = "both", pageStep }: RovingTargetOptions,
   position: number,
   count: number,
 ): number | undefined {
-  if (key === "Home") return 0;
-  if (key === "End") return count - 1;
   if (pageStep !== undefined && key === "PageUp") {
     return Math.max(position - pageStep, 0);
   }
@@ -96,26 +115,34 @@ function targetPosition(
 
 /**
  * Picks the item a key press moves focus to in a roving-tabindex group
- * (WAI-ARIA APG, "Keyboard Navigation Inside Components"). It counts the
- * enabled items and the focused one, so arrows still move focus off an item
- * that became disabled. Arrows step to the next such item and wrap past the
- * last when `loop` holds. Home and End jump to the first and last. With
- * `pageStep`, PageUp and PageDown skip `pageStep` items and stop at the ends.
- * The arrow keys are those of the `next` and `previous` input intents. It does
- * not read modifier keys or `defaultPrevented`; a renderer checks them first.
+ * (WAI-ARIA APG, "Keyboard Navigation Inside Components"). Arrows count the
+ * enabled items and the focused one, so they still move focus off an item
+ * that became disabled; they step to the next such item and wrap past the
+ * last when `loop` holds. Home and End jump to the first and last enabled
+ * item, also from a disabled focused item. With `pageStep`, PageUp and
+ * PageDown skip `pageStep` items and stop at the ends. The arrow keys are
+ * those of the `next` and `previous` input intents. It does not read modifier
+ * keys or `defaultPrevented`; a renderer checks them first.
+ *
+ * A renderer calls `preventDefault` whenever it gets an index back, so the
+ * page does not scroll when a key applies but focus stays, such as ArrowDown
+ * on the last item without `loop`.
  *
  * @param options - The focused index, which items can take focus, the key, the wrap rule, the axis and the page step.
- * @returns The index to focus, or `undefined` when the key does not apply or focus would not move.
+ * @returns The index to focus: `current` when the key applies but focus stays, `undefined` when the key does not apply or `current` is not an index of `enabled`.
+ * @throws {RangeError} When `pageStep` is not a positive integer, whatever the key.
  * @example
  * rovingTarget({ current: 2, enabled: [true, true, true], key: "ArrowRight", loop: true }); // 0
+ * rovingTarget({ current: 2, enabled: [true, true, true], key: "ArrowRight", loop: false }); // 2
  */
 export function rovingTarget(options: RovingTargetOptions): number | undefined {
-  const { current, enabled } = options;
+  const { current, enabled, pageStep } = options;
+  checkPageStep(pageStep);
   const indexes = enabledIndexes(enabled, current);
   const position = indexes.indexOf(current);
   if (position < 0) return undefined;
+  const edge = edgeTarget(options);
+  if (edge !== undefined) return edge;
   const nextPosition = targetPosition(options, position, indexes.length);
-  if (nextPosition === undefined) return undefined;
-  const next = indexes[nextPosition];
-  return next === current ? undefined : next;
+  return nextPosition === undefined ? undefined : indexes[nextPosition];
 }

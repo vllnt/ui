@@ -140,7 +140,7 @@ rovingTarget({ current: 2, enabled: [true, true, true], key: "ArrowRight", loop:
 ```
 
 - **Keys without ids.** `keyByOccurrence` keys items that have no id and may repeat. An equal item keeps its key when other items are inserted or removed around it.
-- **Roving focus.** `rovingTarget` returns the index a key press moves focus to, or `undefined` when focus does not move. It counts the enabled items and the focused one. The arrow keys are those of the `next` and `previous` intents; `orientation` limits them to one axis. Home and End jump to the ends. With `pageStep`, PageUp and PageDown skip that many items and stop at the ends. The caller reads modifier keys and `defaultPrevented` first, and moves the focus.
+- **Roving focus.** `rovingTarget` returns the index a key press moves focus to. When the key applies but focus stays, such as ArrowDown on the last item without `loop`, it returns `current`, so the caller still calls `preventDefault`. It returns `undefined` only when the key does not apply. Arrows count the enabled items and the focused one. The arrow keys are those of the `next` and `previous` intents; `orientation` limits them to one axis. Home and End jump to the first and last enabled item, also from a disabled focused item. With `pageStep`, PageUp and PageDown skip that many items and stop at the ends; a `pageStep` that is not a positive integer throws a `RangeError`. The caller reads modifier keys and `defaultPrevented` first, and moves the focus.
 
 ## Component contracts
 

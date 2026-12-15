@@ -107,18 +107,14 @@ describe("rovingTarget arrows", () => {
     expect(
       target({ current: 0, enabled: all, key: "ArrowLeft", loop: true }),
     ).toBe(2);
-    expect(
-      target({ current: 2, enabled: all, key: "ArrowRight" }),
-    ).toBeUndefined();
-    expect(
-      target({ current: 0, enabled: all, key: "ArrowLeft" }),
-    ).toBeUndefined();
+    expect(target({ current: 2, enabled: all, key: "ArrowRight" })).toBe(2);
+    expect(target({ current: 0, enabled: all, key: "ArrowLeft" })).toBe(0);
   });
 
   it("skips disabled items, also across the wrap", () => {
     const enabled = [true, false, true, false];
     expect(target({ current: 0, enabled, key: "ArrowRight" })).toBe(2);
-    expect(target({ current: 2, enabled, key: "ArrowRight" })).toBeUndefined();
+    expect(target({ current: 2, enabled, key: "ArrowRight" })).toBe(2);
     expect(target({ current: 2, enabled, key: "ArrowRight", loop: true })).toBe(
       0,
     );
@@ -130,7 +126,7 @@ describe("rovingTarget arrows", () => {
     expect(target({ current: 1, enabled, key: "ArrowLeft" })).toBe(0);
   });
 
-  it("ignores a lone enabled item and a key that is not a navigation key", () => {
+  it("stays on a lone enabled item", () => {
     expect(
       target({
         current: 0,
@@ -138,9 +134,31 @@ describe("rovingTarget arrows", () => {
         key: "ArrowRight",
         loop: true,
       }),
-    ).toBeUndefined();
+    ).toBe(0);
+  });
+});
+
+describe("rovingTarget result", () => {
+  it.each([
+    { current: 2, expected: 2, key: "ArrowRight" },
+    { current: 0, expected: 0, key: "ArrowLeft" },
+    { current: 0, expected: 0, key: "Home" },
+    { current: 2, expected: 2, key: "End" },
+    { current: 1, expected: undefined, key: "a" },
+    { current: 1, expected: undefined, key: "Enter" },
+    { current: 1, expected: undefined, key: "PageDown" },
+  ])(
+    "$key on item $current gives $expected: the item that keeps focus when the key applies, undefined when it does not",
+    ({ current, expected, key }) => {
+      expect(target({ current, enabled: all, key })).toBe(expected);
+    },
+  );
+
+  it("stays for an arrow of the axis and ignores an arrow of the other axis", () => {
+    const horizontal = { enabled: all, orientation: "horizontal" } as const;
+    expect(target({ ...horizontal, current: 2, key: "ArrowRight" })).toBe(2);
     expect(
-      target({ current: 0, enabled: all, key: "a", loop: true }),
+      target({ ...horizontal, current: 2, key: "ArrowDown" }),
     ).toBeUndefined();
   });
 });
@@ -150,13 +168,26 @@ describe("rovingTarget Home, End and paging", () => {
     const enabled = [false, true, true, false];
     expect(target({ current: 2, enabled, key: "Home" })).toBe(1);
     expect(target({ current: 1, enabled, key: "End" })).toBe(2);
-    expect(target({ current: 1, enabled, key: "Home" })).toBeUndefined();
+    expect(target({ current: 1, enabled, key: "Home" })).toBe(1);
+    expect(target({ current: 2, enabled, key: "End" })).toBe(2);
   });
 
-  it("does nothing when no item is enabled", () => {
-    expect(
-      target({ current: 0, enabled: [false, false], key: "End", loop: true }),
-    ).toBeUndefined();
+  it.each([
+    { current: 0, end: 2, home: 1 },
+    { current: 3, end: 2, home: 1 },
+  ])(
+    "leaves a disabled focused item $current for the first and last enabled item",
+    ({ current, end, home }) => {
+      const enabled = [false, true, true, false];
+      expect(target({ current, enabled, key: "Home" })).toBe(home);
+      expect(target({ current, enabled, key: "End" })).toBe(end);
+    },
+  );
+
+  it("stays when no item is enabled", () => {
+    const enabled = [false, false];
+    expect(target({ current: 1, enabled, key: "Home", loop: true })).toBe(1);
+    expect(target({ current: 1, enabled, key: "End", loop: true })).toBe(1);
   });
 
   it("ignores PageUp and PageDown unless a page step is given", () => {
@@ -171,10 +202,31 @@ describe("rovingTarget Home, End and paging", () => {
     const paged = { enabled, loop: true, pageStep: 2 };
     expect(target({ ...paged, current: 0, key: "PageDown" })).toBe(3);
     expect(target({ ...paged, current: 3, key: "PageDown" })).toBe(5);
-    expect(target({ ...paged, current: 5, key: "PageDown" })).toBeUndefined();
+    expect(target({ ...paged, current: 5, key: "PageDown" })).toBe(5);
     expect(target({ ...paged, current: 5, key: "PageUp" })).toBe(3);
     expect(target({ ...paged, current: 1, key: "PageUp" })).toBe(0);
-    expect(target({ ...paged, current: 0, key: "PageUp" })).toBeUndefined();
+    expect(target({ ...paged, current: 0, key: "PageUp" })).toBe(0);
+  });
+});
+
+describe("rovingTarget pageStep", () => {
+  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "throws for a page step of %s, whatever the key",
+    (pageStep) => {
+      expect(() =>
+        target({ current: 0, enabled: all, key: "ArrowRight", pageStep }),
+      ).toThrow(
+        new RangeError(
+          `rovingTarget pageStep is ${String(pageStep)}; use a positive integer.`,
+        ),
+      );
+    },
+  );
+
+  it.each([1, 2, 10])("accepts a page step of %s", (pageStep) => {
+    expect(() =>
+      target({ current: 0, enabled: all, key: "PageDown", pageStep }),
+    ).not.toThrow();
   });
 });
 

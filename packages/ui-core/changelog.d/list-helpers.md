@@ -7,4 +7,9 @@ type: Added
   items that have no id and may repeat. `rovingTarget` picks the index a key
   press moves focus to in a roving-focus group: arrows of the `next` and
   `previous` intents, Home and End, and PageUp and PageDown with `pageStep`.
-  Nothing imports the subpath yet, so no bundle grows.
+  It returns the focused index when a key applies but focus stays, so a
+  renderer still calls `preventDefault` at an edge, and `undefined` only when
+  the key does not apply. Home and End go to the first and last enabled item,
+  also from a disabled focused item. A `pageStep` that is not a positive
+  integer throws a `RangeError` that names the value received. Nothing imports
+  the subpath yet, so no bundle grows.
