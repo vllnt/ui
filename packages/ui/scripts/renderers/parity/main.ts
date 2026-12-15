@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { arch, homedir, platform, release } from "node:os";
 import { join, resolve } from "node:path";
 
-import { chromium } from "playwright";
+import { type Browser, chromium } from "playwright";
 
 import { parityVerdict } from "./evidence.ts";
 import { buildWeb, prepareReact, sha256 } from "./react.ts";
@@ -11,15 +11,48 @@ import { runParity } from "./run.ts";
 import { serve } from "./serve.ts";
 import { gitIn } from "./snapshot.ts";
 
+/** What a renderer target adds to a run: its drift check, its packed consumer, and the browser checks parity cannot see. */
+interface RendererRun {
+  generate(): Promise<void>;
+  prepare(directory: string, referenceAssets: string): Promise<{ dist: string; tarball: string; packageSha256: string; sizes: string[] }>;
+  behave(browser: Browser, url: string, directory: string): Promise<void>;
+}
+
+const renderers: Readonly<Record<string, RendererRun>> = {
+  wc: {
+    async generate() {
+      await (await import("../targets/wc/generate.ts")).generation(true);
+    },
+    async prepare(directory, referenceAssets) {
+      return (await import("../targets/wc/consumer.ts")).prepareWC(directory, referenceAssets);
+    },
+    async behave(browser, url, directory) {
+      const { checkWCBehavior } = await import("../targets/wc/behavior.ts");
+      const { bundleWC } = await import("../targets/wc/build.ts");
+      const twin = join(directory, "twin");
+      await mkdir(twin);
+      await checkWCBehavior(browser, url, (await bundleWC(twin)).dist);
+    },
+  },
+  vue: {
+    async generate() {
+      await (await import("../targets/vue/generate.ts")).generation(true);
+    },
+    async prepare(directory, referenceAssets) {
+      return (await import("../targets/vue/consumer.ts")).prepareVue(directory, referenceAssets);
+    },
+    async behave(browser, url) {
+      await (await import("../targets/vue/behavior.ts")).checkVueBehavior(browser, url);
+    },
+  },
+};
+
 async function run(directory: string, evidence: string, sha: string, snapshotSha256?: string, target = "react") {
   process.env.TMPDIR = directory;
   const tests = snapshotSha256 === undefined ? await import("./self-test.ts") : undefined;
   await tests?.testEvidence(directory);
-  let wc;
-  if (target === "wc") {
-    const { generation } = await import("../targets/wc/generate.ts");
-    await generation(true);
-  }
+  const renderer = renderers[target];
+  await renderer?.generate();
   buildWeb({ reuse: tests !== undefined });
   const { cases, checkCaseManifest } = await import("./cases.ts");
   checkCaseManifest();
@@ -28,12 +61,9 @@ async function run(directory: string, evidence: string, sha: string, snapshotSha
   const reactDirectory = join(directory, "react");
   await mkdir(reactDirectory);
   const { dist, packedTarball, packageSha256 } = await prepareReact(reactDirectory, callerClasses);
-  if (target === "wc") {
-    const { prepareWC } = await import("../targets/wc/consumer.ts");
-    wc = await prepareWC(join(directory, "wc"), dist);
-  }
+  const built = await renderer?.prepare(join(directory, target), dist);
   const server = await serve(dist);
-  const wcServer = wc && await serve(wc.dist);
+  const builtServer = built && await serve(built.dist);
   try {
     const browser = await chromium.launch({ channel: "chromium" });
     try {
@@ -41,23 +71,17 @@ async function run(directory: string, evidence: string, sha: string, snapshotSha
       if (tests) {
         await tests.selfTest(browser, reference, dist, evidence);
       } else {
-        const candidate = wc && wcServer ? { sha, target, url: wcServer.url, packageSha256: wc.packageSha256 } : reference;
-        const review = wc && process.env.RENDERER_PARITY_REVIEW;
+        const candidate = built && builtServer ? { sha, target, url: builtServer.url, packageSha256: built.packageSha256 } : reference;
+        const review = built && process.env.RENDERER_PARITY_REVIEW;
         if (review) await mkdir(review, { recursive: true });
-        if (wcServer) {
-          const { checkWCBehavior } = await import("../targets/wc/behavior.ts");
-          const { bundleWC } = await import("../targets/wc/build.ts");
-          const twin = join(directory, "twin");
-          await mkdir(twin);
-          await checkWCBehavior(browser, wcServer.url, (await bundleWC(twin)).dist);
-        }
+        if (builtServer) await renderer?.behave(browser, builtServer.url, directory);
         const results = await runParity(browser, reference, candidate, cases, evidence, review || undefined);
         let additional;
-        if (wc && wcServer) {
+        if (built && builtServer) {
           const { compareAdditional } = await import("./additional.ts");
           additional = await compareAdditional(browser, reference, candidate, evidence, review || undefined);
-          await wcServer.verifyAssets();
-          assert.equal(sha256(await readFile(wc.tarball)), wc.packageSha256, "The WC tarball changed during verification.");
+          await builtServer.verifyAssets();
+          assert.equal(sha256(await readFile(built.tarball)), built.packageSha256, `The ${target} tarball changed during verification.`);
         }
         await server.verifyAssets();
         assert.equal(sha256(await readFile(packedTarball)), packageSha256,
@@ -66,12 +90,12 @@ async function run(directory: string, evidence: string, sha: string, snapshotSha
         const report = {
           status: parityVerdict(results),
           component: "badge",
-          mode: wc ? "react-vs-wc" : "reference-only",
+          mode: built ? `react-vs-${target}` : "reference-only",
           sha,
           snapshotSha256,
           dirty: false,
           packages: { react: { sha256: packageSha256, cssSha256: assetHashes["styles.css"], assetHashes },
-            ...(wc && wcServer && { wc: { sha256: wc.packageSha256, assetHashes: wcServer.assetHashes, sizes: wc.sizes } }) },
+            ...(built && builtServer && { [target]: { sha256: built.packageSha256, assetHashes: builtServer.assetHashes, sizes: built.sizes } }) },
           environment: {
             browser: "Chromium",
             browserVersion: browser.version(),
@@ -96,7 +120,7 @@ async function run(directory: string, evidence: string, sha: string, snapshotSha
     }
   } finally {
     await server.close();
-    await wcServer?.close();
+    await builtServer?.close();
   }
 }
 

@@ -11,19 +11,17 @@ if (extra.length === 0) {
     args = ["--test", ...["emit.test.ts", "vue/generate.test.ts", "vue/dom.test.ts"].map((file) => join(import.meta.dirname, "targets", file))];
   } else if (test && target === "parity") {
     args = [join(import.meta.dirname, "parity/main.ts"), command];
-  } else if (command === "verify" && (target === "react" || target === "wc")) {
+  } else if (command === "verify" && (target === "react" || target === "wc" || target === "vue")) {
     args = [join(import.meta.dirname, "parity/verify.ts"), target];
-  } else if (target === "wc" && (command === "generate" || command === "check" || command === "measure" || command === "pack")) {
-    args = [join(import.meta.dirname, "targets/wc/command.ts"), command];
-  } else if (target === "vue" && (command === "generate" || command === "check")) {
-    args = [join(import.meta.dirname, "targets/vue/command.ts"), command];
+  } else if ((target === "wc" || target === "vue") && (command === "generate" || command === "check" || command === "measure" || command === "pack")) {
+    args = [join(import.meta.dirname, `targets/${target}/command.ts`), command];
   }
 }
 
 if (!args) {
   const received = process.argv.slice(2).join(" ") || "no command";
   console.error(
-    `Unsupported renderer command (${received}). Usage: pnpm renderers test <model|styles|manifests|isolation|vue|parity>, verify <react|wc>, <generate|check|measure|pack> wc, or <generate|check> vue`,
+    `Unsupported renderer command (${received}). Usage: pnpm renderers test <model|styles|manifests|isolation|vue|parity>, verify <react|wc|vue>, or <generate|check|measure|pack> <wc|vue>`,
   );
   process.exitCode = 1;
 } else {
