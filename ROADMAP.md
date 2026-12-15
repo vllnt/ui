@@ -2,10 +2,10 @@
 
 > **Goal:** the design-system foundation for building UI fast — the @vllnt/ui component registry (web + native), the `@vllnt/ui-cli` DX gate, and `@vllnt/front-studio` + `@vllnt/ui-toolbar` (verify · review · author, API-first) — for humans and agents alike.
 > **Now:** `@vllnt/ui@0.5.0` shipped stable on 2026-12-10 with GitHub Release `v0.5.0` (`v050-foundations-shell`: opt-in glass · spatial foundations · shared site shell · component contracts · framework adapter, plus empirical anti-regression system `#1241`/`#1242`); next up: `component-sidebar` `.5`/`.6`. (`0.4.0` shipped stable on 2026-12-03.)
-> **Next:** `0.6.0` (`v060-genui-spatial`: generative and streaming UI · spatial input and 3D, with `ai-elements-parity`) · `native-parity` pilot validation · `agent-ui-cli` (MVP).
+> **Next:** `0.6.0` (`v060-genui-spatial`: generative and streaming UI · spatial input and 3D; the genui, renderer and cleanup tasks are merged, spatial input and the 3D layer are left) · `native-parity` pilot validation · `agent-ui-cli` (MVP). `ai-elements-parity` moved to `0.7.0`.
 > **Horizon (gated):** the front-studio line (`studio` → `studio-hub` — after the CLI ships + a real need).
 > **Visibility track:** SEO/GEO phases — `search-consolidation` → `ai-toolchain-registration` → `visibility-measurement` → `seo-content-engine` → `backlink-authority`. Diagnosis: infra is DONE (`agent-surface`) but GSC shows indexed-yet-buried (141 pages, 2 clicks/90d, 0 AI-query visibility) + a dead `.com` twin outranking the live `.ai`. Full plan: [strategy dossier](https://claude.ai/code/artifact/6e2359db-a626-4226-aa54-a9e53ecfd766).
-> **Last updated:** 2026-12-11
+> **Last updated:** 2026-12-15
 > **Channels:** `@latest` = `0.5.0` · `@canary` = `0.5.0-canary.<sha>` (auto-publishes on every merge to main). Tracking: [milestone v0.5.0](https://github.com/vllnt/ui/milestone/3) · [milestone v0.6.0](https://github.com/vllnt/ui/milestone/4)
 
 Convention: phases are kebab-case outcome slugs, ordered DONE → ACTIVE → PLANNED. Tasks carry stable `<slug>.<n>` IDs; functional tasks pair with a `Validate`/`E2E` task. History is never deleted. Shipped 0.3.0 detail lives in `CHANGELOG.md` and the 197 closed issues; phases below summarize it.
@@ -133,27 +133,27 @@ Builds on 0.4.0: a flat default theme with opt-in glass (#768), glass tokens, au
 - [x] v050-foundations-shell.21 (components) DropdownMenu virtual focus (`aria-activedescendant`) — #750, #906
 - [~] v050-foundations-shell.22 Validate v050-foundations-shell.1–21: CT + axe with and without `data-glass="on"` under reduced transparency, more contrast, forced colors and reduced motion, the CI blurred-layer budget, web + native target-size checks, shell click and cookie tests, a Vite consumer build without `next`, Visual Diff blocking; plus the prompt e2e (`.14`), a story and a test per component change (`.16`, `.17`, `.21`), visual parity and `size` after the ui-sdk bump (`.18`), the Badge generator and style-recipe diff (`.12`), the native docs check (`.19`) and the route's canonical and sitemap (`.20`) (E2E) — web validation T1–T4, `.18` (`#735`/`#1230`), and `#922` (192 demos) done; T5 (`.19` native docs) stays decoupled on the native lane
 
-## v060-genui-spatial [PLANNED — 0.6.0, after 0.5.0 stable]
+## v060-genui-spatial [ACTIVE — 0.6.0]
 
 **Goal:** `@vllnt/ui@0.6.0` is competitive for agent-driven, streaming and generative UI, and adds spatial input and an optional 3D layer on top of the 0.5.0 foundations. Two pillars: **C) generative and streaming UI primitives** · **spatial input and 3D**. Glass stays opt-in. Tracking: [milestone v0.6.0](https://github.com/vllnt/ui/milestone/4).
 **Exit criteria:** (renderers) Badge renders from generated Web Components, Vue, Svelte and Solid renderers on the 0.5.0 style recipes; (cleanup) the retired dock name is removed from package exports and registry installs, with a migration note; (C) streamed and partial states, AI message parts, tool-result cards, agent layouts and human-in-the-loop states (approve, edit, retry) ship on a renderer-agnostic, typed agent-to-UI event contract (text deltas, tool calls and results, state diffs, interrupts), and the core kit installs and builds without `ai`; (spatial) gesture and voice input sit on the 0.5.0 affordance contract with every action still keyboard-reachable, and the 3D scene layer adapters are optional peer dependencies, never in the core.
 **Verify:** a demo replays a recorded agent event stream (text deltas → tool call → tool result → state diff → interrupt → approve) and every partial frame renders without layout errors; a clean install of the core kit without `ai` or a 3D library builds; every gesture or voice action in the demo also works by keyboard; each generated Badge renderer passes the same markup and style checks as the React one; the package root and dock subpath expose only the current `CommandDock` API, and the changelog documents the migration.
 
-`ai-elements-parity` (the chat and agent components) ships in the same release. Moved here from `v050-glass-spatial-genui` on 2026-12-03 by owner decision; wording and issue links are kept. Old IDs: `.6` → `.1`, `.7` → `.2`, `.8` → `.3`, `.11` → `.4`, `.4` → `.5`, `.5` → `.6`, `.10` (Validate) → `.9` for the 0.6.0 part.
+`ai-elements-parity` (the chat and agent components) moved to 0.7.0 on 2026-12-15 and no longer ships in this release. This phase moved here from `v050-glass-spatial-genui` on 2026-12-03 by owner decision; wording and issue links are kept. Old IDs: `.6` → `.1`, `.7` → `.2`, `.8` → `.3`, `.11` → `.4`, `.4` → `.5`, `.5` → `.6`, `.10` (Validate) → `.9` for the 0.6.0 part.
 
 **(C) dependency:** the generative and streaming pillar relies on the AI SDK UI layer — `ai` and `@ai-sdk/react` (`useChat`, streamed UI message parts and tool parts; latest beta allowed). It is planned as an optional peer dependency (`peerDependenciesMeta`) or a separate optional entry point, so the core kit stays light and installs without it.
 
-- [ ] v060-genui-spatial.1 (C) Agent-to-UI event contract: a renderer-agnostic, typed event stream (text deltas, tool calls and results, state diffs, interrupts) in `@vllnt/ui-core` — #672, #675
-- [ ] v060-genui-spatial.2 (C) Streamed and partial states: a partial-props contract so components render from incomplete, streamed data — #672
-- [ ] v060-genui-spatial.3 (C) Generative UI primitives: AI message parts, tool-result cards, agent layouts, human-in-the-loop states (approve, edit, retry) — #672, #675
-- [ ] v060-genui-spatial.4 (C) AI SDK UI layer integration: `ai` + `@ai-sdk/react` (`useChat`, UI message parts, tool parts) as an optional peer dependency or a separate optional entry point; the core kit installs and builds without it — #672
+- [x] v060-genui-spatial.1 (C) Agent-to-UI event contract: a renderer-agnostic, typed event stream (text deltas, tool calls and results, state diffs, interrupts) in `@vllnt/ui-core` — #672, #675 (PRs #1247 contract, #1282 fold errors, #1293 package exports and pinned types)
+- [x] v060-genui-spatial.2 (C) Streamed and partial states: a partial-props contract so components render from incomplete, streamed data — #672 (PR #1248, streamed tool output)
+- [x] v060-genui-spatial.3 (C) Generative UI primitives: AI message parts, tool-result cards, agent layouts, human-in-the-loop states (approve, edit, retry) — #672, #675 (PRs #1249 approval actions, #1250 custom messages and agent layout, #1251 preserved output and approval state)
+- [x] v060-genui-spatial.4 (C) AI SDK UI layer integration: `ai` + `@ai-sdk/react` (`useChat`, UI message parts, tool parts) as an optional peer dependency or a separate optional entry point; the core kit installs and builds without it — #672 (PR #1252, `@vllnt/ui/adapters/ai-sdk`)
 - [ ] v060-genui-spatial.5 (spatial) Spatial input: gesture and voice on top of the affordance contract, every action still keyboard-reachable — #680
 - [ ] v060-genui-spatial.6 (spatial) Optional 3D scene layer adapters (peer dependencies, never in the core) + holographic components on the glass and HUD set — #678, #679
-- [ ] v060-genui-spatial.7 (renderers) Generated renderers for Web Components, Vue, Svelte and Solid, after the 0.5.0 define-once pilot — #740
+- [x] v060-genui-spatial.7 (renderers) Generated renderers for Web Components, Vue, Svelte and Solid, after the 0.5.0 define-once pilot — #740 (Badge, Heading and Button on each; PRs #1267 Web Components, #1277 Vue, #1279 Svelte, #1291 Solid)
 - [x] v060-genui-spatial.8 (cleanup) Remove the old name for `CommandDock` from package exports and registry installs, with a migration note — #682 (PR #1246)
 - [ ] v060-genui-spatial.9 Validate v060-genui-spatial.1–8: a recorded event-stream replay E2E, core install without `ai` or a 3D library, keyboard paths for every gesture and voice action, renderer parity checks, the current `CommandDock` exports and install slug (E2E)
 
-## ai-elements-parity [PLANNED]
+## ai-elements-parity [PLANNED — 0.7.0]
 
 **Goal:** Close the gap vs shadcn AI Elements (~48 components); ship the chat/agent-core set we lack.
 **Exit criteria:** Tier-1 (7) shipped with story + test + registry entry; a demo composes them end-to-end.
@@ -555,7 +555,7 @@ Version ≠ phase — phases are outcomes; this maps them to release trains acro
 | component-sidebar | registry site (deploys from main) | `.1`–`.4` shipped with 0.4.0; `.5`/`.6` are site work and ship when ready |
 | v050-foundations-shell | `@vllnt/ui` **0.5.0** (now) | opt-in glass, spatial foundations, site shell, contracts, adapter = minor |
 | v060-genui-spatial | `@vllnt/ui` **0.6.0** | generative UI, spatial input and 3D = minor |
-| ai-elements-parity | `@vllnt/ui` **0.6.0** | new components = minor; ships with generative UI (`v060-genui-spatial`) |
+| ai-elements-parity | `@vllnt/ui` **0.7.0** | new components = minor; moved from 0.6.0 on 2026-12-15, so 0.6.0 ships the generative UI, spatial and renderer work without it |
 | native-parity | `@vllnt/ui` **1.0.0** | `.native.tsx` in registry items = registry-schema change → the 1.0 "commit the web+native contract" moment |
 | agent-ui-cli | `@vllnt/ui-cli` **0.1+** | separate package, own version line (bin `vllnt-ui`) |
 | studio · review-loop · authoring-loop · studio-hub | `@vllnt/front-studio` + `@vllnt/ui-toolbar` **0.x** | own packages, lazily invoked, own version lines |
