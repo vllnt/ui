@@ -56,3 +56,14 @@ Also accepts all native `HTMLElement` attributes.
 
 <Canvas of={Stories.Animated} sourceState="shown" />
 
+### Marketing Scale
+
+Set `data-type-scale="marketing"` on the root element or on a wrapper to grow `Display` and `Heading` steps 1 to 4 with the viewport, from 390px to 1280px wide: `Display` goes from 36px to 60px, step 1 from 32px to 48px, step 2 from 26px to 36px, step 3 from 22px to 30px and step 4 from 20px to 24px. Line height is 1.2 and `Heading` weight is 600. Steps 5 and 6, body text, captions and labels keep the app scale, and so do dialogs and popovers, which render outside the wrapper.
+
+```tsx
+<div data-type-scale="marketing">
+  <Display as="h1">Build the web, faster</Display>
+</div>
+```
+
+<Canvas of={Stories.MarketingScale} sourceState="shown" />

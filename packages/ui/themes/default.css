@@ -232,6 +232,20 @@
   --target-min: var(--size-target-spatial);
   --size-control-xs: var(--size-target-min);
 }
+/* Type scale, opt in: data-type-scale="marketing" on the root or on a wrapper; each step grows with the viewport. */
+:root[data-type-scale="marketing"], [data-type-scale="marketing"] {
+  --font-size-display: clamp(2.25rem, 1.593rem + 2.697vw, 3.75rem);
+  --line-height-display: 1.2;
+  --font-size-h1: clamp(2rem, 1.562rem + 1.798vw, 3rem);
+  --line-height-h1: 1.2;
+  --font-size-h2: clamp(1.625rem, 1.351rem + 1.124vw, 2.25rem);
+  --line-height-h2: 1.2;
+  --font-size-h3: clamp(1.375rem, 1.156rem + 0.899vw, 1.875rem);
+  --line-height-h3: 1.2;
+  --font-size-h4: clamp(1.25rem, 1.14rem + 0.449vw, 1.5rem);
+  --line-height-h4: 1.2;
+  --font-weight-heading: 600;
+}
 /* Glass material, opt in: data-glass="on" on the root or on one surface. The values above are solid. */
 [data-glass="on"] {
   --blur-glass-sm: 8px;

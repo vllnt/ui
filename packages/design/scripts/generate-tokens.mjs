@@ -337,6 +337,48 @@ function validateThemes() {
 
 const isOpacity = (value) => /^(?:0(?:\.[0-9]+)?|1(?:\.0+)?)$/.test(value);
 
+const isRemLength = (value) => /^[0-9]+(?:\.[0-9]+)?rem$/.test(value);
+const remPixels = (value) => Number.parseFloat(value) * 16;
+
+/**
+ * Named type scales (`typography.scales`): a scale reuses core type steps and
+ * weights, so it adds no CSS variable, and each of its steps runs from a min
+ * to a max size between two viewport widths.
+ */
+function validateTypeScales() {
+  const { fontWeight, scale } = designTokens.typography;
+  const weights = Object.keys(fontWeight).filter((name) => fontWeight[name].cssVariable);
+
+  for (const [name, variant] of Object.entries(designTokens.typography.scales ?? {})) {
+    const label = `Type scale ${name}`;
+    assert(/^[a-z][a-z0-9]*$/.test(name), `${label} must be lowercase alphanumeric.`);
+    const { max, min } = variant.viewport;
+    assert(min < max, `${label}.viewport is ${min} to ${max}; use a min width below the max width.`);
+    for (const weight of Object.keys(variant.fontWeight)) {
+      assert(
+        weights.includes(weight),
+        `${label}.fontWeight.${weight} is not a core font weight; use one of ${weights.join(", ")}.`,
+      );
+    }
+    for (const [step, range] of Object.entries(variant.scale)) {
+      assert(
+        step in scale,
+        `${label}.scale.${step} is not a core type step; use one of ${Object.keys(scale).join(", ")}.`,
+      );
+      for (const end of ["min", "max"]) {
+        assert(
+          isRemLength(range[end]),
+          `${label}.scale.${step}.${end} is ${JSON.stringify(range[end])}; use a rem length such as "1.375rem".`,
+        );
+      }
+      assert(
+        remPixels(range.min) <= remPixels(range.max),
+        `${label}.scale.${step} runs from ${range.min} down to ${range.max}; set min at or below max.`,
+      );
+    }
+  }
+}
+
 /** `{color.<role>}` references must name a semantic color; `{size.<name>}` a size token. */
 function validateTokenGroups(colorRoles) {
   for (const [group, path] of [
@@ -530,6 +572,7 @@ function validateSource() {
   validateDepthAndMotion();
   validateDeprecations();
   validateThemes();
+  validateTypeScales();
 }
 
 function cssFontFamily(value) {
@@ -804,6 +847,42 @@ function inputModeLines(indentation) {
   ];
 }
 
+const trimmed = (value) => String(Number(value.toFixed(3)));
+
+/**
+ * `clamp(min, base + slope vw, max)` for one step of a named type scale: it is
+ * the min size at the viewport's min width and the max size at its max width,
+ * and holds each end outside the range. The `rem` in the middle term keeps the
+ * size following the user's font size and zoom.
+ */
+function fluidSize({ max, min }, viewport) {
+  const slope = (remPixels(max) - remPixels(min)) / (viewport.max - viewport.min);
+  const base = remPixels(min) - slope * viewport.min;
+  return `clamp(${min}, ${trimmed(base / 16)}rem + ${trimmed(slope * 100)}vw, ${max})`;
+}
+
+/**
+ * The named type scales: `data-type-scale="<name>"` on the root or on one
+ * wrapper redeclares the heading variables of the steps the scale names, for
+ * that subtree. The `:root[...]` form outranks a product theme on `<html>`.
+ */
+function typeScaleLines(indentation) {
+  const { fontWeight, scale } = designTokens.typography;
+  const inner = `${indentation}  `;
+  return Object.entries(designTokens.typography.scales ?? {}).flatMap(([name, variant]) => [
+    `${indentation}/* Type scale, opt in: data-type-scale="${name}" on the root or on a wrapper; each step grows with the viewport. */`,
+    `${indentation}:root[data-type-scale="${name}"], [data-type-scale="${name}"] {`,
+    ...Object.entries(variant.scale).flatMap(([step, range]) => [
+      `${inner}${scale[step].cssVariable}: ${fluidSize(range, variant.viewport)};`,
+      `${inner}${scale[step].lineHeightCssVariable}: ${variant.lineHeight};`,
+    ]),
+    ...Object.entries(variant.fontWeight).map(
+      ([weight, value]) => `${inner}${fontWeight[weight].cssVariable}: ${value};`,
+    ),
+    `${indentation}}`,
+  ]);
+}
+
 function renderDefaultTheme() {
   return [
     '/* Default theme variables. Values are OKLCH channels ("L C H"), consumed as oklch(var(--x)). */',
@@ -820,6 +899,7 @@ function renderDefaultTheme() {
     ...baseMaterialLines("dark", "  "),
     "}",
     ...inputModeLines(""),
+    ...typeScaleLines(""),
     ...materialBlocks(""),
     "",
   ].join("\n");
@@ -852,6 +932,7 @@ function renderStylesThemeBlock() {
     ...baseMaterialLines("dark", "    "),
     "  }",
     ...inputModeLines("  "),
+    ...typeScaleLines("  "),
     ...materialBlocks("  "),
     "}",
     "",

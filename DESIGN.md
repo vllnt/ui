@@ -257,6 +257,18 @@ Other outputs from the same source, drift-checked by `pnpm tokens:check`:
 
 Product themes override these steps. The core scale is the dense workbench scale: body 14, headings 13 to 20, caption 12 and label 11, in one mono family. Body large (15) is bigger than H2 to H6 (13 to 14), so the scale does not strictly decrease; keep Body large for lead text. No theme uses weight 700. A theme cannot add a text-transform role, so add `uppercase` where a Label is set in capitals.
 
+**Marketing scale** — larger headings for marketing pages, opt in with `data-type-scale="marketing"` on the root element or on a wrapper. The scale redeclares the core heading variables for that subtree, so no component changes and an app without the attribute keeps the dense scale. Each step grows linearly with the viewport between 390px and 1280px wide and holds its end values outside that range. The source is `typography.scales.marketing` in `tokens.json`.
+
+| Step | Variable | At 390px | At 1280px | Line height | Weight |
+|------|----------|----------|-----------|-------------|--------|
+| Display | `--font-size-display` | 2.25rem (36px) | 3.75rem (60px) | 1.2 | 600 (`--font-weight-display`, unchanged) |
+| H1 | `--font-size-h1` | 2rem (32px) | 3rem (48px) | 1.2 | 600 (`--font-weight-heading`) |
+| H2 | `--font-size-h2` | 1.625rem (26px) | 2.25rem (36px) | 1.2 | 600 |
+| H3 | `--font-size-h3` | 1.375rem (22px) | 1.875rem (30px) | 1.2 | 600 |
+| H4 | `--font-size-h4` | 1.25rem (20px) | 1.5rem (24px) | 1.2 | 600 |
+
+The scale covers `Display` and heading steps 1 to 4 only. H5, H6, body, caption and label keep the app scale. A dialog or popover renders in a portal outside the wrapper, so it keeps the app scale too. `data-type-scale` is independent of `data-theme`: a product theme on the root element still sets the colours and fonts, and the wrapper sets the heading sizes. At 390px a 14-character word fits `Display` in a 350px column in the default mono face.
+
 **Rules**
 - The `Text` / `Heading` / `Display` / `Prose` foundation primitives consume the tokens above — style them by overriding tokens, not by forking the components.
 - Headings use the heading weight token (`font-medium`, 500), **never** `font-bold` (700+) at display sizes — letter shapes crush. `Display` keeps 600.

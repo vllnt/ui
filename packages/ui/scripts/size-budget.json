@@ -121,5 +121,11 @@
       "maxBytes": 2067710
     }
   ],
-  "stylesheets": [{ "file": "styles.css", "maxBytes": 28200 }]
+  "stylesheets": [
+    {
+      "file": "styles.css",
+      "maxBytes": 29048,
+      "reason": "Measured 28,201 B, plus 3%. The 501 B over the old 28,200 B budget is the marketing type scale (data-type-scale=\"marketing\"): five clamp sizes, their line heights and one heading weight, generated from tokens.json."
+    }
+  ]
 }
