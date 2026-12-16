@@ -1,11 +1,13 @@
 import { isValidElement, type ReactNode, type Ref, useState } from "react";
 
+import type { NativeTheme } from "@vllnt/ui-core";
 import {
   type PressableProps,
   StyleSheet,
   Text as NativeText,
   View,
   type ViewProps,
+  type ViewStyle,
 } from "react-native";
 
 import {
@@ -17,8 +19,18 @@ import { TextColorContext } from "../../../primitives/text-color";
 import { useTheme } from "../../../theme/theme-provider";
 import { Text } from "../../atoms/text/text";
 
-/** Semantic native banner variants. */
-export type BannerVariant = "destructive" | "info" | "success" | "warning";
+/**
+ * Semantic native banner variants. `neutral` is for a state with no tone, such
+ * as "unknown"; it looks and behaves like `info`.
+ */
+export type BannerVariant =
+  | "destructive"
+  | "info"
+  | "neutral"
+  | "success"
+  | "warning";
+/** The shape of a banner: a full-width `bar`, or a rounded `card` with a border on every side. */
+export type BannerLayout = "bar" | "card";
 /**
  * Props for a persistent native announcement. Urgent variants announce
  * `accessibilityLabel`, or by default the text found in their children.
@@ -27,7 +39,10 @@ export type BannerProps = Omit<ViewProps, "children"> & {
   readonly children?: ReactNode;
   readonly dismissible?: boolean;
   readonly dismissLabel?: string;
+  /** A decorative mark, for example `<Icon icon={statusIcons.warning} />`. */
   readonly icon?: ReactNode;
+  /** `bar` (default) rules the bottom edge; `card` borders every side and rounds the corners. */
+  readonly layout?: BannerLayout;
   readonly onDismiss?: () => void;
   readonly ref?: Ref<View>;
   readonly variant?: BannerVariant;
@@ -41,11 +56,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: "center",
   },
+  bar: {
+    borderBottomWidth: 1,
+  },
   body: {
     alignItems: "center",
     flex: 1,
     flexDirection: "row",
     flexWrap: "wrap",
+  },
+  card: {
+    borderWidth: 1,
   },
   dismiss: {
     alignItems: "center",
@@ -53,7 +74,6 @@ const styles = StyleSheet.create({
   },
   root: {
     alignItems: "flex-start",
-    borderBottomWidth: 1,
     flexDirection: "row",
     width: "100%",
   },
@@ -121,11 +141,29 @@ function liveRegionFor(variant: BannerVariant) {
   return variant === "warning" ? "polite" : undefined;
 }
 
+/** The fill, rule color, corner radius and spacing of a banner in `theme`. */
+function bannerSurface(
+  theme: NativeTheme,
+  variant: BannerVariant,
+  layout: BannerLayout,
+): ViewStyle {
+  const filled = variant === "destructive";
+  return {
+    backgroundColor: filled ? theme.colors.destructive : theme.colors.muted,
+    borderColor: filled ? theme.colors.destructive : theme.colors.border,
+    borderRadius: layout === "card" ? theme.radius.lg : undefined,
+    gap: theme.spacing[3],
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[3],
+  };
+}
+
 /**
- * Native announcement bar with optional local dismissal. Screen readers speak
- * destructive and warning banners when they appear (TalkBack through a live
- * region, iOS through an announcement); the icon slot is decorative, and
- * package `Text` inside a destructive banner uses the destructive foreground.
+ * Native announcement bar or card with optional local dismissal. Screen readers
+ * speak destructive and warning banners when they appear (TalkBack through a
+ * live region, iOS through an announcement); the other variants, `neutral`
+ * included, are silent. The icon slot is decorative, and package `Text` and
+ * `Icon` inside a destructive banner use the destructive foreground.
  */
 function Banner({
   accessibilityLabel,
@@ -133,6 +171,7 @@ function Banner({
   dismissible = false,
   dismissLabel = "Dismiss",
   icon,
+  layout = "bar",
   onDismiss,
   ref,
   style,
@@ -147,6 +186,9 @@ function Banner({
   const foreground = destructive
     ? theme.colors.destructiveForeground
     : theme.colors.foreground;
+  // Package `Text` and `Icon` default to the page foreground, which is
+  // unreadable on the filled destructive surface, so it provides its own.
+  const surfaceColor = destructive ? foreground : undefined;
   useAnnounceOnChange(
     announces && !dismissed
       ? (accessibilityLabel ?? textContent(children))
@@ -163,25 +205,17 @@ function Banner({
       ref={ref}
       style={[
         styles.root,
-        {
-          backgroundColor: destructive
-            ? theme.colors.destructive
-            : theme.colors.muted,
-          borderColor: destructive
-            ? theme.colors.destructive
-            : theme.colors.border,
-          gap: theme.spacing[3],
-          paddingHorizontal: theme.spacing[4],
-          paddingVertical: theme.spacing[3],
-        },
+        layout === "card" ? styles.card : styles.bar,
+        bannerSurface(theme, variant, layout),
         style,
       ]}
     >
-      {icon ? <View {...decorativeProps}>{icon}</View> : null}
-      <BannerBody
-        gap={theme.spacing[3]}
-        surfaceColor={destructive ? foreground : undefined}
-      >
+      {icon ? (
+        <TextColorContext value={surfaceColor}>
+          <View {...decorativeProps}>{icon}</View>
+        </TextColorContext>
+      ) : null}
+      <BannerBody gap={theme.spacing[3]} surfaceColor={surfaceColor}>
         {children}
       </BannerBody>
       {dismissible ? (

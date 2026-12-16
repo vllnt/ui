@@ -207,6 +207,7 @@ import {
   Stack,
   StatCard,
   StatusBoard,
+  statusIcons,
   StatusIndicator,
   Step,
   StepByStep,
@@ -463,6 +464,13 @@ const feedbackAndStatus: Readonly<Record<string, AccessibilityFixture>> = {
       <Banner variant="info">
         <Text>Maintenance tonight</Text>
       </Banner>
+      <Banner
+        icon={<Icon icon={statusIcons.neutral} />}
+        layout="card"
+        variant="neutral"
+      >
+        <Text>Status unknown</Text>
+      </Banner>
     </>
   ),
   callout: () => (
@@ -549,7 +557,10 @@ const feedbackAndStatus: Readonly<Record<string, AccessibilityFixture>> = {
   skeleton: () => <Skeleton accessibilityLabel="Loading profile" />,
   spinner: () => <Spinner accessibilityLabel="Loading answer" size="sm" />,
   "status-indicator": () => (
-    <StatusIndicator announceChanges label="Operational" tone="success" />
+    <>
+      <StatusIndicator announceChanges label="Operational" tone="success" />
+      <StatusIndicator label="Unknown" showIcon tone="neutral" />
+    </>
   ),
   toast: () => (
     <Toast
