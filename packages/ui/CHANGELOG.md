@@ -37,7 +37,7 @@ status icon and `ThresholdRing` contrast and accessibility.
 - Define Button for generated web renderers and share the class recipe with React and registry installs.
 - Correct the Button registry metadata to document native form submission when `type` is omitted.
 
-- **Glass muted text and input borders are one step stronger** (#622) - web and
+- **Glass muted text and input borders are one step stronger** (#1281) - web and
   native share these two tokens, and the native regular tint needed more
   contrast. Light `glass-muted-foreground` goes from `#404040` to `#393939` and
   `glass-input` from `#595959` to `#535353`; dark `glass-muted-foreground` goes
