@@ -10,8 +10,8 @@ import {
 } from "./theme-colors";
 
 /*
- * Test support, never shipped. Measures a rendered glyph against the surface it
- * sits on, from the classes the component emits. It resolves `bg-*` and
+ * Test support, never shipped. Measures a rendered glyph, or a component's own
+ * text, against the surface it sits on, from the classes the component emits. It resolves `bg-*` and
  * `text-*` classes to colours in a shipped theme and mode, blends `bg-<token>/10`
  * over the page background as browsers draw it, and reads a literal palette
  * class (`text-amber-600`) from Tailwind's own palette, so a regression to one
@@ -138,6 +138,30 @@ function inkOf(
     .find((paint) => paint !== undefined && paint !== "inherit");
   if (!own) throw new Error("The icon has no text colour");
   return own;
+}
+
+/**
+ * The contrast of the text a pill or bar draws over its own fill: the last
+ * `text-*` class of `root` in force in the mode, over the same blended fill an
+ * icon sits on.
+ *
+ * @param root - The pill or bar that paints the fill and sets the text colour.
+ * @param mode - `light` or `dark`.
+ * @param theme - A shipped theme name, `default` unless a test says otherwise.
+ * @returns The WCAG contrast ratio of the text over the fill.
+ */
+export function textContrast(
+  root: Element,
+  mode: Mode,
+  theme = "default",
+): number {
+  const context = { colors: palette(theme, mode), mode };
+  const surface = surfaceOf(root, context);
+  const ink = activeColour(root, { context, target: "self", utility: "text" });
+  if (!ink || ink === "inherit") {
+    throw new Error("The element sets no text colour of its own");
+  }
+  return contrast(over(surface, ink), surface);
 }
 
 /**

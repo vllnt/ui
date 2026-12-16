@@ -39,7 +39,7 @@ Use `@vllnt/ui/themes/default.css` for a variables-only theme in apps that opt o
 
 If you import `FlowDiagram` from the package and your installed version exports `@vllnt/ui/flow-diagram.css`, import that stylesheet once at the app entry.
 
-Add the Tailwind preset from `@vllnt/ui`. List your application source and the package's compiled components in `content` because Tailwind 3 ignores a preset's `content` once your config sets its own.
+Add the Tailwind preset from `@vllnt/ui`. List your application source in `content`, then spread `uiPreset.content` after it, because Tailwind 3 ignores a preset's `content` once your config sets its own. `uiPreset.content` names the package's compiled components wherever the package is installed (hoisted, linked or nested), which a relative `./node_modules/...` path cannot when the package is hoisted to a parent folder.
 
 ```ts
 // tailwind.config.ts
@@ -51,7 +51,7 @@ export default {
     "./app/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
-    "./node_modules/@vllnt/ui/dist/**/*.js",
+    ...uiPreset.content,
   ],
 };
 ```
@@ -104,7 +104,7 @@ export default {
     "./app/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
-    "./node_modules/@vllnt/ui/dist/**/*.js",
+    ...uiPreset.content,
   ],
 };
 ```

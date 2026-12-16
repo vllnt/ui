@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 
@@ -54,6 +55,13 @@ test("the subpaths export every barrel name once, as a value or a type like the 
   const wrongKind = [...expected].filter(([name, isType]) => actual.get(name) !== isType);
   assert.deepEqual(wrongKind, [], "value/type kind differs from the barrel");
   assert.ok(expected.size > 500, `only ${expected.size} barrel names found`);
+});
+
+test("the source and the published exports map both serve package.json, so a tool can read the installed version", async () => {
+  const manifest = JSON.parse(await readFile(join(packageDirectory, "package.json"), "utf8"));
+
+  assert.equal(manifest.exports["./package.json"], "./package.json");
+  assert.equal(manifest.publishConfig.exports["./package.json"], "./package.json");
 });
 
 test("one subpath per component, theme and primitive module", async () => {

@@ -22,11 +22,11 @@ const nativeComponentSchema = z.object({
 export const nativeRegistrySchema = z.object({
   $schema: z.string().optional(),
   availability: z.enum(["package", "source"]),
-  channel: z.literal("canary"),
+  channel: z.literal("stable"),
   components: z.array(nativeComponentSchema).min(1),
   installation: z.object({
     available: z.boolean(),
-    command: z.literal("pnpm add @vllnt/ui-native@canary"),
+    command: z.literal("pnpm add @vllnt/ui-native"),
     reason: z.string().min(1),
   }),
   minimumReact: z.string(),
@@ -37,7 +37,7 @@ export const nativeRegistrySchema = z.object({
     [REACT_NATIVE_PACKAGE]: z.string(),
   }),
   schemaVersion: z.string(),
-  status: z.literal("experimental"),
+  status: z.literal("stable"),
 });
 
 export type NativeRegistry = z.infer<typeof nativeRegistrySchema>;

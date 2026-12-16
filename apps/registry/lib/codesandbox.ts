@@ -53,7 +53,7 @@ export default {
   content: [
     "./index.html",
     "./src/**/*.{ts,tsx}",
-    "./node_modules/@vllnt/ui/dist/**/*.{js,mjs,cjs}",
+    ...uiPreset.content,
   ],
 };
 `;

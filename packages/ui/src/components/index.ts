@@ -4,6 +4,7 @@ export {
   Banner,
   BannerAction,
   type BannerActionProps,
+  type BannerLayout,
   type BannerProps,
   type BannerVariant,
   bannerVariants,
@@ -647,9 +648,11 @@ export {
 } from "./organisms/static-code/static-code";
 export {
   dotVariants,
+  statusIcons,
   StatusIndicator,
   type StatusIndicatorProps,
   statusIndicatorVariants,
+  type StatusTone,
 } from "./atoms/status-indicator/status-indicator";
 
 // New shadcn primitives - Layout
