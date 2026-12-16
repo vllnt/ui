@@ -22,7 +22,7 @@
 - **shadcn-compatible registry** — install individual components with `shadcn add`
 - **TypeScript strict** — fully typed with exported prop interfaces
 - **Tested** — unit tests (Vitest) + visual regression (Playwright CT) + Storybook
-- **React Native renderer** — 183 native component modules on npm as `@vllnt/ui-native`, in a separate renderer with shared tokens, native accessibility, and no web runtime dependency
+- **React Native renderer** — 184 native component modules on npm as `@vllnt/ui-native`, in a separate renderer with shared tokens, native accessibility, and no web runtime dependency
 
 ## Install
 
@@ -68,7 +68,7 @@ export function NativeExample() {
 }
 ```
 
-The package contains 183 foundation, form, data, content, AI, learning, motion, utility, control, overlay, and navigation modules. Its checks run in Jest and Metro; a physical-device pass with VoiceOver and TalkBack is not part of the release gate yet, so test your own screens on a device. Browse the [React Native catalog](https://ui.vllnt.com/components?platform=native), switch to Native on the [unified installation guide](https://ui.vllnt.com/docs/installation?platform=native), or inspect the [machine-readable native manifest](https://ui.vllnt.com/r/native/registry.json). `@vllnt/ui` remains the stable Web renderer with its existing API and release path.
+The package contains 184 foundation, form, data, content, AI, learning, motion, utility, control, overlay, and navigation modules. Its checks run in Jest and Metro; a physical-device pass with VoiceOver and TalkBack is not part of the release gate yet, so test your own screens on a device. Browse the [React Native catalog](https://ui.vllnt.com/components?platform=native), switch to Native on the [unified installation guide](https://ui.vllnt.com/docs/installation?platform=native), or inspect the [machine-readable native manifest](https://ui.vllnt.com/r/native/registry.json). `@vllnt/ui` remains the stable Web renderer with its existing API and release path.
 
 ## Quick Start
 

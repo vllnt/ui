@@ -6481,11 +6481,11 @@
       },
       "native": {
         "availability": "package",
-        "channel": "canary",
+        "channel": "stable",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/orbital-menu/orbital-menu.tsx",
-        "status": "experimental"
+        "status": "stable"
       }
     },
     {
