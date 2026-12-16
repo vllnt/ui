@@ -4,9 +4,18 @@ All notable changes to `@vllnt/ui-native` are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `Banner` `variant="neutral"` and `layout`, the native twins of the web additions in #1317 (#1321). `neutral` is for a state with no tone, such as "unknown". It shares the `info` surface and is silent, with no live region, as `info` and `success` are. `layout` takes `bar` (the default, ruled below as before) or `card`, which borders every side and rounds the corners with the theme's `radius.lg`. `BannerLayout` is exported.
+- `statusIcons`, and `showIcon` and `icon` on `StatusIndicator`. `statusIcons` maps each tone to a glyph component that `Icon` takes: a check for `success`, an exclamation mark for `warning`, a cross for `danger`, an "i" for `info` and a question mark for `neutral`. Each is a circle with a mark, drawn from a view and one character, so ui-native still needs no icon or SVG library. `showIcon` draws the tone's glyph in place of the dot, so a state does not rest on color alone, and an `icon` you pass wins over it. The mark is decorative, and the spoken label is the same with or without it. A `Banner` takes the same glyphs through its `icon` prop, as in `<Icon icon={statusIcons.warning} />`. A solid pill draws its mark in the label color. `StatusGlyphProps` is exported.
+
 ### Changed
 
 - A `RadialMenu` item's label sits outside its circle, on the line from the centre of the ring through the item, as the web ring's and `OrbitalMenu`'s do (#679). The labels are outside the menu's box, so leave room around the menu.
+
+### Fixed
+
+- An `Icon`, or package `Text`, in the icon slot of a destructive `Banner` now draws in the destructive foreground, as the body text already did. It drew in the page foreground, which reads at 2.9:1 on the dark theme's destructive fill, under the 3:1 a glyph needs. Jest now measures the glyph (3:1) and the text (4.5:1) of every `Banner` and `StatusIndicator` variant in both themes.
 
 ## [0.1.0] - 2026-12-16
 
