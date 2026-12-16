@@ -262,8 +262,22 @@ async function inOrder<T>(
   await inOrder(rest, each);
 }
 
-/** Presses a key on the focused element, then does what a browser does for Enter and Space on a button. */
+/**
+ * Presses a key on the focused element, then does what a browser does for Enter and Space on a
+ * button. `Tab` takes focus to the toolbar's one tab stop, for a menu that does not take focus on
+ * its own.
+ */
 function press(key: string): void {
+  if (key === "Tab") {
+    const stop = document.querySelector<HTMLElement>(
+      '[role="toolbar"] [tabindex="0"]',
+    );
+    if (stop === null) {
+      throw new Error("A recording starts with Tab, and no toolbar has a tab stop.");
+    }
+    stop.focus();
+    return;
+  }
   const target = document.activeElement ?? document.body;
   const proceed = target.dispatchEvent(
     new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key }),

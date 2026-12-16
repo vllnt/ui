@@ -266,6 +266,16 @@ function toIntent(step: Step): InputIntent | undefined {
   return undefined;
 }
 
+/** The first item a key goes to: a ring menu's items are menu items, an orbital menu's are buttons. */
+function firstItem() {
+  const [item] = [
+    ...screen.queryAllByRole("menuitem"),
+    ...screen.queryAllByRole("button"),
+  ];
+  if (item === undefined) throw new Error("The menu has no item to press a key on.");
+  return item;
+}
+
 function run(
   recording: Recording,
   host: string,
@@ -285,11 +295,12 @@ function run(
     </IntentScope>,
   );
   if (by === "key") {
-    recording.key.forEach((name) => {
-      fireEvent(screen.getAllByRole("menuitem")[0], "keyDown", {
-        nativeEvent: { key: name },
+    // `Tab` moves focus to the menu's tab stop on the web. There is no focus to move here.
+    recording.key
+      .filter((name) => name !== "Tab")
+      .forEach((name) => {
+        fireEvent(firstItem(), "keyDown", { nativeEvent: { key: name } });
       });
-    });
   } else {
     recording.input.forEach((step) => {
       const intent = toIntent(step);
