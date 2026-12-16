@@ -67,6 +67,10 @@ describe("the spatial replay fixture", () => {
       it(row.name, () => {
         assert.ok(row.menu in fixture.menus, `unknown menu "${row.menu}"`);
         assert.ok(isTexts(row.key), "key is not a list of keys");
+        assert.ok(
+          !row.key.slice(1).includes("Tab"),
+          "Tab may only be the first key",
+        );
         assert.ok(isTexts(row.log), "log is not a list of lines");
         assert.ok(row.input.length > 0, "a recording with no input");
         row.input.forEach((step) => {
@@ -75,6 +79,18 @@ describe("the spatial replay fixture", () => {
         });
       });
     }
+
+    it("starts every key list of a menu with Tab, or none of them, since a menu takes focus on its own or it does not", () => {
+      for (const id of Object.keys(fixture.menus)) {
+        const starts = fixture.recordings
+          .filter((row) => row.menu === id && row.key.length > 0)
+          .map((row) => row.key[0] === "Tab");
+        assert.ok(
+          starts.every(Boolean) || !starts.some(Boolean),
+          `${id} starts some key lists with Tab and not others`,
+        );
+      }
+    });
 
     it("replays every kind of input", () => {
       const used = new Set(

@@ -1,5 +1,5 @@
 {
-  "$comment": "Recorded input for the spatial replay (docs/foundations/SPATIAL.md 4.2, A4). A recording is a stream of what a voice engine, a hand tracker, a headset or an agent sent, in order. The runners play it through the real mappers (matchVoiceIntent, gestureToIntent, createXrIntentProvider, a manual provider) into an IntentScope, and the log must equal the log the `key` presses give on the same menu. Every host (bare, inside a HoloPanel, inside a ScenePanel) must give the same log. `menus` is data, not code: `component` and `item` are export names from the package, `props` are passed as they are, `events` turns a handler prop into a log line (`{0}` is its first argument), and every item calls onSelect with its value as `select:<value>`. A new menu is a new entry here and new rows, with no change to a runner. A step is exactly one of `voice` (what was heard), `gesture` (a GestureEvent), `agent` (an InputIntent without its source) or `xr` (a WebXR session event, played by the @vllnt/ui-3d runner only). `scenes` and `scripts` replay a SceneSpec: a step names an intent and a node, and the log line is `<intent>:<node id>`, the same on the web SceneA11yMirror and the native SceneList.",
+  "$comment": "Recorded input for the spatial replay (docs/foundations/SPATIAL.md 4.2, A4). A recording is a stream of what a voice engine, a hand tracker, a headset or an agent sent, in order. The runners play it through the real mappers (matchVoiceIntent, gestureToIntent, createXrIntentProvider, a manual provider) into an IntentScope, and the log must equal the log the `key` presses give on the same menu. Every host (bare, inside a HoloPanel, inside a ScenePanel) must give the same log. `menus` is data, not code: `component` and `item` are export names from the package, `props` are passed as they are, `events` turns a handler prop into a log line (`{0}` is its first argument), and every item calls onSelect with its value as `select:<value>`. An `events` template with no `{0}` is a fixed line, as `dismiss` is. A new menu is a new entry here and new rows, with no change to a runner. A menu that does not take focus on its own, as the orbital menu does not, starts its `key` list with `Tab`, which moves focus to its one tab stop, as in spatial-scenarios.json. `Tab` is the only key that is not in the intent table, and it may only come first. The web runners honour it. The native runner has no focus to move, so the key does nothing there. A step is exactly one of `voice` (what was heard), `gesture` (a GestureEvent), `agent` (an InputIntent without its source) or `xr` (a WebXR session event, played by the @vllnt/ui-3d runner only). `scenes` and `scripts` replay a SceneSpec: a step names an intent and a node, and the log line is `<intent>:<node id>`, the same on the web SceneA11yMirror and the native SceneList.",
   "version": 1,
   "menus": {
     "radial-menu": {
@@ -7,6 +7,18 @@
       "item": "RadialMenuItem",
       "props": { "defaultOpen": true, "label": "Quick actions" },
       "events": { "onOpenChange": "open:{0}" },
+      "items": [
+        { "value": "copy", "label": "Copy" },
+        { "value": "paste", "label": "Paste" },
+        { "value": "archive", "label": "Archive", "disabled": true },
+        { "value": "cut", "label": "Cut" }
+      ]
+    },
+    "orbital-menu": {
+      "component": "OrbitalMenu",
+      "item": "OrbitalMenuItem",
+      "props": { "hubLabel": "Tools", "label": "Canvas tools" },
+      "events": { "onDismiss": "dismiss" },
       "items": [
         { "value": "copy", "label": "Copy" },
         { "value": "paste", "label": "Paste" },
@@ -174,6 +186,150 @@
       "key": ["ArrowRight", "Enter"],
       "input": [{ "voice": "next" }, { "xr": "select" }],
       "log": ["select:paste", "open:false"]
+    },
+    {
+      "name": "orbital menu: a voice next and select runs the next item",
+      "menu": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "Enter"],
+      "input": [{ "voice": "next" }, { "voice": "select" }],
+      "log": ["select:paste"]
+    },
+    {
+      "name": "orbital menu: a voice select with a label runs that item",
+      "menu": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "ArrowRight", "Enter"],
+      "input": [{ "voice": "Select Cut" }],
+      "log": ["select:cut"]
+    },
+    {
+      "name": "orbital menu: a voice previous wraps to the last item, and choose runs it",
+      "menu": "orbital-menu",
+      "key": ["Tab", "ArrowLeft", "Enter"],
+      "input": [{ "voice": "previous" }, { "voice": "choose" }],
+      "log": ["select:cut"]
+    },
+    {
+      "name": "orbital menu: a voice activate runs the focused item",
+      "menu": "orbital-menu",
+      "key": ["Tab", "Enter"],
+      "input": [{ "voice": "activate" }],
+      "log": ["select:copy"]
+    },
+    {
+      "name": "orbital menu: a voice close asks the app to dismiss it",
+      "menu": "orbital-menu",
+      "key": ["Tab", "Escape"],
+      "input": [{ "voice": "close" }],
+      "log": ["dismiss"]
+    },
+    {
+      "name": "orbital menu: speech that matches nothing runs nothing",
+      "menu": "orbital-menu",
+      "key": [],
+      "input": [{ "voice": "banana" }, { "voice": "next please" }],
+      "log": []
+    },
+    {
+      "name": "orbital menu: a disabled item cannot be run by voice",
+      "menu": "orbital-menu",
+      "key": [],
+      "input": [{ "voice": "select archive" }],
+      "log": []
+    },
+    {
+      "name": "orbital menu: a pinch release runs the focused item",
+      "menu": "orbital-menu",
+      "key": ["Tab", "Enter"],
+      "input": [{ "gesture": { "kind": "pinch", "phase": "end" } }],
+      "log": ["select:copy"]
+    },
+    {
+      "name": "orbital menu: a pinch on a label runs that item",
+      "menu": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "ArrowRight", "Enter"],
+      "input": [
+        { "gesture": { "kind": "pinch", "phase": "end", "target": "cut" } }
+      ],
+      "log": ["select:cut"]
+    },
+    {
+      "name": "orbital menu: swipes right, down and left move, and a pinch runs",
+      "menu": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "ArrowDown", "ArrowLeft", "Enter"],
+      "input": [
+        { "gesture": { "kind": "swipe", "direction": "right", "phase": "end" } },
+        { "gesture": { "kind": "swipe", "direction": "down", "phase": "end" } },
+        { "gesture": { "kind": "swipe", "direction": "left", "phase": "end" } },
+        { "gesture": { "kind": "pinch", "phase": "end" } }
+      ],
+      "log": ["select:paste"]
+    },
+    {
+      "name": "orbital menu: a swipe up goes to the previous item",
+      "menu": "orbital-menu",
+      "key": ["Tab", "ArrowUp", "Enter"],
+      "input": [
+        { "gesture": { "kind": "swipe", "direction": "up", "phase": "end" } },
+        { "gesture": { "kind": "pinch", "phase": "end" } }
+      ],
+      "log": ["select:cut"]
+    },
+    {
+      "name": "orbital menu: a grab release asks the app to dismiss it",
+      "menu": "orbital-menu",
+      "key": ["Tab", "Escape"],
+      "input": [{ "gesture": { "kind": "grab", "phase": "end" } }],
+      "log": ["dismiss"]
+    },
+    {
+      "name": "orbital menu: an agent steps and runs",
+      "menu": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "Enter"],
+      "input": [{ "agent": { "intent": "next" } }, { "agent": { "intent": "activate" } }],
+      "log": ["select:paste"]
+    },
+    {
+      "name": "orbital menu: voice, hand and agent in one script",
+      "menu": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "ArrowRight", "Escape"],
+      "input": [
+        { "voice": "next" },
+        { "gesture": { "kind": "swipe", "direction": "right", "phase": "end" } },
+        { "agent": { "intent": "dismiss" } }
+      ],
+      "log": ["dismiss"]
+    },
+    {
+      "name": "orbital menu: it stays on screen after a dismiss and still takes input",
+      "menu": "orbital-menu",
+      "key": ["Tab", "Escape", "ArrowRight", "Enter"],
+      "input": [
+        { "agent": { "intent": "dismiss" } },
+        { "voice": "next" },
+        { "gesture": { "kind": "pinch", "phase": "end" } }
+      ],
+      "log": ["dismiss", "select:paste"]
+    },
+    {
+      "name": "orbital menu: a headset select runs the focused item",
+      "menu": "orbital-menu",
+      "key": ["Tab", "Enter"],
+      "input": [{ "xr": "select" }],
+      "log": ["select:copy"]
+    },
+    {
+      "name": "orbital menu: a headset squeeze asks the app to dismiss it",
+      "menu": "orbital-menu",
+      "key": ["Tab", "Escape"],
+      "input": [{ "xr": "squeeze" }],
+      "log": ["dismiss"]
+    },
+    {
+      "name": "orbital menu: a voice next, then a headset select, runs the next item",
+      "menu": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "Enter"],
+      "input": [{ "voice": "next" }, { "xr": "select" }],
+      "log": ["select:paste"]
     }
   ],
   "scenes": {

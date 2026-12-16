@@ -51,6 +51,13 @@ test("rejects 3D and SVG packages by import specifier, and lets a comment name t
       "const three = await import(`three`);\n",
       "const path = require.resolve(`@react-three/fiber`);\n",
       "const loader = await import(`three/examples/jsm/loaders/GLTFLoader.js`);\n",
+      "const loader = await import(`three/examples/jsm/loaders/${name}.js`);\n",
+      "const fiber = await import(`@react-three/${name}`);\n",
+      "const path = require.resolve(`react-native-svg/${file}`);\n",
+      'const path = import.meta.resolve("three");\n',
+      "const path = import.meta.resolve('react-native-svg');\n",
+      "const path = import.meta.resolve(`three`);\n",
+      'const path = import.meta.resolve("@react-three/fiber");\n',
     ]) {
       const result = await run(source);
       assert.equal(result.status, 1, source);
@@ -65,6 +72,10 @@ test("rejects 3D and SVG packages by import specifier, and lets a comment name t
         "const lazy = await import(`./${name}.js`);",
         "const dynamic = await import(`${name}`);",
         "const lookalike = await import(`three-stdlib-lookalike`);",
+        // A fixed start with no slash, then a variable end, could be any package that starts with those letters.
+        "const either = await import(`three${suffix}`);",
+        'const local = import.meta.resolve("./local.js");',
+        'const near = import.meta.resolve("three-stdlib-lookalike");',
         "// Markdown code such as from `three` in a comment is not an import.",
         "",
       ].join("\n"),
