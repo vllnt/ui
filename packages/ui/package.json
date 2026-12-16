@@ -130,7 +130,7 @@
     "check:circular": "madge --circular --extensions ts,tsx src",
     "check:atomic": "node ../../scripts/check-atomic-levels.mjs src/components",
     "test": "vitest",
-    "test:once": "vitest run",
+    "test:once": "vitest run && node --test scripts/write-version.test.mjs",
     "test:coverage": "vitest run --coverage",
     "test:visual": "playwright test -c playwright-ct.config.ts",
     "test:visual:next-themes": "playwright test -c playwright-ct.next-themes.config.ts",

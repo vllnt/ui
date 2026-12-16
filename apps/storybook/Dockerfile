@@ -36,6 +36,13 @@ ARG COOLIFY_FQDN=
 RUN case " $COOLIFY_URL $COOLIFY_FQDN" in *//pr-[0-9]*|*" pr-"[0-9]*) export NEXT_PUBLIC_RYBBIT_HOST= NEXT_PUBLIC_RYBBIT_SITE_ID= ;; esac \
   && pnpm --filter @vllnt/ui build-storybook
 
+# Publish the commit this image is built from as /version.json. The build context has
+# no .git, so pass it: --build-arg SOURCE_COMMIT=<40-hex sha>. The build fails without it.
+# Declared after the Storybook build so a new commit does not invalidate that layer.
+ARG SOURCE_COMMIT=
+ENV SOURCE_COMMIT=$SOURCE_COMMIT
+RUN node packages/ui/scripts/write-version.mjs packages/ui/storybook-static
+
 # ---
 
 FROM nginxinc/nginx-unprivileged:alpine@sha256:4c18337659c90a01627f2e152b7c89524521c82dcedb255dc83d3689642b0803 AS runtime
