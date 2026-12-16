@@ -6,14 +6,9 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
-  useCallback,
-  useEffect,
-  useRef,
   useState,
 } from "react";
 
-import type { NativeTheme } from "@vllnt/ui-core";
-import { normalizeIntentTarget } from "@vllnt/ui-core/intent-target";
 import {
   MAX_ITEMS_PER_RING,
   polarAngles,
@@ -22,7 +17,6 @@ import {
 import {
   type AccessibilityActionEvent,
   StyleSheet,
-  Text as NativeText,
   View,
   type ViewProps,
 } from "react-native";
@@ -31,18 +25,20 @@ import {
   decorativeProps,
   useAnnounceOnChange,
 } from "../../../primitives/accessibility";
-import {
-  type IntentHandlers,
-  useIntentTarget,
-} from "../../../primitives/intent-scope";
 import { interactionTokens } from "../../../primitives/interaction-state";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import {
   keyByOccurrence,
   type OccurrenceKeyed,
 } from "../../../primitives/occurrence-keys";
-import { TextColorContext } from "../../../primitives/text-color";
-import { typeStyle } from "../../../primitives/type-style";
+import {
+  diagnoseChildren,
+  RING_GAP,
+  RingItemGlyph,
+  RingItemLabel,
+  useDangerGate,
+  useRingIntents,
+} from "../../../primitives/ring-menu";
 import { useControllableState } from "../../../primitives/use-controllable-state";
 import {
   type RovingGroup,
@@ -90,10 +86,6 @@ export type RadialMenuProps = Omit<ViewProps, "children"> & {
   readonly sweep?: number;
 };
 
-const DANGER_WINDOW = 5000;
-const GAP = 8;
-const LABEL_WIDTH = 96;
-
 const ITEM_ACTIONS = [
   { name: "activate" },
   { label: "Close menu", name: "dismiss" },
@@ -104,14 +96,12 @@ const ITEM_ACTIONS = [
 
 const styles = StyleSheet.create({
   backdrop: { bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
-  caption: { textAlign: "center" },
   item: {
     alignItems: "center",
     borderWidth: 1,
     justifyContent: "center",
     position: "absolute",
   },
-  label: { position: "absolute", width: LABEL_WIDTH },
   root: { position: "absolute" },
 });
 
@@ -134,67 +124,6 @@ RadialMenuItem.displayName = "RadialMenuItem";
 const isItem = (child: ReactNode): child is ReactElement<RadialMenuItemProps> =>
   isValidElement(child) && child.type === RadialMenuItem;
 
-const warned = /* @__PURE__ */ new Set<string>();
-
-function warn(message: string): void {
-  if (!warned.has(message)) {
-    warned.add(message);
-    console.warn(`[RadialMenu] ${message}`);
-  }
-}
-
-function diagnose(label: string, found: readonly ReactNode[]): void {
-  const items = found.filter(isItem).length;
-  if (items > MAX_ITEMS_PER_RING) {
-    warn(
-      `"${label}" has ${items} items; the menu draws the first ${MAX_ITEMS_PER_RING}. Use a list for more.`,
-    );
-  }
-  const hidden = found.length - items;
-  if (hidden > 0) {
-    const one = hidden === 1;
-    warn(
-      `"${label}" has ${hidden} ${one ? "child that is" : "children that are"} not a RadialMenuItem, so the menu draws ${one ? "it" : "none of them"}. Put each RadialMenuItem directly inside RadialMenu, not in a Fragment or a wrapper.`,
-    );
-  }
-}
-
-/**
- * Asks for a second `activate` on a danger item. The first arms the item for
- * 5 seconds; the same item again inside that window confirms.
- */
-function useDangerGate(): {
-  readonly confirmed: (key: string) => boolean;
-  readonly disarm: () => void;
-  readonly pending?: string;
-} {
-  const [pending, setPending] = useState<string>();
-  const waiting = useRef<
-    undefined | { key: string; timer: ReturnType<typeof setTimeout> }
-  >(undefined);
-  const disarm = useCallback((): void => {
-    if (waiting.current !== undefined) {
-      clearTimeout(waiting.current.timer);
-      waiting.current = undefined;
-      setPending(undefined);
-    }
-  }, []);
-  const confirmed = useCallback(
-    (key: string): boolean => {
-      const again = waiting.current?.key === key;
-      disarm();
-      if (!again) {
-        waiting.current = { key, timer: setTimeout(disarm, DANGER_WINDOW) };
-        setPending(key);
-      }
-      return again;
-    },
-    [disarm],
-  );
-  useEffect(() => disarm, [disarm]);
-  return { confirmed, disarm, pending };
-}
-
 type MenuModel = {
   readonly close: () => void;
   readonly group: RovingGroup<string>;
@@ -213,53 +142,27 @@ type MenuSource = Pick<
 >;
 
 /**
- * Answers the four intents with the code a key runs. `next` and `previous`
- * move focus like an arrow key, `dismiss` closes like Escape, and `activate`
- * runs the focused item or the one a `target` label names, after the danger
- * gate lets it through.
+ * The items the menu draws, keyed by occurrence: the first eight direct
+ * `RadialMenuItem` children. Development builds warn about the rest.
  */
-function useRadialIntents(
-  menu: MenuModel,
-  enabled: readonly Row[],
-  gate: ReturnType<typeof useDangerGate>,
-): void {
-  const { close, move, open, select, setFocused, stop } = menu;
-  const activate = (target: string | undefined): void => {
-    const wanted =
-      target === undefined ? undefined : normalizeIntentTarget(target);
-    const row =
-      wanted === undefined
-        ? stop
-        : enabled.find(
-            ({ item }) => normalizeIntentTarget(item.label) === wanted,
-          );
-    if (row === undefined) return;
-    setFocused(row.key);
-    if (row.item.tone === "danger" && !gate.confirmed(row.key)) return;
-    gate.disarm();
-    select(row);
-  };
-  const handlers: IntentHandlers =
-    enabled.length === 0
-      ? { dismiss: close }
-      : {
-          activate: (intent) => {
-            activate(intent.target);
-          },
-          dismiss: close,
-          next: () => {
-            gate.disarm();
-            move("ArrowRight");
-          },
-          previous: () => {
-            gate.disarm();
-            move("ArrowLeft");
-          },
-        };
-  useIntentTarget(handlers, {
-    active: open,
-    labels: enabled.map(({ item }) => item.label),
-  });
+function readRows(children: ReactNode, label: string): readonly Row[] {
+  const found = Children.toArray(children);
+  if (process.env.NODE_ENV !== "production") {
+    diagnoseChildren({
+      component: "RadialMenu",
+      found,
+      isItem,
+      label,
+      max: MAX_ITEMS_PER_RING,
+    });
+  }
+  return keyByOccurrence(
+    found
+      .filter(isItem)
+      .slice(0, MAX_ITEMS_PER_RING)
+      .map((child) => child.props),
+    (item) => item.value,
+  );
 }
 
 /**
@@ -274,15 +177,7 @@ function useRadialMenu({
   onOpenChange,
   open: openProperty,
 }: MenuSource): MenuModel {
-  const found = Children.toArray(children);
-  if (process.env.NODE_ENV !== "production") diagnose(label, found);
-  const rows = keyByOccurrence(
-    found
-      .filter(isItem)
-      .slice(0, MAX_ITEMS_PER_RING)
-      .map((child) => child.props),
-    (item) => item.value,
-  );
+  const rows = readRows(children, label);
   const enabled = rows.filter(({ item }) => item.disabled !== true);
   const [open, setOpen] = useControllableState(
     openProperty === undefined
@@ -322,7 +217,16 @@ function useRadialMenu({
     setFocused,
     stop,
   };
-  useRadialIntents(model, enabled, gate);
+  useRingIntents({
+    active: open,
+    dismiss: close,
+    enabled,
+    focus: setFocused,
+    gate,
+    move: model.move,
+    select: model.select,
+    stop,
+  });
   const waiting = rows.find(({ key }) => key === gate.pending);
   useAnnounceOnChange(
     waiting === undefined
@@ -333,6 +237,8 @@ function useRadialMenu({
 }
 
 type RingItemProps = {
+  /** Degrees clockwise from the top. */
+  readonly angle: number;
   readonly hint: string;
   readonly menu: MenuModel;
   readonly place: { readonly left: number; readonly top: number };
@@ -362,46 +268,8 @@ function handleKey(menu: MenuModel, row: Row, key: string): void {
   else menu.move(key);
 }
 
-function ItemLabel({
-  children,
-  size,
-}: {
-  readonly children: string;
-  readonly size: number;
-}): ReactElement {
-  const theme = useTheme();
-  return (
-    <View
-      pointerEvents="none"
-      style={[
-        styles.label,
-        { left: (size - LABEL_WIDTH) / 2, top: size + theme.spacing[1] },
-      ]}
-    >
-      <NativeText
-        style={[...typeStyle(theme, "caption", "foreground"), styles.caption]}
-      >
-        {children}
-      </NativeText>
-    </View>
-  );
-}
-
-/**
- * The colour a package `Icon` or `Text` takes inside an item, as on the web
- * ring: red for a danger item at rest, the paired foreground while it waits
- * on the destructive fill, and its own tone for every other item.
- */
-function glyphColor(
-  theme: NativeTheme,
-  tone: RadialMenuItemProps["tone"],
-  waiting: boolean,
-): string | undefined {
-  if (waiting) return theme.colors.destructiveForeground;
-  return tone === "danger" ? theme.colors.destructive : undefined;
-}
-
 function RingItem({
+  angle,
   hint,
   menu,
   place,
@@ -455,12 +323,12 @@ function RingItem({
         },
       ]}
     >
-      {icon === undefined ? null : (
-        <TextColorContext value={glyphColor(theme, tone, waiting)}>
-          <View {...decorativeProps}>{icon}</View>
-        </TextColorContext>
-      )}
-      <ItemLabel size={size}>{label}</ItemLabel>
+      <RingItemGlyph pending={waiting} tone={tone}>
+        {icon}
+      </RingItemGlyph>
+      <RingItemLabel angle={angle} size={size}>
+        {label}
+      </RingItemLabel>
     </InteractivePressable>
   );
 }
@@ -485,7 +353,12 @@ function Ring({
   const { targetMin } = interactionTokens(theme);
   const shared = Math.min(360, Math.max(90, sweep));
   const count = menu.rows.length;
-  const radius = polarRadius({ count, gap: GAP, sweep: shared, targetMin });
+  const radius = polarRadius({
+    count,
+    gap: RING_GAP,
+    sweep: shared,
+    targetMin,
+  });
   const extent = 2 * (radius + targetMin);
   const angles = polarAngles({
     count,
@@ -512,9 +385,11 @@ function Ring({
       ]}
     >
       {menu.rows.map((row, index) => {
-        const radians = ((angles[index] ?? 0) * Math.PI) / 180;
+        const angle = angles[index] ?? 0;
+        const radians = (angle * Math.PI) / 180;
         return (
           <RingItem
+            angle={angle}
             hint={label}
             key={row.key}
             menu={menu}

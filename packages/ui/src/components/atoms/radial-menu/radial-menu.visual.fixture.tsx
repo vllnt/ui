@@ -12,7 +12,7 @@ type RingPreviewProps = {
   readonly sweep?: number;
 };
 
-/** A menu of `count` items, open and centred in a 400 x 400 box, with the last action said in text. */
+/** A menu of `count` items, open and centred in a box up to 400 x 400 px, with the last action said in text. */
 export function RingPreview({
   count,
   startAngle,
@@ -20,7 +20,7 @@ export function RingPreview({
 }: RingPreviewProps): ReactElement {
   const [last, setLast] = useState("none");
   return (
-    <div className="relative h-[400px] w-[400px]">
+    <div className="relative h-[400px] w-[400px] max-w-full">
       <RadialMenu
         defaultOpen
         label="Quick actions"

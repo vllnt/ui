@@ -26,13 +26,13 @@ export function assertNativeCanary(version, stable) {
   return version;
 }
 
-/** Web bases that may publish stable. A newer base needs a separately reviewed change. */
-const STABLE_WEB_BASE = /^0\.(?:3|4|5)\.(?:0|[1-9]\d*)$/;
-/** Web bases that may publish a canary: the stable ones plus 0.6.x, the base main opens after the 0.5.0 stable cut. */
+/** Web bases that may publish stable: 0.3 to 0.6. A newer base needs a separately reviewed change. */
+const STABLE_WEB_BASE = /^0\.(?:3|4|5|6)\.(?:0|[1-9]\d*)$/;
+/** Web bases that may publish a canary. They match the stable ones; a new base opens here first, as 0.6.x did after the 0.5.0 stable cut. */
 const CANARY_WEB_BASE = /^0\.(?:3|4|5|6)\.(?:0|[1-9]\d*)$/;
 
 /**
- * Web 0.3.x, 0.4.x and 0.5.x may publish stable; canaries also build on 0.6.x. Newer bases need a separately reviewed change.
+ * Web 0.3.x to 0.6.x may publish stable and canaries. Newer bases need a separately reviewed change.
  * Stable publishes only from its own `v<version>` tag push; every other mode only from main.
  * That the tagged commit is on main needs git history, so the workflow checks it.
  */

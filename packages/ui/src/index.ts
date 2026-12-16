@@ -105,6 +105,7 @@ export {
   useIntentTarget,
 } from "./lib/intent-scope";
 export {
+  diagnoseChildren,
   ringConfirmation,
   RingFace,
   ringItem,
