@@ -109,3 +109,16 @@ test("writes into the directory given as the argument", (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(join(scratch, "elsewhere", "version.json"), "utf8"), `{"commit":"${A}"}`);
 });
+
+// The image has no .git, so SOURCE_COMMIT must reach the script as an env var, and the
+// script must run on the built output. Declaring it after the build keeps that layer cached.
+test("the Storybook Dockerfile passes SOURCE_COMMIT to write-version.mjs after the build", () => {
+  const dockerfile = readFileSync(new URL("../../../apps/storybook/Dockerfile", import.meta.url), "utf8")
+    .split("\n")
+    .filter((line) => !/^\s*#/.test(line))
+    .join("\n");
+  const steps = ["build-storybook", "ARG SOURCE_COMMIT=", "ENV SOURCE_COMMIT=$SOURCE_COMMIT", "scripts/write-version.mjs packages/ui/storybook-static"];
+  const positions = steps.map((step) => dockerfile.indexOf(step));
+  assert.ok(positions.every((position) => position >= 0), `Dockerfile is missing one of: ${steps.join(" | ")}`);
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b), `Dockerfile must run these in order: ${steps.join(" -> ")}`);
+});
