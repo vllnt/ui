@@ -69,7 +69,9 @@ agent.send({ intent: "next", source: "agent" })
 
 Pass the same array on every render, a constant or a `useMemo`. A new array restarts the providers. `onIntent` runs for every intent and says whether a target ran it: `"handled"` or `"ignored"`. Use `"ignored"` to tell the person that nothing matched.
 
-`@vllnt/ui-native` exports the same `IntentScope` and `useIntentTarget`, and the native [`RadialMenu`](/components/radial-menu) answers the same intents.
+The [`OrbitalMenu`](/components/orbital-menu) takes the same four intents. It stays on screen, so `dismiss` calls its `onDismiss` and never hides it.
+
+`@vllnt/ui-native` exports the same `IntentScope` and `useIntentTarget`, and the native [`RadialMenu`](/components/radial-menu) and [`OrbitalMenu`](/components/orbital-menu) answer the same intents.
 
 ## Providers
 
@@ -178,4 +180,4 @@ function run(by: "keys" | "voice") {
 expect(run("voice")).toEqual(run("keys"))
 ```
 
-Keep the recordings as data, one row per stream with the keys, the input and the expected log. A new component then needs new rows, and no new test code. Run each row in every place the component can sit, such as bare, inside a [`HoloPanel`](/components/holo-panel) and inside a [`ScenePanel`](/docs/ui-3d), and require the same log in all of them.
+Keep the recordings as data, one row per stream with the keys, the input and the expected log. A new component then needs new rows, and no new test code. A menu that takes no focus on its own, such as the `OrbitalMenu`, starts its key list with `Tab`, which goes to its one tab stop. Run each row in every place the component can sit, such as bare, inside a [`HoloPanel`](/components/holo-panel) and inside a [`ScenePanel`](/docs/ui-3d), and require the same log in all of them.

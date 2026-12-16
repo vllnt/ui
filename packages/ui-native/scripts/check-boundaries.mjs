@@ -19,23 +19,33 @@ const bannedImports = [
  * matched on import specifiers, not on text, so a comment may name one.
  */
 const bannedPackages = ["@react-three", "react-native-svg", "three"];
-// `from "x"`, `import "x"`, `import("x")`, `require("x")` and `require.resolve("x")`, then the call
-// forms with a template literal that has no `${}`. A `from` never takes a backtick: Markdown code
-// in a comment would match it.
+// `from "x"`, `import "x"`, `import("x")`, `import.meta.resolve("x")`, `require("x")` and
+// `require.resolve("x")`, then the call forms with a template literal. A `from` never takes a
+// backtick: Markdown code in a comment would match it.
 const specifierPatterns = [
-  /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire(?:\.resolve)?\s*\(\s*)(["'])([^"']+)\1/g,
-  /\b(?:import|require(?:\.resolve)?)\s*\(\s*`([^`$]+)`/g,
+  /(?:\bfrom\s*|\bimport\s*\(?\s*|\bimport\.meta\.resolve\s*\(\s*|\brequire(?:\.resolve)?\s*\(\s*)(["'])([^"']+)\1/g,
+  /\b(?:import(?:\.meta\.resolve)?|require(?:\.resolve)?)\s*\(\s*`([^`]*)`/g,
 ];
+
+/**
+ * Whether a specifier names a banned package. A template with `${}` counts only when its fixed
+ * start already names one with the slash, as `three/${x}` does. `three${x}` could be any package
+ * that starts with those letters, so it passes.
+ */
+function namesBannedPackage(specifier) {
+  const [fixed, ...interpolations] = specifier.split("${");
+  return bannedPackages.some(
+    (name) =>
+      fixed.startsWith(`${name}/`) ||
+      (interpolations.length === 0 && fixed === name),
+  );
+}
 
 function bannedPackageImports(source) {
   return specifierPatterns
     .flatMap((pattern) => [...source.matchAll(pattern)])
     .map((match) => match.at(-1)) // the specifier is the last group of either pattern
-    .filter((specifier) =>
-      bannedPackages.some(
-        (name) => specifier === name || specifier.startsWith(`${name}/`),
-      ),
-    );
+    .filter(namesBannedPackage);
 }
 
 async function sourceFiles(directory) {

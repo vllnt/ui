@@ -208,8 +208,24 @@ const hosts: Readonly<Record<string, (menu: ReactElement) => ReactElement>> = {
   ),
 };
 
-/** Presses a key on the focused element, then does what a browser does for Enter and Space on a button. */
+/**
+ * Presses a key on the focused element, then does what a browser does for Enter and Space on a
+ * button. `Tab` takes focus to the toolbar's one tab stop, for a menu that does not take focus on
+ * its own.
+ */
 function press(key: string): void {
+  if (key === "Tab") {
+    const stop = document.querySelector<HTMLElement>(
+      '[role="toolbar"] [tabindex="0"]',
+    );
+    if (stop === null) {
+      throw new Error(
+        "A recording starts with Tab, and no toolbar has a tab stop.",
+      );
+    }
+    stop.focus();
+    return;
+  }
   const target = document.activeElement ?? document.body;
   const proceed = fireEvent.keyDown(target, { key });
   if (proceed && (key === "Enter" || key === " ")) {
@@ -273,9 +289,11 @@ describe.each(Object.keys(hosts))(
 describe("the recordings cover what the library maps", () => {
   const steps = fixture.recordings.flatMap(({ input }) => input);
 
-  it("uses only keys the intent table lists", () => {
+  it("uses only keys the intent table lists, and Tab only first", () => {
     const listed = new Set<string>(Object.values(intentKeys).flat());
-    const used = fixture.recordings.flatMap(({ key }) => key);
+    const used = fixture.recordings.flatMap(({ key }) =>
+      key.filter((name, index) => name !== "Tab" || index > 0),
+    );
     expect(used.filter((key) => !listed.has(key))).toEqual([]);
   });
 

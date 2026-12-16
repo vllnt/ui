@@ -69,7 +69,9 @@ agent.send({ intent: "next", source: "agent" })
 
 Passez le même tableau à chaque rendu, une constante ou un `useMemo`. Un nouveau tableau redémarre les fournisseurs. `onIntent` est appelé pour chaque intention et dit si une cible l'a lancée : `"handled"` ou `"ignored"`. Servez-vous de `"ignored"` pour dire à la personne que rien ne correspondait.
 
-`@vllnt/ui-native` exporte les mêmes `IntentScope` et `useIntentTarget`, et le [`RadialMenu`](/components/radial-menu) natif répond aux mêmes intentions.
+L'[`OrbitalMenu`](/components/orbital-menu) prend les mêmes quatre intentions. Il reste à l'écran, donc `dismiss` appelle son `onDismiss` et ne le masque jamais.
+
+`@vllnt/ui-native` exporte les mêmes `IntentScope` et `useIntentTarget`, et le [`RadialMenu`](/components/radial-menu) et l’[`OrbitalMenu`](/components/orbital-menu) natifs répondent aux mêmes intentions.
 
 ## Fournisseurs
 
@@ -178,4 +180,4 @@ function run(by: "keys" | "voice") {
 expect(run("voice")).toEqual(run("keys"))
 ```
 
-Gardez les enregistrements comme des données, une ligne par flux avec les touches, la saisie et le journal attendu. Un nouveau composant demande alors de nouvelles lignes, et aucun nouveau code de test. Exécutez chaque ligne à tous les endroits où le composant peut se trouver, par exemple seul, dans un [`HoloPanel`](/components/holo-panel) et dans un [`ScenePanel`](/docs/ui-3d), et exigez le même journal partout.
+Gardez les enregistrements comme des données, une ligne par flux avec les touches, la saisie et le journal attendu. Un nouveau composant demande alors de nouvelles lignes, et aucun nouveau code de test. Un menu qui ne prend pas le focus de lui-même, comme l'`OrbitalMenu`, commence sa liste de touches par `Tab`, qui va à son unique arrêt de tabulation. Exécutez chaque ligne à tous les endroits où le composant peut se trouver, par exemple seul, dans un [`HoloPanel`](/components/holo-panel) et dans un [`ScenePanel`](/docs/ui-3d), et exigez le même journal partout.
