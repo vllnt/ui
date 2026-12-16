@@ -24,7 +24,8 @@ const scripts = dirname(self);
 
 export const SHA = "a".repeat(40);
 export const OTHER_SHA = "b".repeat(40);
-export const VERSION = `0.1.0-canary.42.sha${SHA.slice(0, 12)}`; // run 42 at SHA
+// Run 42 at SHA, on the base after the fixture's stable 0.1.0 (the next minor).
+export const VERSION = `0.2.0-canary.42.sha${SHA.slice(0, 12)}`;
 export const BOOTSTRAP = "0.1.0-canary.20260917105553.sha7466647a4ba5";
 export const CORE = "@vllnt/ui-core";
 export const NATIVE = "@vllnt/ui-native";

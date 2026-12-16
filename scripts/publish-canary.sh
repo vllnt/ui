@@ -10,7 +10,8 @@
 # staging tag, no promotion step and no rollback through dist-tags.
 #
 # Rules enforced here and exercised by scripts/release-guard.test.mjs:
-#   - the version only comes from scripts/release-guard.mjs (0.1.0-canary.<run>.sha<12 hex>)
+#   - the version only comes from scripts/release-guard.mjs (<next minor>.0-canary.<run>.sha<12 hex>:
+#     0.2.0-canary.<run>.sha<12 hex> while the packages are on 0.1.x, never 1.x)
 #   - `latest` is never targeted, and must be unchanged afterwards
 #   - a registry error is never read as "not published"
 #   - a package that does not exist yet is never created from CI (its first upload would get an

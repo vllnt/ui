@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { packageRelease, releaseVersion, stableDistTag } from "./release-guard.mjs";
+import { assertNativeCanary, packageRelease, releaseVersion, stableDistTag } from "./release-guard.mjs";
 import { BOOTSTRAP, CORE, NATIVE, OTHER_SHA, SHA, VERSION, createHarness } from "./publish-canary.harness.mjs";
 
 const input = { web: "0.4.0", core: "0.1.0", native: "0.1.0", ref: "refs/heads/main", sha: "a".repeat(40), run: "42" };
@@ -95,7 +95,7 @@ test("canaries publish from main only, never from a tag", () => {
 test("canaries derive prerelease versions from validated inputs", () => {
   assert.equal(releaseVersion({ ...input, mode: "web-canary" }), "0.4.0-canary.shaaaaaaaa");
   assert.equal(releaseVersion({ ...input, sha: "0123456" + "a".repeat(33), mode: "web-canary" }), "0.4.0-canary.sha0123456");
-  assert.equal(releaseVersion({ ...input, mode: "native-canary" }), `0.1.0-canary.42.sha${"a".repeat(12)}`);
+  assert.equal(releaseVersion({ ...input, mode: "native-canary" }), `0.2.0-canary.42.sha${"a".repeat(12)}`);
   for (const changes of [{ core: "0.4.0" }, { native: "0.1.1" }, { run: "0" }, { sha: "bad" }]) {
     assert.throws(() => releaseVersion({ ...input, ...changes, mode: "native-canary" }));
   }
@@ -103,7 +103,7 @@ test("canaries derive prerelease versions from validated inputs", () => {
 test("canaries build on the 0.5 and 0.6 bases, and no newer or malformed one", () => {
   for (const web of ["0.5.0", "0.6.0", "0.6.1"]) {
     assert.equal(releaseVersion({ ...input, web, mode: "web-canary" }), `${web}-canary.shaaaaaaaa`);
-    assert.equal(releaseVersion({ ...input, web, mode: "native-canary" }), `0.1.0-canary.42.sha${"a".repeat(12)}`);
+    assert.equal(releaseVersion({ ...input, web, mode: "native-canary" }), `0.2.0-canary.42.sha${"a".repeat(12)}`);
   }
   for (const base of ["0.7.0", "1.0.0", "0.6.0-canary.1", "0.6.01", "0.5.0-canary.1", "0.5.01", "0.2.9"]) {
     for (const mode of ["web-canary", "native-canary"]) {
@@ -122,10 +122,10 @@ test("core canary uses the pair's version scheme and depends on ui-core alone", 
   assert.equal(releaseVersion({ ...input, mode: "core-canary" }), VERSION);
   assert.equal(releaseVersion({ ...input, mode: "core-canary" }), releaseVersion({ ...input, mode: "native-canary" }));
   // Neither the Web release base nor the Native base can hold it back.
-  assert.equal(releaseVersion({ mode: "core-canary", core: "0.1.0", ref: input.ref, sha: input.sha, run: "7" }), `0.1.0-canary.7.sha${"a".repeat(12)}`);
+  assert.equal(releaseVersion({ mode: "core-canary", core: "0.1.0", ref: input.ref, sha: input.sha, run: "7" }), `0.2.0-canary.7.sha${"a".repeat(12)}`);
   assert.equal(releaseVersion({ ...input, web: "9.9.9", native: "0.2.0", mode: "core-canary" }), VERSION);
   for (const changes of [
-    { core: "0.1.1" }, { core: "0.2.0" }, { core: "0.1.0-canary.1" }, { core: undefined },
+    { core: "0.1.0-canary.1" }, { core: "1.0.0" }, { core: undefined },
     { run: "0" }, { run: "07" }, { run: undefined }, { sha: "bad" }, { sha: "A".repeat(40) }, { sha: undefined },
     { ref: "refs/heads/other" }, { ref: undefined },
   ]) {
@@ -136,9 +136,138 @@ test("core-canary CLI reads ui-core and accepts no overrides", () => {
   const env = { ...process.env, GITHUB_REF: "refs/heads/main", GITHUB_SHA: SHA, GITHUB_RUN_NUMBER: "7" };
   const ok = spawnSync(process.execPath, [guard, "core-canary"], { encoding: "utf8", env });
   assert.equal(ok.status, 0, ok.stderr);
-  assert.equal(ok.stdout.trim(), `0.1.0-canary.7.sha${"a".repeat(12)}`);
+  assert.equal(ok.stdout.trim(), `0.2.0-canary.7.sha${"a".repeat(12)}`);
   assert.notEqual(spawnSync(process.execPath, [guard, "core-canary", "0.2.0"], { encoding: "utf8", env }).status, 0);
   assert.notEqual(spawnSync(process.execPath, [guard, "core-canary"], { encoding: "utf8", env: { ...env, GITHUB_REF: "refs/heads/x" } }).status, 0);
+});
+// npm ranks a prerelease below the stable of its own base (0.1.0-canary.N < 0.1.0), so once 0.1.0 is
+// published, Core/Native canaries must build on the next minor. These tests pin that line.
+const sha12 = "a".repeat(12);
+const canaryTail = `canary.42.sha${sha12}`;
+/** The x.y.z of a version as numbers, to compare lines: a canary line must sit above its stable. */
+const numbers = (version) => version.split("-")[0].split(".").map(Number);
+const above = (version, stable) => {
+  const [a, b] = [numbers(version), numbers(stable)];
+  const index = a.findIndex((part, at) => part !== b[at]);
+  return index >= 0 && a[index] > b[index];
+};
+test("after 0.1.0 stable, Core and Native canaries build on 0.2.0, which ranks above it", () => {
+  for (const mode of ["core-canary", "native-canary"]) {
+    assert.equal(releaseVersion({ ...input, mode }), `0.2.0-${canaryTail}`, mode);
+  }
+  // The base follows the package version: the next minor, whatever the patch.
+  for (const [stable, base] of [["0.1.0", "0.2.0"], ["0.1.7", "0.2.0"], ["0.2.0", "0.3.0"], ["0.9.3", "0.10.0"], ["0.0.1", "0.1.0"], ["0.99.0", "0.100.0"]]) {
+    for (const mode of ["core-canary", "native-canary"]) {
+      const version = releaseVersion({ ...input, core: stable, native: stable, mode });
+      assert.equal(version, `${base}-${canaryTail}`, `${mode} on ${stable}`);
+      assert.ok(above(version, stable), `${version} must rank above ${stable}`);
+    }
+  }
+  // Core and Native stay one pair: a native version that differs from core's has no shared canary.
+  for (const native of ["0.1.1", "0.2.0", "1.0.0"]) assert.throws(() => releaseVersion({ ...input, native, mode: "native-canary" }), /share one version/, native);
+});
+test("a canary on its own stable's base is refused once that stable is the package version", () => {
+  assert.equal(assertNativeCanary(`0.2.0-${canaryTail}`, "0.1.0"), `0.2.0-${canaryTail}`);
+  for (const [version, stable] of [
+    [`0.1.0-${canaryTail}`, "0.1.0"], [`0.1.0-${canaryTail}`, "0.1.7"], [`0.2.0-${canaryTail}`, "0.2.0"],
+    [`0.3.0-${canaryTail}`, "0.1.0"], [`0.2.1-${canaryTail}`, "0.1.0"],
+  ]) {
+    assert.throws(() => assertNativeCanary(version, stable), /Expected 0\.\d+\.0-canary\.<positive run>\.sha<12 lowercase hex> after stable/, `${version} after ${stable}`);
+  }
+  // The rest of the format stays strict: run number, lowercase 12-hex SHA, no stable or custom channel.
+  for (const version of ["0.2.0", "0.2.0-canary.0.sha" + sha12, "0.2.0-canary.07.sha" + sha12, "0.2.0-canary.42.sha" + "A".repeat(12), "0.2.0-canary.42.sha" + "a".repeat(11), "0.2.0-canary.42", "0.2.0-rc.1", "", undefined]) {
+    assert.throws(() => assertNativeCanary(version, "0.1.0"), /Expected 0\.2\.0-canary/, String(version));
+  }
+});
+test("there is no 1.x canary line: a 1.x package version, or a canary that claims one, is refused", () => {
+  for (const stable of ["1.0.0", "1.2.3", "2.0.0", "10.0.0"]) {
+    for (const mode of ["core-canary", "native-canary"]) {
+      assert.throws(() => releaseVersion({ ...input, core: stable, native: stable, mode }), /no 1\.x line/, `${mode} ${stable}`);
+    }
+    assert.throws(() => assertNativeCanary(`1.0.0-${canaryTail}`, stable), /no 1\.x line/, stable);
+  }
+  // Even the last 0.x minor stays 0.x, and no 0.x stable can derive a 1.0.0 base.
+  assert.equal(releaseVersion({ ...input, core: "0.999999999999.9", native: "0.999999999999.9", mode: "core-canary" }), `0.1000000000000.0-${canaryTail}`);
+  for (const [version, stable] of [[`1.0.0-${canaryTail}`, "0.9.0"], [`1.0.0-${canaryTail}`, "0.99.0"], [`1.1.0-${canaryTail}`, "0.1.0"]]) {
+    assert.throws(() => assertNativeCanary(version, stable), /Expected 0\.\d+\.0-canary/, `${version} after ${stable}`);
+  }
+  // A prerelease, build, partial, padded or empty package version has no base either.
+  for (const stable of ["0.1", "0.1.0-canary.1", "0.1.0-rc.1", "0.1.0+build", "v0.1.0", "00.1.0", "0.01.0", "0.1.00", "", undefined]) {
+    assert.throws(() => releaseVersion({ ...input, core: stable, native: stable, mode: "core-canary" }), /stable 0\.x\.y package version/, String(stable));
+  }
+});
+test("Core/Native canary CLI follows the checked-in package versions and refuses a 1.x one", () => {
+  const dir = mkdtempSync(join(tmpdir(), "canary-base-"));
+  try {
+    mkdirSync(join(dir, "scripts"));
+    copyFileSync(guard, join(dir, "scripts/release-guard.mjs"));
+    const env = { ...process.env, GITHUB_REF: "refs/heads/main", GITHUB_SHA: SHA, GITHUB_RUN_NUMBER: "7" };
+    const run = (mode, versions) => {
+      for (const [name, version] of Object.entries(versions)) {
+        mkdirSync(join(dir, "packages", name), { recursive: true });
+        writeFileSync(join(dir, "packages", name, "package.json"), JSON.stringify({ name, version }));
+      }
+      return spawnSync(process.execPath, ["scripts/release-guard.mjs", mode], { cwd: dir, encoding: "utf8", env });
+    };
+    const pair = (version) => ({ ui: "0.6.0", "ui-core": version, "ui-native": version });
+    for (const [version, base] of [["0.1.0", "0.2.0"], ["0.2.0", "0.3.0"]]) {
+      const core = run("core-canary", pair(version));
+      assert.equal(core.status, 0, core.stderr);
+      assert.equal(core.stdout.trim(), `${base}-canary.7.sha${sha12}`);
+      const native = run("native-canary", pair(version));
+      assert.equal(native.status, 0, native.stderr);
+      assert.equal(native.stdout.trim(), core.stdout.trim(), "the pair shares one canary version");
+    }
+    for (const mode of ["core-canary", "native-canary"]) {
+      for (const version of ["1.0.0", "0.1.0-canary.5"]) {
+        const refused = run(mode, pair(version));
+        assert.equal(refused.status, 1, `${mode} ${version}`);
+        assert.equal(refused.stdout, "");
+        assert.match(refused.stderr, /stable 0\.x\.y package version/);
+      }
+    }
+    // A Core/Native split has no shared canary, so the pair path refuses it.
+    const split = run("native-canary", { ui: "0.6.0", "ui-core": "0.1.0", "ui-native": "0.2.0" });
+    assert.equal(split.status, 1);
+    assert.match(split.stderr, /share one version/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+test("the 0.1.0 stable tags still release both packages from the checked-in files", () => {
+  const dirs = ["ui-core", "ui-native"];
+  const versions = Object.fromEntries(dirs.map((dir) => [dir, JSON.parse(read(`packages/${dir}/package.json`)).version]));
+  const changelogs = Object.fromEntries(dirs.map((dir) => [dir, read(`packages/${dir}/CHANGELOG.md`)]));
+  for (const dir of dirs) {
+    assert.deepEqual(packageRelease({ ref: `refs/tags/${dir}-v0.1.0`, versions, changelogs, onMain: true }), { dir, name: `@vllnt/${dir}`, version: "0.1.0" });
+    // The canary line is not a stable: its version never releases, and 0.2.0 is not 0.1.0's stable.
+    assert.throws(() => packageRelease({ ref: `refs/tags/${dir}-v0.2.0-${canaryTail}`, versions, changelogs, onMain: true }), /not stable/, dir);
+    assert.throws(() => packageRelease({ ref: `refs/tags/${dir}-v0.2.0`, versions, changelogs, onMain: true }), /does not match/, dir);
+  }
+});
+test("once 0.1.0 is latest on npm, the canaries move to 0.2.0 and latest stays put", (t) => {
+  const oldCanary = "0.1.0-canary.30.sha333333333333";
+  const seeded = () => {
+    const h = harness(t);
+    h.seed((registry) => {
+      for (const name of [CORE, NATIVE]) {
+        registry[name].versions.push(oldCanary, "0.1.0");
+        registry[name].tags = { latest: "0.1.0", canary: oldCanary };
+      }
+    });
+    return h;
+  };
+  assert.match(VERSION, /^0\.2\.0-canary\./);
+  const pair = seeded().run("pair");
+  assert.equal(pair.status, 0, pair.output);
+  assert.deepEqual(uploads(pair), [[CORE, VERSION, "canary"], [NATIVE, VERSION, "canary"]]);
+  assert.equal(pair.publishes[1].manifest.dependencies[CORE], VERSION);
+  for (const name of [CORE, NATIVE]) assert.deepEqual(pair.registry[name].tags, { latest: "0.1.0", canary: VERSION }, name);
+  const core = seeded().run("core");
+  assert.equal(core.status, 0, core.output);
+  assert.deepEqual(uploads(core), [[CORE, VERSION, "canary"]]);
+  assert.deepEqual(core.registry[CORE].tags, { latest: "0.1.0", canary: VERSION });
+  assert.deepEqual(distTagCalls(pair).concat(distTagCalls(core)), []);
 });
 test("checked-in bases, availability and stable install pin remain coherent", () => {
   assert.equal(JSON.parse(read("packages/ui/package.json")).version, "0.6.0");
@@ -425,7 +554,7 @@ test("verify-published step: verifies the exact pair this run published, stands 
   const dir = mkdtempSync(join(tmpdir(), "verify-step-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const sha = `8d4b5cd620ae${"0".repeat(28)}`;
-  const version = "0.1.0-canary.42.sha8d4b5cd620ae";
+  const version = "0.2.0-canary.42.sha8d4b5cd620ae";
   const run = (view, env = {}) => {
     writeFileSync(join(dir, "npm"), `#!/usr/bin/env bash\necho "$@" >> "${dir}/calls"\n${view}\n`, { mode: 0o755 });
     rmSync(join(dir, "calls"), { force: true });
@@ -453,7 +582,7 @@ test("verify-published step: verifies the exact pair this run published, stands 
   for (const view of [
     "echo 'npm error code ETIMEDOUT' >&2; exit 1",
     "echo 'npm error code E503' >&2; exit 1",
-    "echo 0.1.0-canary.41.sha8d4b5cd620ae",
+    "echo 0.2.0-canary.41.sha8d4b5cd620ae",
     "exit 0",
     "echo 'npm warn deprecated x' >&2",
   ]) {
@@ -572,7 +701,7 @@ test("core canary stands down when main has moved on", (t) => {
 test("rerunning a core canary neither republishes nor moves the canary tag", (t) => {
   const h = harness(t);
   assert.equal(h.run("core").status, 0);
-  const newer = "0.1.0-canary.99.sha999999999999";
+  const newer = "0.2.0-canary.99.sha999999999999";
   h.seed((registry) => { registry[CORE].versions.push(newer); registry[CORE].tags.canary = newer; });
   const again = h.run("core");
   assert.equal(again.status, 0, again.output);
@@ -631,7 +760,7 @@ test("a core upload that moves latest fails the run", (t) => {
 test("core guard failures stop the run before npm is touched", (t) => {
   const cases = [
     { env: { GITHUB_REF: "refs/heads/feature" } }, { env: { GITHUB_SHA: "bad" } }, { env: { GITHUB_RUN_NUMBER: "0" } },
-    { manifest: (m) => { m.version = "0.2.0"; } }, { manifest: (m) => { m.version = "0.1.0-canary.1"; } },
+    { manifest: (m) => { m.version = "1.0.0"; } }, { manifest: (m) => { m.version = "0.1.0-canary.1"; } },
     { manifest: (m) => { m.name = "@vllnt/other"; } },
   ];
   for (const { env, manifest } of cases) {
@@ -728,8 +857,8 @@ test("pair keeps working after a core canary of the same commit", (t) => {
 });
 test("pair keeps working after core canaries of earlier commits", (t) => {
   const h = harness(t);
-  const coreOnly = "0.1.0-canary.7.sha111111111111";
-  const earlierPair = "0.1.0-canary.5.sha000000000000";
+  const coreOnly = "0.2.0-canary.7.sha111111111111";
+  const earlierPair = "0.2.0-canary.5.sha000000000000";
   h.seed((registry) => {
     registry[CORE].versions.push(earlierPair, coreOnly);
     registry[CORE].tags.canary = coreOnly; // core moved on by itself since the last pair

@@ -3,10 +3,23 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 
-/** Core/Native publication remains locked to the initial canary series. */
-export function assertNativeCanary(version) {
-  if (!/^0\.1\.0-canary\.[1-9]\d*\.sha[a-f0-9]{12}$/.test(version ?? "")) {
-    throw new Error("Expected 0.1.0-canary.<positive run>.sha<12 lowercase hex>; no stable or custom channel");
+/**
+ * The version a Core/Native canary builds on: the next minor after the stable in their package.json.
+ * npm ranks `0.1.0-canary.N` below `0.1.0`, so once 0.1.0 is out, a canary on that base would sort
+ * under the stable it follows. The next minor ranks above it, whatever patch the stable is on.
+ * There is no 1.x line: only a 0.x.y version has a base, so a canary is never 1.x either.
+ */
+function nativeCanaryBase(stable) {
+  const match = /^0\.(0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.exec(stable ?? "");
+  if (!match) throw new Error(`Core/Native canaries need a stable 0.x.y package version, got "${stable ?? ""}"; there is no 1.x line`);
+  return `0.${BigInt(match[1]) + 1n}.0`;
+}
+
+/** Core/Native publication stays on the canary series of the base that follows their stable version. */
+export function assertNativeCanary(version, stable) {
+  const base = nativeCanaryBase(stable);
+  if (!new RegExp(`^${base.replaceAll(".", "\\.")}-canary\\.[1-9]\\d*\\.sha[a-f0-9]{12}$`).test(version ?? "")) {
+    throw new Error(`Expected ${base}-canary.<positive run>.sha<12 lowercase hex> after stable ${stable}; no stable or custom channel`);
   }
   return version;
 }
@@ -31,9 +44,8 @@ export function releaseVersion({ mode, web, core, native, ref, sha, run }) {
   if (!/^[a-f0-9]{40}$/.test(sha ?? "")) throw new Error("Invalid commit SHA");
   if (mode === "web-canary") return `${web}-canary.sha${sha.slice(0, 7)}`;
   if (mode !== "native-canary") throw new Error("Unsupported release channel");
-  if (core !== "0.1.0" || native !== core) throw new Error("Core/Native must share the 0.1.0 base");
-  if (!/^[1-9]\d*$/.test(run ?? "")) throw new Error("Invalid canary run number");
-  return assertNativeCanary(`${core}-canary.${run}.sha${sha.slice(0, 12)}`);
+  if (native !== core) throw new Error("Core and Native must share one version");
+  return coreCanaryVersion({ core, sha, run });
 }
 
 /**
@@ -56,13 +68,13 @@ export function stableDistTag(version, latest) {
 
 /**
  * ui-core publishes on its own: only its own base is checked, so neither the Web release
- * base nor the Native base can block it. Same version scheme as the Core/Native pair.
+ * base nor the Native base can block it. The Core/Native pair uses it for both packages, so they share one canary version.
  */
 function coreCanaryVersion({ core, sha, run }) {
-  if (core !== "0.1.0") throw new Error("Core must be on the 0.1.0 base");
+  const base = nativeCanaryBase(core);
   if (!/^[a-f0-9]{40}$/.test(sha ?? "")) throw new Error("Invalid commit SHA");
   if (!/^[1-9]\d*$/.test(run ?? "")) throw new Error("Invalid canary run number");
-  return assertNativeCanary(`${core}-canary.${run}.sha${sha.slice(0, 12)}`);
+  return assertNativeCanary(`${base}-canary.${run}.sha${sha.slice(0, 12)}`, core);
 }
 
 const PACKAGES = { "ui-core": "@vllnt/ui-core", "ui-native": "@vllnt/ui-native" };
