@@ -2,7 +2,7 @@
 
 All notable changes to `@vllnt/ui-native` are documented in this file.
 
-## [0.1.0] - 2026-12-15
+## [0.1.0] - 2026-12-16
 
 ### Added
 
