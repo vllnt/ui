@@ -56,13 +56,13 @@ const versionPolls = (result, name) => result.calls.filter((call) => call.args[0
 const SLOW_NPM_POLLS = 20;
 
 test("stable rejects newer bases, prereleases and unknown channels", () => {
-  for (const web of ["0.6.0", "0.6.1", "0.7.0", "1.0.0", "0.5.0-canary.1", "0.4.0-canary.1", "0.5.01", "0.4.01", "0.2.9"]) {
+  for (const web of ["0.7.0", "0.7.1", "1.0.0", "0.6.0-canary.1", "0.5.0-canary.1", "0.4.0-canary.1", "0.6.01", "0.5.01", "0.4.01", "0.2.9"]) {
     assert.throws(() => releaseVersion({ ...input, web, mode: "stable", ref: tag(web) }), /Unsupported Web release base/);
   }
   for (const mode of ["latest", "release", "next", ""]) assert.throws(() => releaseVersion({ ...input, mode }));
 });
-test("stable 0.5 release and 0.4 and 0.3 maintenance publish from their own v tag only", () => {
-  for (const web of ["0.5.0", "0.5.1", "0.4.0", "0.4.1", "0.3.1"]) {
+test("stable 0.6 and 0.5 releases and 0.4 and 0.3 maintenance publish from their own v tag only", () => {
+  for (const web of ["0.6.0", "0.6.1", "0.5.0", "0.5.1", "0.4.0", "0.4.1", "0.3.1"]) {
     assert.equal(releaseVersion({ ...input, web, mode: "stable", ref: tag(web) }), web);
     const wrongRefs = ["refs/heads/main", "refs/heads/other", "refs/tags/v0.4.9", `refs/tags/${web}`, `refs/tags/v${web}-rc.1`, `refs/tags/v${web}1`, "", undefined];
     for (const ref of wrongRefs) assert.throws(() => releaseVersion({ ...input, web, mode: "stable", ref }), /requires tag/);
@@ -76,14 +76,20 @@ test("0.5.0 stable takes latest; a 0.4.x maintenance release after it goes to re
   assert.equal(stableDistTag("0.4.4", "0.5.0"), "release-0.4");
   assert.equal(stableDistTag("0.5.1", "0.5.0"), "latest");
 });
-test("stable CLI refuses the checked-in 0.6 base, even from its own tag, until 0.6 stable has its own reviewed change", () => {
+test("0.6.0 stable takes latest; a 0.5.x patch after it goes to release-0.5", () => {
+  assert.equal(releaseVersion({ ...input, web: "0.6.0", mode: "stable", ref: tag("0.6.0") }), "0.6.0");
+  assert.equal(stableDistTag("0.6.0", "0.5.0"), "latest");
+  assert.equal(stableDistTag("0.5.1", "0.6.0"), "release-0.5");
+  assert.throws(() => stableDistTag("0.6.0", "0.6.0"), /already the npm latest/);
+});
+test("stable CLI accepts the checked-in 0.6 base from its own tag only", () => {
   const web = JSON.parse(read("packages/ui/package.json")).version;
   assert.match(web, /^0\.6\.\d+$/);
   const cli = (ref) => spawnSync(process.execPath, [guard, "stable"], { encoding: "utf8", env: { ...process.env, GITHUB_REF: ref } });
   const own = cli(tag(web));
-  assert.equal(own.status, 1);
-  assert.match(own.stderr, /Unsupported Web release base/);
-  for (const ref of ["refs/heads/main", tag("0.5.0"), tag("0.4.0")]) assert.equal(cli(ref).status, 1, ref);
+  assert.equal(own.status, 0, own.stderr);
+  assert.equal(own.stdout.trim(), web);
+  for (const ref of ["refs/heads/main", tag("0.5.0"), tag("0.4.0"), tag("0.7.0"), `${tag(web)}-rc.1`]) assert.equal(cli(ref).status, 1, ref);
 });
 test("canaries publish from main only, never from a tag", () => {
   for (const mode of ["web-canary", "native-canary", "core-canary"]) {
