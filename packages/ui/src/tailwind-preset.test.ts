@@ -1,11 +1,54 @@
-import { basename, dirname, isAbsolute, sep } from "node:path";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, isAbsolute, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import preset from "./tailwind-preset";
+
+const presetDirectory = dirname(fileURLToPath(import.meta.url));
+const installs: string[] = [];
+
+afterEach(() => {
+  installs.splice(0).forEach((directory) => {
+    rmSync(directory, { force: true, recursive: true });
+  });
+});
+
+/**
+ * A folder laid out like the compiled package in an app's `node_modules`: one
+ * component file with a class of its own, and the two data files the preset
+ * leaves out, each listing a class no component uses.
+ */
+function installedDistribution(): string {
+  const root = mkdtempSync(join(tmpdir(), "preset-content-"));
+  installs.push(root);
+  const distribution = join(root, "node_modules", "@vllnt", "ui", "dist");
+  const files = {
+    "components/banner.js": 'export const bar = "border-warning/40";',
+    "lib/tailwind-merge-config.js": 'export const groups = ["flow-root"];',
+    "tailwind-animate.js": 'export const names = ["animate-in"];',
+  };
+  Object.entries(files).forEach(([file, source]) => {
+    mkdirSync(dirname(join(distribution, file)), { recursive: true });
+    writeFileSync(join(distribution, file), source);
+  });
+  return distribution;
+}
+
+/** The CSS of an app whose own file uses `p-7`, scanning `content` as well. */
+async function appStylesheet(content: readonly string[]): Promise<string> {
+  const result = await postcss([
+    tailwindcss({
+      content: [{ extension: "html", raw: '<p class="p-7">' }, ...content],
+      presets: [preset],
+    }),
+  ]).process("@tailwind utilities;", { from: undefined });
+  return result.css;
+}
 
 /*
  * Tailwind 3 ignores a preset's `content` once the app's config sets its own,
@@ -39,12 +82,31 @@ describe("content globs in the published preset", () => {
     expect(app.every((glob) => typeof glob === "string")).toBe(true);
   });
 
-  it("builds a stylesheet from its own content globs", async () => {
-    const result = await postcss([tailwindcss({ ...preset })]).process(
-      "@tailwind utilities;",
-      { from: undefined },
+  it("builds the app's classes and the components' from an installed package", async () => {
+    const distribution = installedDistribution();
+    const output = await appStylesheet(
+      preset.content.map((glob) => glob.replace(presetDirectory, distribution)),
     );
-    expect(result.css).toBeTypeOf("string");
+    expect(output).toContain(".p-7");
+    expect(output).toContain(".border-warning\\/40");
+  });
+
+  it("adds no class from the files that list class names as data", async () => {
+    const distribution = installedDistribution();
+    const output = await appStylesheet(
+      preset.content.map((glob) => glob.replace(presetDirectory, distribution)),
+    );
+    expect(output).not.toContain(".flow-root");
+    expect(output).not.toContain(".animate-in");
+  });
+
+  it("would add them if the exclusions were missing", async () => {
+    const distribution = installedDistribution();
+    const output = await appStylesheet([
+      (include ?? "").replace(presetDirectory, distribution),
+    ]);
+    expect(output).toContain(".flow-root");
+    expect(output).toContain(".animate-in");
   });
 });
 
