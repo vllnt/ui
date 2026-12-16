@@ -30,12 +30,12 @@
     {
       "name": "RadialMenu",
       "export": "RadialMenu, RadialMenuItem",
-      "maxBytes": 8500
+      "maxBytes": 10325
     },
     {
       "name": "OrbitalMenu",
       "export": "OrbitalMenu, OrbitalMenuItem",
-      "maxBytes": 8900
+      "maxBytes": 9171
     },
     {
       "name": "Screen: Button, Card, Input, Select, Dialog",

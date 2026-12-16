@@ -1,0 +1,9 @@
+---
+type: Changed
+---
+
+- **RadialMenu labels sit outside their circles** (#679), as OrbitalMenu's do,
+  on the line from the centre of the ring through the item. A neighbouring
+  circle no longer covers a label. The labels are outside the ring's own box,
+  so leave room around the menu. RadialMenu now runs on the ring helpers it
+  shares with OrbitalMenu, and its behaviour is otherwise unchanged.

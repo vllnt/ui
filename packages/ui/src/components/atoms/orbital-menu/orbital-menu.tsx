@@ -18,6 +18,7 @@ import { cx } from "../../../lib/cx";
 import { named } from "../../../lib/named";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import {
+  diagnoseChildren,
   ringConfirmation,
   RingFace,
   ringItem,
@@ -98,19 +99,6 @@ const isItem = (
   child: ReactNode,
 ): child is ReactElement<OrbitalMenuItemProps> =>
   isValidElement(child) && child.type === OrbitalMenuItem;
-
-const warned = /* @__PURE__ */ new Set<string>();
-
-const diagnose = (label: string, found: readonly ReactNode[]): void => {
-  const hidden = found.filter((child) => !isItem(child)).length;
-  if (hidden === 0) return;
-  const one = hidden === 1;
-  const message = `[OrbitalMenu] "${label}" has ${hidden} ${one ? "child that is" : "children that are"} not an OrbitalMenuItem, so the menu draws ${one ? "it" : "none of them"}. Put each OrbitalMenuItem directly inside OrbitalMenu, not in a Fragment or a wrapper.`;
-  if (!warned.has(message)) {
-    warned.add(message);
-    console.warn(message);
-  }
-};
 
 const round = (value: number): number => Math.round(value * 10_000) / 10_000;
 
@@ -312,7 +300,9 @@ function useOrbitalMenu(
   onDismiss: (() => void) | undefined,
 ): MenuModel {
   const found = Children.toArray(children);
-  if (process.env.NODE_ENV !== "production") diagnose(label, found);
+  if (process.env.NODE_ENV !== "production") {
+    diagnoseChildren({ component: "OrbitalMenu", found, isItem, label });
+  }
   const rows: readonly Row[] = keyByOccurrence(
     found.filter(isItem).map((child) => child.props),
     (item) => item.value,

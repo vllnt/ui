@@ -10,7 +10,6 @@ import {
 } from "react";
 
 import type { NativeTheme } from "@vllnt/ui-core";
-import { normalizeIntentTarget } from "@vllnt/ui-core/intent-target";
 import {
   MAX_ITEMS_PER_RING,
   polarAngles,
@@ -24,14 +23,7 @@ import {
   type ViewProps,
 } from "react-native";
 
-import {
-  decorativeProps,
-  useAnnounceOnChange,
-} from "../../../primitives/accessibility";
-import {
-  type IntentHandlers,
-  useIntentTarget,
-} from "../../../primitives/intent-scope";
+import { useAnnounceOnChange } from "../../../primitives/accessibility";
 import { interactionTokens } from "../../../primitives/interaction-state";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import {
@@ -39,13 +31,14 @@ import {
   type OccurrenceKeyed,
 } from "../../../primitives/occurrence-keys";
 import {
+  diagnoseChildren,
   RING_BAND,
   RING_GAP,
-  ringGlyphColor,
+  RingItemGlyph,
   RingItemLabel,
   useDangerGate,
+  useRingIntents,
 } from "../../../primitives/ring-menu";
-import { TextColorContext } from "../../../primitives/text-color";
 import { typeStyle } from "../../../primitives/type-style";
 import {
   type RovingGroup,
@@ -133,19 +126,6 @@ const isItem = (
 ): child is ReactElement<OrbitalMenuItemProps> =>
   isValidElement(child) && child.type === OrbitalMenuItem;
 
-const warned = /* @__PURE__ */ new Set<string>();
-
-function diagnose(label: string, found: readonly ReactNode[]): void {
-  const hidden = found.filter((child) => !isItem(child)).length;
-  if (hidden === 0) return;
-  const one = hidden === 1;
-  const message = `[OrbitalMenu] "${label}" has ${hidden} ${one ? "child that is" : "children that are"} not an OrbitalMenuItem, so the menu draws ${one ? "it" : "none of them"}. Put each OrbitalMenuItem directly inside OrbitalMenu, not in a Fragment or a wrapper.`;
-  if (!warned.has(message)) {
-    warned.add(message);
-    console.warn(message);
-  }
-}
-
 type Placed = {
   readonly angle: number;
   readonly radius: number;
@@ -227,64 +207,6 @@ type MenuModel = {
 };
 
 /**
- * Answers the four intents with the code a key runs. `next` and `previous`
- * move focus like an arrow key, `dismiss` calls `onDismiss` like Escape, and
- * `activate` runs the focused item or the one a `target` label names, after
- * the danger gate lets it through. When no item can run, the menu takes
- * `dismiss` and nothing else, so the scope reports the rest as ignored.
- */
-function useOrbitalIntents(
-  menu: MenuModel,
-  enabled: readonly Row[],
-  gate: ReturnType<typeof useDangerGate>,
-): void {
-  const { group, move, onDismiss, select, setFocused, stop } = menu;
-  const activate = (target: string | undefined): void => {
-    const wanted =
-      target === undefined ? undefined : normalizeIntentTarget(target);
-    const row =
-      wanted === undefined
-        ? stop
-        : enabled.find(
-            ({ item }) => normalizeIntentTarget(item.label) === wanted,
-          );
-    if (row === undefined) return;
-    setFocused(row.key);
-    group.focus(row.key);
-    if (row.item.tone === "danger" && !gate.confirmed(row.key)) return;
-    select(row);
-  };
-  const handlers: IntentHandlers = {
-    ...(onDismiss === undefined
-      ? {}
-      : {
-          dismiss: () => {
-            onDismiss();
-          },
-        }),
-    ...(enabled.length === 0
-      ? {}
-      : {
-          activate: (intent) => {
-            activate(intent.target);
-          },
-          next: () => {
-            gate.disarm();
-            move("ArrowRight");
-          },
-          previous: () => {
-            gate.disarm();
-            move("ArrowLeft");
-          },
-        }),
-  };
-  useIntentTarget(handlers, {
-    active: true,
-    labels: enabled.map(({ item }) => item.label),
-  });
-}
-
-/**
  * Holds what the toolbar knows: its items, the item with focus and the danger
  * item that waits for a second `activate`. It also wires the intents and
  * speaks the danger confirmation.
@@ -295,7 +217,9 @@ function useOrbitalMenu(
   onDismiss: (() => void) | undefined,
 ): MenuModel {
   const found = Children.toArray(children);
-  if (process.env.NODE_ENV !== "production") diagnose(label, found);
+  if (process.env.NODE_ENV !== "production") {
+    diagnoseChildren({ component: "OrbitalMenu", found, isItem, label });
+  }
   const rows = keyByOccurrence(
     found.filter(isItem).map((child) => child.props),
     (item) => item.value,
@@ -325,7 +249,19 @@ function useOrbitalMenu(
     setFocused,
     stop,
   };
-  useOrbitalIntents(model, enabled, gate);
+  useRingIntents({
+    active: true,
+    dismiss: onDismiss,
+    enabled,
+    focus: (key) => {
+      setFocused(key);
+      group.focus(key);
+    },
+    gate,
+    move: model.move,
+    select: model.select,
+    stop,
+  });
   const waiting = rows.find(({ key }) => key === gate.pending);
   useAnnounceOnChange(
     waiting === undefined
@@ -381,25 +317,6 @@ function fillOf(
 ): string {
   if (pending) return theme.colors.destructive;
   return pressed ? theme.colors.primary : theme.colors.background;
-}
-
-/** The decorative glyph of an item, coloured for the fill behind it. */
-function ItemGlyph({
-  children,
-  ...item
-}: {
-  readonly children: ReactNode;
-  readonly pending: boolean;
-  readonly pressed: boolean;
-  readonly tone?: "danger" | "default";
-}): null | ReactElement {
-  const theme = useTheme();
-  if (children === undefined) return null;
-  return (
-    <TextColorContext value={ringGlyphColor(theme, item)}>
-      <View {...decorativeProps}>{children}</View>
-    </TextColorContext>
-  );
 }
 
 function OrbitalItem({
@@ -462,9 +379,9 @@ function OrbitalItem({
         },
       ]}
     >
-      <ItemGlyph pending={waiting} pressed={pressed === true} tone={tone}>
+      <RingItemGlyph pending={waiting} pressed={pressed === true} tone={tone}>
         {icon}
-      </ItemGlyph>
+      </RingItemGlyph>
       <RingItemLabel angle={angle} size={size}>
         {label}
       </RingItemLabel>

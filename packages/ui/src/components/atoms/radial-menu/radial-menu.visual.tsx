@@ -5,6 +5,10 @@ import { polarRadius } from "@vllnt/ui-core/spatial";
 import type { Page } from "playwright";
 
 import { expectRendered, test } from "../../../../playwright/ct";
+import {
+  labelClashes,
+  measureLabels,
+} from "../../../../playwright/ring-labels";
 
 import {
   DangerPreview,
@@ -23,6 +27,8 @@ const MODES: readonly (readonly [Mode, number])[] = [
 ];
 
 const GAP = 8;
+const MAX_ITEMS = 8;
+const ITEMS = '[role="menuitem"]';
 
 type Geometry = {
   readonly items: readonly {
@@ -199,6 +205,43 @@ test.describe("RadialMenu Visual", () => {
     });
   }
 
+  for (const [mode] of MODES) {
+    test(`no label touches a circle or another label, 1 to 8 items, at data-input ${mode}`, async ({
+      mount,
+      page,
+    }) => {
+      const component = await mount(<RingPreview count={1} />);
+      await setMode(page, mode);
+      for (let count = 1; count <= MAX_ITEMS; count += 1) {
+        await component.update(<RingPreview count={count} />);
+        await settle(page);
+        const boxes = await measureLabels(page, ITEMS);
+        expect(boxes.labels).toHaveLength(count);
+        expect(labelClashes(boxes, `${count} items`)).toEqual([]);
+      }
+    });
+  }
+
+  for (const sweep of [270, 180, 90]) {
+    test(`no label touches a circle or another label on a ${sweep}° arc, 2 to 8 items`, async ({
+      mount,
+      page,
+    }) => {
+      const component = await mount(
+        <RingPreview count={2} startAngle={-sweep / 2} sweep={sweep} />,
+      );
+      await setMode(page, "touch");
+      for (let count = 2; count <= MAX_ITEMS; count += 1) {
+        await component.update(
+          <RingPreview count={count} startAngle={-sweep / 2} sweep={sweep} />,
+        );
+        await settle(page);
+        const boxes = await measureLabels(page, ITEMS);
+        expect(labelClashes(boxes, `${count} items`)).toEqual([]);
+      }
+    });
+  }
+
   test("the arrow keys, Home, End and Enter drive the ring", async ({
     mount,
     page,
@@ -286,6 +329,7 @@ test.describe("RadialMenu Visual", () => {
   }) => {
     await page.emulateMedia({ forcedColors: "active" });
     const component = await mount(<DangerPreview />);
+    await settle(page);
     const item = component.getByRole("menuitem", { name: "Delete" });
     await expect(item).toHaveAccessibleDescription("");
     await expect(item).not.toHaveCSS("outline-style", "dashed");
@@ -308,6 +352,7 @@ test.describe("RadialMenu Visual", () => {
   }) => {
     await page.emulateMedia({ forcedColors: "none" });
     const component = await mount(<DangerPreview />);
+    await settle(page);
     const item = component.getByRole("menuitem", { name: "Delete" });
     await component
       .getByRole("button", { name: "Say delete" })
@@ -329,5 +374,30 @@ test.describe("RadialMenu Visual", () => {
     ).toBeVisible();
     await settle(page);
     expect(await axeViolations(page)).toEqual([]);
+  });
+});
+
+test.describe("RadialMenu Visual on a phone", () => {
+  test.use({ hasTouch: true, viewport: { height: 667, width: 375 } });
+
+  test("eight items and their labels fit a 375 px screen and a tap runs one", async ({
+    mount,
+    page,
+  }) => {
+    const component = await mount(<RingPreview count={MAX_ITEMS} />);
+    await expectRendered(component);
+    await setMode(page, "touch");
+    const boxes = await measureLabels(page, ITEMS);
+    for (const box of [...boxes.circles, ...boxes.labels]) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(375);
+    }
+    expect(labelClashes(boxes, "8 items")).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(375);
+    await component.getByRole("menuitem", { name: "Item 3" }).tap();
+    await expect(component.getByText("Last action: item-3")).toBeVisible();
+    await expect(component.getByRole("menu")).toHaveCount(0);
   });
 });

@@ -318,7 +318,7 @@ describe("OrbitalMenu layout", () => {
     expect(new Set(radii).size).toBe(1);
   });
 
-  it("puts each ring one step and a band of 2rem beyond the one inside it", () => {
+  it("puts each ring one step and a band of 3rem beyond the one inside it", () => {
     render(menu({ items: many(MAX_ITEMS_PER_RING * 2 + 1) }));
     const first = reach("Tool 1");
     const second = reach(`Tool ${MAX_ITEMS_PER_RING + 1}`);
