@@ -118,6 +118,12 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 - The `glass-card` and `glass-panel` contracts describe the web `GlassCard` and
   `GlassPanel`: a `material` prop with the values `glass` and `solid`, default
   `glass`.
+- The `orbital-menu` contract describes `OrbitalMenu` and `OrbitalMenuItem` on
+  web and native: a required `label` that names the toolbar, a `hubLabel` for
+  the text on the hub and a `startAngle` in degrees clockwise from the top
+  (default 0), the `danger-pending` and `pressed` states, the `toolbar` role,
+  the `activate`, `dismiss`, `next` and `previous` intents, and the two parts.
+  It is in `component-contracts.json` and `componentContracts`.
 
 - `@vllnt/ui-core/package.json` resolves, so a tool or an agent can read the
   installed version. Before, Node refused it with `ERR_PACKAGE_PATH_NOT_EXPORTED`
