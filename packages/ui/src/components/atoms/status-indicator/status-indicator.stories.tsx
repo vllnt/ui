@@ -1,5 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CircleAlert, CircleCheck, CircleX, Info } from "lucide-react";
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleHelp,
+  CircleX,
+  Info,
+} from "lucide-react";
 
 import { StatusIndicator } from "./status-indicator";
 
@@ -79,6 +85,36 @@ export const ToneMatrix: Story = {
         <div className="flex flex-wrap gap-3" key={variant}>
           {MATRIX_TONES.map(([tone, text]) => (
             <StatusIndicator key={tone} tone={tone} variant={variant}>
+              {text}
+            </StatusIndicator>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+const ICON_TONES = [
+  ["success", "Operational", CircleCheck],
+  ["warning", "Degraded", CircleAlert],
+  ["danger", "Outage", CircleX],
+  ["info", "Maintenance", Info],
+  ["neutral", "Unknown", CircleHelp],
+] as const;
+
+/** Every tone in every variant, each with an icon. The pill keeps its tint and the icon reads at 3:1 or more in light and dark. */
+export const IconMatrix: Story = {
+  render: () => (
+    <div className="grid gap-3">
+      {(["outline", "soft", "solid"] as const).map((variant) => (
+        <div className="flex flex-wrap gap-3" key={variant}>
+          {ICON_TONES.map(([tone, text, Icon]) => (
+            <StatusIndicator
+              icon={<Icon />}
+              key={tone}
+              tone={tone}
+              variant={variant}
+            >
               {text}
             </StatusIndicator>
           ))}

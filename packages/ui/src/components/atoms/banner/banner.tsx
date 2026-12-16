@@ -28,9 +28,9 @@ const bannerVariants = /* @__PURE__ */ cva(
           "border-destructive/50 bg-destructive/10 text-destructive dark:border-destructive [&_svg]:text-destructive",
         info: "border-border bg-muted text-foreground [&_svg]:text-muted-foreground",
         success:
-          "border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 [&_svg]:text-emerald-600 dark:[&_svg]:text-emerald-300",
+          "border-success/40 bg-success/10 text-emerald-900 dark:text-emerald-200 [&_svg]:text-success",
         warning:
-          "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200 [&_svg]:text-amber-600 dark:[&_svg]:text-amber-300",
+          "border-warning/40 bg-warning/10 text-amber-900 dark:text-amber-200 [&_svg]:text-warning",
       },
     },
   },

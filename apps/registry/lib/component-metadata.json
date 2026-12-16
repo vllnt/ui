@@ -948,6 +948,10 @@
         "name": "With Action"
       },
       {
+        "id": "core-banner--with-icon",
+        "name": "With Icon"
+      },
+      {
         "id": "core-banner--demo",
         "name": "Demo"
       }
@@ -7331,6 +7335,10 @@
       {
         "id": "data-statusindicator--tone-matrix",
         "name": "Tone Matrix"
+      },
+      {
+        "id": "data-statusindicator--icon-matrix",
+        "name": "Icon Matrix"
       }
     ],
     "title": "Status Indicator"
