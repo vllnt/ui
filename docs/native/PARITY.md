@@ -14,11 +14,11 @@ The Affordance column below shows what each existing component styles today; the
 
 | Status | Count | Meaning |
 | --- | --- | --- |
-| native-0.1.0, built | 179 | A native module exists in `registry.json`. |
+| native-0.1.0, built | 180 | A native module exists in `registry.json`. |
 | native-0.1.0, planned (missing) | 0 | Foundation component that 0.1.0 must add; not built yet. |
 | web-only | 90 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
 | later | 67 | Native releases after 0.1.0: 0.2.0 (18), 0.3.0 (37), 0.4.0 (12). |
-| **Web components** | **336** | One entry each. |
+| **Web components** | **337** | One entry each. |
 | Native-only primitives | 4 | `icon`, `stack`, `spacer`: no web component behind them; `scene-list`: web counterpart is web-only (@vllnt/ui-3d) (0 planned, 4 built). |
 
 Foundation set: 41 rows, 40 exist on native, 0 missing, 1 mapped to a native equivalent. Open decisions: 0.
@@ -217,9 +217,9 @@ native-0.1.0 7 · web-only 0 · later 0
 | `severity-badge` | atoms | native-0.1.0 | — | atoms/severity-badge |  |
 | `status-indicator` | atoms | native-0.1.0 | — | atoms/status-indicator |  |
 
-### Overlays (11)
+### Overlays (12)
 
-native-0.1.0 7 · web-only 2 · later 2
+native-0.1.0 8 · web-only 2 · later 2
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
@@ -229,6 +229,7 @@ native-0.1.0 7 · web-only 2 · later 2
 | `context-menu` | atoms | native-0.1.0 | — | atoms/context-menu |  |
 | `hover-card` | atoms | web-only | — | `popover`, `tooltip` | Opens on pointer hover only; touch has no hover. |
 | `keyboard-shortcuts-help` | atoms | native-0.1.0 | — | atoms/keyboard-shortcuts-help |  |
+| `orbital-menu` | atoms | native-0.1.0 | — | atoms/orbital-menu | Same rings, toggles, intents and two-step danger gate as the web toolbar. Native leaves Tab to the platform: only the arrows, Home, End, Enter, Space and Escape act on a hardware key. |
 | `radial-menu` | atoms | native-0.1.0 | — | atoms/radial-menu | Same ring, intents and two-step danger gate as the web menu. Native has no focus-on-open and no focus return: a touch screen has no focus to move or restore, so the menu opens in place and closes without moving focus. An item that waits for its second activate is filled and spoken ("Delete. Activate again to confirm."). Native draws no forced-colours outline, which is a web CSS feature. |
 | `scrim` | atoms | later | 0.2.0 | — | Dims the surface behind a panel, sheet or pane. Native ModalLayer renders a transparent Modal with no backdrop dim. |
 | `search-dialog` | organisms | native-0.1.0 | — | atoms/search-dialog |  |

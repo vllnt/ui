@@ -1,0 +1,31 @@
+---
+title: "Orbital Menu"
+description: "A toolbar of actions on rings around a hub, always on screen, reachable by pointer, key, voice, gesture or agent."
+keywords:
+  - "orbital menu"
+  - "radial toolbar"
+  - "react orbital menu"
+  - "shadcn orbital menu"
+---
+
+Orbital Menu places a toolbar of actions on rings around a hub, such as the tools of a canvas or a map. Eight items fill a ring and more rings grow outward as the list does. A pointer, a key, a voice command, a gesture or an agent each reach every item, and each one runs the same action.
+
+<Preview />
+
+## Installation
+
+The registry installs the canary version of `@vllnt/ui`, because Orbital Menu needs the `IntentScope` added after 0.5.0.
+
+<Install />
+
+## Accessibility
+
+The menu is a WAI-ARIA toolbar with one tab stop. The arrow keys, Home and End move between items across rings and wrap, Enter and Space run the focused item, and Tab leaves. Escape and a `dismiss` request call `onDismiss` and never hide the toolbar, so the app decides what dismissing means. Each item shows its label, and that label is its accessible name. An item with `pressed` is a toggle and sets `aria-pressed`. Inside an `IntentScope`, a voice, gesture or agent request runs the same code as the key. An item with `tone="danger"` needs two `activate` requests within 5 seconds and says so in a status message. A tap or a key runs it at once.
+
+## Source
+
+<Code />
+
+## Stories
+
+<Stories />
