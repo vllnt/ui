@@ -104,6 +104,14 @@ export {
   normalizeIntentTarget,
   useIntentTarget,
 } from "./lib/intent-scope";
+export {
+  ringConfirmation,
+  RingFace,
+  ringItem,
+  type RingNodes,
+  useDangerGate,
+  useRingIntents,
+} from "./lib/ring-menu";
 // ui-sdk compat helpers: the Radix-shaped API (asChild, data-state, focus and
 // dismissal callbacks) that the kit's components build on ui-sdk parts with.
 export {
