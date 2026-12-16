@@ -1,5 +1,5 @@
 {
-  "$comment": "The A4 parity matrix (docs/foundations/SPATIAL.md 4.2). Each scenario runs once by key and once by intent, in a fresh component built from `setup`. Both runs must give the same `log`, and it must be the one written here. Log lines: `select:<value>` when an item runs, `open:<true|false>` when the menu asks to open or close. A component whose contract lists `intents` needs a scenario for each intent it lists. Web (packages/ui) and native (packages/ui-native) both run every row.",
+  "$comment": "The A4 parity matrix (docs/foundations/SPATIAL.md 4.2). Each scenario runs once by key and once by intent, in a fresh component built from `setup`. Both runs must give the same `log`, and it must be the one written here. Log lines: `select:<value>` when an item runs, `open:<true|false>` when the menu asks to open or close, `dismiss` when a persistent menu asks the app to dismiss it. The key `Tab` moves focus to the component's one tab stop, for a menu that does not take focus on its own. A component whose contract lists `intents` needs a scenario for each intent it lists. Web (packages/ui) and native (packages/ui-native) both run every row.",
   "version": 1,
   "setups": {
     "radial-menu": {
@@ -8,6 +8,20 @@
         { "value": "paste", "label": "Paste" },
         { "value": "archive", "label": "Archive", "disabled": true },
         { "value": "cut", "label": "Cut" }
+      ]
+    },
+    "orbital-menu": {
+      "items": [
+        { "value": "copy", "label": "Copy" },
+        { "value": "paste", "label": "Paste" },
+        { "value": "archive", "label": "Archive", "disabled": true },
+        { "value": "cut", "label": "Cut" },
+        { "value": "link", "label": "Link" },
+        { "value": "move", "label": "Move" },
+        { "value": "rename", "label": "Rename" },
+        { "value": "share", "label": "Share" },
+        { "value": "pin", "label": "Pin" },
+        { "value": "trash", "label": "Trash" }
       ]
     }
   },
@@ -99,6 +113,124 @@
       "component": "radial-menu",
       "key": [],
       "intent": [{ "intent": "activate", "target": "share" }],
+      "log": []
+    },
+    {
+      "name": "next, then activate, runs the next item",
+      "component": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "Enter"],
+      "intent": [{ "intent": "next" }, { "intent": "activate" }],
+      "log": ["select:paste"]
+    },
+    {
+      "name": "next also moves with the down arrow",
+      "component": "orbital-menu",
+      "key": ["Tab", "ArrowDown", "Enter"],
+      "intent": [{ "intent": "next" }, { "intent": "activate" }],
+      "log": ["select:paste"]
+    },
+    {
+      "name": "next skips a disabled item",
+      "component": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "ArrowRight", "Enter"],
+      "intent": [{ "intent": "next" }, { "intent": "next" }, { "intent": "activate" }],
+      "log": ["select:cut"]
+    },
+    {
+      "name": "next goes from the last item of the first ring to the first item of the second",
+      "component": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter"],
+      "intent": [
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "activate" }
+      ],
+      "log": ["select:pin"]
+    },
+    {
+      "name": "next wraps from the last item to the first",
+      "component": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter"],
+      "intent": [
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "activate" }
+      ],
+      "log": ["select:copy"]
+    },
+    {
+      "name": "previous wraps from the first item to the last",
+      "component": "orbital-menu",
+      "key": ["Tab", "ArrowLeft", "Enter"],
+      "intent": [{ "intent": "previous" }, { "intent": "activate" }],
+      "log": ["select:trash"]
+    },
+    {
+      "name": "previous also moves with the up arrow",
+      "component": "orbital-menu",
+      "key": ["Tab", "ArrowUp", "Enter"],
+      "intent": [{ "intent": "previous" }, { "intent": "activate" }],
+      "log": ["select:trash"]
+    },
+    {
+      "name": "activate runs the focused item, as the space key does",
+      "component": "orbital-menu",
+      "key": ["Tab", " "],
+      "intent": [{ "intent": "activate" }],
+      "log": ["select:copy"]
+    },
+    {
+      "name": "activate with a label runs that item",
+      "component": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "ArrowRight", "Enter"],
+      "intent": [{ "intent": "activate", "target": "cut" }],
+      "log": ["select:cut"]
+    },
+    {
+      "name": "a label is matched as a reader sees it",
+      "component": "orbital-menu",
+      "key": ["Tab", "ArrowRight", "ArrowRight", "Enter"],
+      "intent": [{ "intent": "activate", "target": " C​u‍t. " }],
+      "log": ["select:cut"]
+    },
+    {
+      "name": "a label in the second ring runs that item",
+      "component": "orbital-menu",
+      "key": ["Tab", "ArrowLeft", "ArrowLeft", "Enter"],
+      "intent": [{ "intent": "activate", "target": "pin" }],
+      "log": ["select:pin"]
+    },
+    {
+      "name": "dismiss asks the app to dismiss the menu, as escape does",
+      "component": "orbital-menu",
+      "key": ["Tab", "Escape"],
+      "intent": [{ "intent": "dismiss" }],
+      "log": ["dismiss"]
+    },
+    {
+      "name": "a disabled item cannot be run, by key or by label",
+      "component": "orbital-menu",
+      "key": [],
+      "intent": [{ "intent": "activate", "target": "archive" }],
+      "log": []
+    },
+    {
+      "name": "a label no item has runs nothing",
+      "component": "orbital-menu",
+      "key": [],
+      "intent": [{ "intent": "activate", "target": "mute" }],
       "log": []
     }
   ]

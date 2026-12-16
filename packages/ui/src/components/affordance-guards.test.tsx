@@ -302,12 +302,14 @@ const FOCUS_FIX =
 
 /**
  * The file styles keyboard focus: a `focus-visible` class, the shared
- * FOCUS_RING or its inset variant, or the shared card-link ring.
+ * FOCUS_RING or its inset variant, the shared card-link ring, or `ringItem`,
+ * which dresses a ring menu item with FOCUS_RING (each ring menu test checks
+ * that the ring reaches every item).
  */
 function stylesFocus(source: string): boolean {
   return (
     source.includes("focus-visible") ||
-    /\b(?:CARD_LINK_FOCUS_RING|FOCUS_RING(?:_INSET)?)\b/.test(source)
+    /\b(?:CARD_LINK_FOCUS_RING|FOCUS_RING(?:_INSET)?|ringItem)\b/.test(source)
   );
 }
 
@@ -359,8 +361,10 @@ describe("A3: focus is always visible", () => {
     expect(stylesFocus("className={`block ${CARD_LINK_FOCUS_RING}`}")).toBe(
       true,
     );
+    expect(stylesFocus("<button {...ringItem({ angle })}>")).toBe(true);
     expect(stylesFocus('className="block h-full"')).toBe(false);
     expect(stylesFocus('"focus:ring-2"')).toBe(false);
+    expect(stylesFocus("ringItems")).toBe(false);
     expect(stylesFocus("MY_FOCUS_RINGS")).toBe(false);
     expect(stylesFocus("NOT_CARD_LINK_FOCUS_RING")).toBe(false);
   });
