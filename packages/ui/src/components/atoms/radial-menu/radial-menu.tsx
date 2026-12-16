@@ -3,6 +3,7 @@
 import {
   Children,
   type ComponentPropsWithoutRef,
+  type CSSProperties,
   isValidElement,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactElement,
@@ -24,7 +25,6 @@ import {
   RingFace,
   ringItem,
   type RingNodes,
-  type RingStyle,
   useDangerGate,
   useRingIntents,
 } from "../../../lib/ring-menu";
@@ -82,6 +82,8 @@ export type RadialMenuProps = {
 const MAX_ITEMS = 8;
 
 type Row = { readonly item: RadialMenuItemProps; readonly key: string };
+
+type PlacedStyle = CSSProperties & { "--r": string };
 
 /**
  * An item of a {@link RadialMenu}. `RadialMenu` reads its props and draws the
@@ -385,7 +387,7 @@ export const RadialMenu = /* @__PURE__ */ named(
     if (!open) return null;
     const shared = clamp(sweep, 90, 360);
     const anchored = anchorX !== undefined && anchorY !== undefined;
-    const placed: RingStyle = {
+    const placed: PlacedStyle = {
       "--r": radius(rows.length, shared),
       ...(anchored ? { left: anchorX, top: anchorY } : {}),
       ...style,

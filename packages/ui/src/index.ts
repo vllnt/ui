@@ -110,7 +110,6 @@ export {
   RingFace,
   ringItem,
   type RingNodes,
-  type RingStyle,
   useDangerGate,
   useRingIntents,
 } from "./lib/ring-menu";
