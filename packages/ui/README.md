@@ -2,7 +2,7 @@
 
 React components built on [ui-sdk](https://ui-sdk.dev) behaviors and Tailwind CSS. For humans and AI agents.
 
-See [CHANGELOG.md](./CHANGELOG.md) for release history and [MIGRATION.md](./MIGRATION.md) to upgrade from 0.4.0 or 0.3.0.
+See [CHANGELOG.md](./CHANGELOG.md) for release history and [MIGRATION.md](./MIGRATION.md) to upgrade from 0.5.0, 0.4.0 or 0.3.0.
 
 ## For AI agents
 

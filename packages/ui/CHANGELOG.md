@@ -6,6 +6,230 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
+Upgrading from 0.5.0: see [MIGRATION.md](./MIGRATION.md).
+
+`@vllnt/ui` 0.6.0 adds `RadialMenu` and `OrbitalMenu`, `DataRing`, `HoloPanel`,
+`IntentScope`, a marketing type scale, a `neutral` `Banner` with a card layout,
+status glyphs, and agent building blocks (composable `ApprovalRequest`
+controls, custom conversation messages, streamed tool output and the optional
+`@vllnt/ui/adapters/ai-sdk` entry). It removes the deprecated `JarvisDock`
+alias, strengthens glass muted text and input borders, and fixes badge dot,
+status icon and `ThresholdRing` contrast and accessibility.
+
+### Breaking
+
+- **Removed the deprecated `JarvisDock` alias** (#682) - Import `CommandDock`
+  and its `CommandDock*` types. The props stay the same. Install from
+  `/r/command-dock.json` when using the shadcn registry. See the
+  [migration guide](./MIGRATION.md).
+
+### Changed
+
+- **`Banner` `success` and `warning` text follows the theme** - the text drew
+  from the literal `emerald-900`/`amber-900` palette colours (`-200` in dark
+  mode), so it ignored the active theme. It now takes the `foreground` token,
+  like the `info` and `neutral` variants, and the bar tint, border and icon
+  still carry the state. The text reads at 4.5:1 or more on its own tint in
+  light and dark in every shipped theme, and a test now checks it.
+
+- Define Button for generated web renderers and share the class recipe with React and registry installs.
+- Correct the Button registry metadata to document native form submission when `type` is omitted.
+
+- **Glass muted text and input borders are one step stronger** (#1281) - web and
+  native share these two tokens, and the native regular tint needed more
+  contrast. Light `glass-muted-foreground` goes from `#404040` to `#393939` and
+  `glass-input` from `#595959` to `#535353`; dark `glass-muted-foreground` goes
+  from `#d4d4d4` to `#dddddd` and `glass-input` from `#a3a3a3` to `#b6b6b6`.
+  Muted text and input borders still belong on the dense tint on the web.
+
+- Heading examples and docs now come from its web definition and shared
+  typography recipe (#740).
+
+- **A RadialMenu danger item that waits for its second `activate` has a cue
+  beyond colour** (#679). Its description says to activate again: a hidden hint
+  joins the item's `aria-describedby` while it waits, and your own
+  `aria-describedby` stays. In forced colours the item also shows a dashed
+  `Highlight` outline with a gap, beside the `Highlight` fill.
+
+- **RadialMenu labels sit outside their circles** (#679), as OrbitalMenu's do,
+  on the line from the centre of the ring through the item. A neighbouring
+  circle no longer covers a label. The labels are outside the ring's own box,
+  so leave room around the menu. RadialMenu now runs on the ring helpers it
+  shares with OrbitalMenu, and its behaviour is otherwise unchanged. A hovered,
+  focused or waiting item now rises above its neighbours, and an item with
+  `aria-pressed` is styled as pressed. `diagnoseChildren` is exported only so
+  the registry copies of the menus can import it. It is `@internal` and not
+  supported API.
+
+- **Spread the preset's `content` into your Tailwind 3 `content`** - Tailwind 3
+  ignores a preset's `content` once the app sets its own, so classes only a
+  component uses (the `Banner` status colours, for one) were missing from the
+  app's CSS unless it listed the component files by hand. `uiPreset.content` is
+  now typed as a `string[]` of absolute globs over the installed package, so
+  `content: ["./app/**/*.{ts,tsx}", ...uiPreset.content]` works wherever the
+  package is installed. The installation docs show the pattern.
+
+- **ThresholdRing joins its classes with `cx`, so DataRing no longer bundles
+  tailwind-merge** (#1273). DataRing alone drops from 21,055 B to 4,747 B
+  minified (7,846 B to 2,148 B gzip), and ThresholdRing alone from 19,134 B to
+  2,866 B. Behaviour note: a `className` is now joined after the ring's own
+  `inline-block` instead of merged with it, and two conflicting classes in one
+  `className` both stay. A class that sets `display` still wins when it comes
+  later in Tailwind's stylesheet (`inline`, `flex`, `grid`, `hidden`); `block`
+  comes earlier than `inline-block`, so pass `!block`. Every class a
+  ThresholdRing or DataRing story renders is unchanged. The DataRing development
+  warning for children that are not a `DataRingSeries` now counts them in the
+  right number (`1 child that is not`, `2 children that are not`).
+
+### Added
+
+- Add an interactive recorded agent conversation with tool streaming, approval, edit, retry and failure scenarios, plus a guide to composing it from `@vllnt/ui-core/agent` events.
+- Let hosts centralize announcements across `ConversationMessages`, `AIToolCallDisplay` and `ApprovalRequest` while preserving each component's standalone announcements by default.
+
+- Add the optional `@vllnt/ui/adapters/ai-sdk` entry for projecting AI SDK chat messages and submitting tool approval decisions.
+- Allocate ordinal IDs for text and reasoning. Give each tool invocation its own call ID, separate from content IDs, and bind approvals to the invocation that requested them.
+- Keep tool approvals distinct when the SDK reuses an approval ID.
+- Check the live `Chat` before submitting an approval decision. Refuse decisions and acknowledgements when the SDK has multiple waiting requests with the same approval ID.
+
+- **ApprovalRequest composes edit and retry controls** (#672) - Pass an actions
+  slot for host-owned controls and an interrupt ID to keep the request pending
+  until the host acknowledges its decision. Focus returns after a failed send
+  or moves to the settled status.
+
+- **Custom conversation messages** (#672) - `ConversationMessages` accepts a
+  `renderMessage` callback for composing ordered assistant parts inside the
+  scrollable message log.
+
+- **DataRing** (#679) draws up to four concentric `ThresholdRing`s in one
+  chart. Each series is a labelled `role="meter"`, and a legend beside the
+  rings says every label and value in text. The legend has `aria-hidden`, so
+  assistive technology reads each series once; `legend="hidden"` renders no
+  legend. A series without a `value` shows "no data yet", and the rings and
+  rows keep their place when the value arrives. A `threshold` adds `, limit 80`
+  to the value text. Development builds warn once about a fifth series, a
+  series inside a Fragment or wrapper, and a `size` too small for its series.
+  `@vllnt/ui-native` ships the same props as stacked `Meter` bars, because
+  rings need `react-native-svg`.
+
+- **HoloPanel** (#679) is a titled panel for streamed or agent-made content.
+  The title is the visible heading and the panel's name, `depth` lifts it by
+  the offset of a depth role, and `phase` says loading, streaming, ready or
+  error in a status region, so a screen reader hears the phase and not every
+  streamed word. Panels nest, and `HOLO_MAX_GLASS_LAYERS` (3) caps the blurred
+  layers of a stack: a fourth panel draws solid and warns in development. It
+  turns solid with reduced transparency, more contrast, forced colours or
+  `material="solid"`. `@vllnt/ui-native` ships the same props, and a native
+  **GlassPanel**, the dense glass surface that `glass-panel` already had on the
+  web.
+
+- **IntentScope** and **useIntentTarget** (#680) bring intents from voice,
+  gesture or agent providers to the components below the scope. A component
+  registers what it does for `activate`, `dismiss`, `next` and `previous`, and
+  each intent runs the code a key runs. The newest active target answers. An
+  intent with a `target` label reaches a target that lists that label, matched
+  after Unicode normalisation, and the scope reports `"ignored"` through
+  `onIntent` when no target answers. Without a scope nothing listens, so a page
+  that never mounts one pays nothing. The web package copies the intent types
+  and `normalizeIntentTarget` from `@vllnt/ui-core/spatial`, because it ships
+  without the core; a test runs both on every code point. `@vllnt/ui-native`
+  ships the same two exports at `@vllnt/ui-native/intent-scope` and imports
+  them from the core.
+
+- **Marketing type scale** (#672) - set `data-type-scale="marketing"` on the
+  root element or on a wrapper to grow `Display` and `Heading` steps 1 to 4
+  with the viewport, from 390px to 1280px wide. `Display` goes from 36px to
+  60px, step 1 from 32px to 48px, step 2 from 26px to 36px, step 3 from 22px
+  to 30px and step 4 from 20px to 24px. Line height is 1.2 and the heading
+  weight is 600. The scale is generated from `typography.scales.marketing` in
+  `tokens.json` and redeclares the core variables, so no component changes.
+  Steps 5 and 6 and body text keep the app scale. Portals keep it only when the
+  attribute is on a wrapper; on the root they scale too. An app without the
+  attribute is unchanged. `styles.css` grows by 501 B, and the
+  `@vllnt/ui-core` `tokens.json` and `designTokens` gain a `scales` entry.
+
+- **OrbitalMenu** and **OrbitalMenuItem** (#679) put a toolbar of actions on
+  rings around a hub, always on screen. Eight items fill a ring and more rings
+  grow outward as the list does. The toolbar is a WAI-ARIA toolbar with one tab
+  stop: the arrow keys, Home and End move focus and wrap across rings, Enter and
+  Space run an item, and Tab leaves. Escape and a `dismiss` intent call
+  `onDismiss` and never hide the toolbar; the app decides what dismissing
+  means; Escape stops at the toolbar when `onDismiss` is set, so a dialog around
+  it stays open. `pressed` makes an item a toggle. The radius is pure CSS from
+  `--target-min`, so it grows with `data-input`, and the first ring matches
+  `polarRadius` from `@vllnt/ui-core/spatial`. Each ring past the first turns
+  half a slot from the ring inside and sits a label band beyond it, so labels of
+  up to seven characters stay clear of every item for one to sixteen items. An item with `tone="danger"`
+  needs two voice, gesture or agent `activate` intents within 5 seconds and
+  says so in a status message, in its own description and, in forced colours,
+  with a dashed `Highlight` outline; a tap or a key runs it at once. A pressed
+  item fills with the primary colours. The shared ring
+  helpers (`useDangerGate`, `useRingIntents`, `ringItem`, `RingFace`,
+  `ringConfirmation`) are exported for the next ring component.
+  `@vllnt/ui-native` ships the same props.
+
+- **RadialMenu** and **RadialMenuItem** (#679) place up to eight quick actions
+  on a ring around a point. The ring is a WAI-ARIA menu: the arrow keys, Home
+  and End move focus and wrap, Enter and Space run an item, Escape or Tab
+  closes, and focus returns to the element that held it. The radius is pure CSS
+  from `--target-min`, so it grows with `data-input` and matches `polarRadius`
+  from `@vllnt/ui-core/spatial`. An item with `tone="danger"` needs two voice,
+  gesture or agent `activate` intents within 5 seconds and says so in a status
+  message; a tap or a key runs it at once. `@vllnt/ui-native` ships the same
+  props.
+
+- **`Banner` `neutral` variant and `layout="card"`** - `neutral` is for a state
+  with no tone, such as "unknown" (`role="status"`; it shares the `info`
+  surface today). `layout` takes `bar` (the default, a full-width band) or
+  `card`, a contained block with a border on every side and rounded corners,
+  the same `layout` axis as `CookieConsent`.
+- **`statusIcons` and `StatusIndicator` `showIcon`** - `statusIcons` maps each
+  `StatusIndicator` tone to an icon: `success` to a check, `warning` to an
+  alert, `danger` to a cross, `info` to an info mark and `neutral` to a
+  question mark. `showIcon` draws the glyph in place of the dot, so a state
+  does not rest on colour alone, and an `icon` you pass still wins. A `Banner`
+  takes the same glyphs through its `icon` prop.
+
+- `AIToolCallDisplay` supports streamed output with a loading skeleton,
+  preliminary text, a final result slot, and readable failure and denial states.
+
+### Fixed
+
+- **Badge dots stay visible on filled variants** (#1262). On primary and
+  destructive fills, the dot uses the label colour in both themes.
+
+- Preserve the chosen tool output disclosure state when a running call completes, and theme tool status badges with semantic colors and the label type scale.
+
+- **Status icons keep 3:1 contrast on their pill or bar** - a `StatusIndicator`
+  with an `icon` keeps its tone tint instead of turning neutral, and the icon
+  reads at 3:1 or more in every tone, variant, theme and mode (on a `solid`
+  pill it takes the pill's text colour; it was 1.8:1 to 2.9:1 in the default
+  dark theme). The `Banner` `success` and `warning` icons, bar tint and border
+  now come from the `success` and `warning` theme tokens, so the `warning` icon
+  rises from 2.95:1 to 5.3:1 in the default light theme.
+
+- **ThresholdRing exposes its value to assistive technology** - the ring is now
+  a `role="meter"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and
+  `aria-valuetext` (a percentage by default; pass `aria-valuetext` to word it
+  your way). It was a `role="img"` with a name and no value. Nothing changes
+  visually.
+
+- **ThresholdRing** takes a numeric `stroke` in TypeScript. Its props were
+  intersected with the SVG `stroke` colour attribute, which typed the prop as
+  `undefined`.
+
+- **ThresholdRing arcs read at 3:1 on the page, and the notch shows on every
+  arc** (#679). The arcs now use the `success`, `warning` and `destructive`
+  theme tokens instead of fixed palette colors, which measured 2.1:1 (warning)
+  and 2.5:1 (success) in the light theme. The empty track uses the `border`
+  token (it was 1.1:1 as `secondary`): it is a decorative stroke, and every
+  tone reads at 3:1 or more against it. The threshold notch is a solid
+  `foreground` line over a `background` gap line, so it no longer disappears on
+  the neutral arc. Arc, track and notch draw in system colors under
+  forced-colors. A value that is not a finite number reads as `0` instead of
+  `NaN`.
+
 ## [0.5.0] - 2026-12-10
 
 Upgrading from 0.4.0: see [MIGRATION.md](./MIGRATION.md).
@@ -2385,6 +2609,8 @@ Endless animations such as spinners are not affected. The fix is planned for
 
 - Initial public publish to the public npm registry.
 
+[0.6.0]: https://github.com/vllnt/ui/releases/tag/v0.6.0
+[0.5.0]: https://github.com/vllnt/ui/releases/tag/v0.5.0
 [0.4.0]: https://github.com/vllnt/ui/releases/tag/v0.4.0
 [0.3.0]: https://github.com/vllnt/ui/releases/tag/v0.3.0
 [0.2.1]: https://github.com/vllnt/ui/releases/tag/v0.2.1
