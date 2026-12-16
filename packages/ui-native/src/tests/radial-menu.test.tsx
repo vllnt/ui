@@ -10,7 +10,7 @@ import {
   type RadialMenuProps,
 } from "../components/atoms/radial-menu/radial-menu";
 
-import { renderThemed, styleOf, themed } from "./test-utils";
+import { renderThemed, styleOf, themed, viewsWhere } from "./test-utils";
 
 const GAP = 8;
 const TARGET_MIN = 44;
@@ -271,6 +271,83 @@ describe("RadialMenu layout", () => {
     view.rerender(themed(ring({ anchorX: 120, anchorY: 80 })));
     expect(styleOf(screen.getByTestId("menu")).left).toBe(120);
     expect(styleOf(screen.getByTestId("menu")).top).toBe(80);
+  });
+});
+
+describe("RadialMenu labels", () => {
+  const HALF = TARGET_MIN / 2;
+  const REACH = HALF + GAP;
+  const LABEL_WIDTH = 96;
+
+  /** The label's box and text alignment, relative to the item it belongs to. */
+  function labelOf(name: string): {
+    readonly align: unknown;
+    readonly height: number;
+    readonly left: number;
+    readonly top: number;
+  } {
+    const text = styleOf(screen.getByText(name));
+    const [box] = viewsWhere(
+      item(name),
+      (style) => style.width === LABEL_WIDTH,
+    );
+    const place = styleOf(box);
+    return {
+      align: text.textAlign,
+      height: Number(text.lineHeight),
+      left: Number(place.left),
+      top: Number(place.top),
+    };
+  }
+
+  it("puts a right-hand item's label left-aligned, past its circle", () => {
+    renderThemed(ring());
+    const { align, height, left, top } = labelOf("Paste");
+    expect(align).toBe("left");
+    expect(left).toBeCloseTo(HALF + REACH, 3);
+    expect(left).toBeGreaterThan(TARGET_MIN);
+    expect(top).toBeCloseTo(HALF - height / 2, 3);
+  });
+
+  it("puts each label just outside its item, away from the centre", () => {
+    renderThemed(ring());
+    const { height } = labelOf("Copy");
+    const cases = [
+      ["Copy", "center", HALF - LABEL_WIDTH / 2, HALF - REACH - height],
+      ["Paste", "left", HALF + REACH, HALF - height / 2],
+      ["Archive", "center", HALF - LABEL_WIDTH / 2, HALF + REACH],
+      ["Cut", "right", HALF - REACH - LABEL_WIDTH, HALF - height / 2],
+    ] as const;
+    cases.forEach(([name, align, left, top]) => {
+      const label = labelOf(name);
+      expect(label.align).toBe(align);
+      expect(label.left).toBeCloseTo(left, 3);
+      expect(label.top).toBeCloseTo(top, 3);
+    });
+  });
+
+  it("puts a label between two sides at the matching corner", () => {
+    renderThemed(
+      <RadialMenu defaultOpen label="Quick actions">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((number) => (
+          <RadialMenuItem
+            key={number}
+            label={`Item ${number}`}
+            value={`item-${number}`}
+          />
+        ))}
+      </RadialMenu>,
+    );
+    const { height } = labelOf("Item 1");
+    const lean = REACH * Math.SQRT1_2;
+    const upperRight = labelOf("Item 2");
+    expect(upperRight.align).toBe("left");
+    expect(upperRight.left).toBeCloseTo(HALF + lean, 3);
+    expect(upperRight.top).toBeCloseTo(HALF - lean - height, 3);
+    const lowerLeft = labelOf("Item 6");
+    expect(lowerLeft.align).toBe("right");
+    expect(lowerLeft.left).toBeCloseTo(HALF - lean - LABEL_WIDTH, 3);
+    expect(lowerLeft.top).toBeCloseTo(HALF + lean, 3);
   });
 });
 

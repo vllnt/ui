@@ -99,6 +99,8 @@ Items sit on a ring clockwise from `startAngle`, in degrees from the top. `sweep
 
 Each item is a circle `--target-min` wide: 24 px for a pointer, 44 px for touch and 60 px in a spatial mode, set by `data-input` on the root. The radius is plain CSS, so it follows the input mode with no script, and keeps neighbouring circles 8 px apart. Without `anchorX` and `anchorY` the ring is centred in its positioned parent. With both, it is centred on that point of the viewport.
 
+Each label sits outside its circle, on the line from the centre of the ring through the item. It is outside the ring's own box, so leave room around the menu. For one to eight items in every input mode, and on arcs of 90°, 180° and 270°, a short label such as `Item 8` touches no circle and no other label, and eight items with their labels fit a 375 px phone. Hovering or focusing an item brings it and its label above its neighbours.
+
 The menu draws at most eight items. A ninth item and a child that is not a `RadialMenuItem` draw nothing, and development builds warn once about each. Put each `RadialMenuItem` directly inside `RadialMenu`, not in a Fragment or a wrapper.
 
 ## Disabled item
@@ -153,4 +155,4 @@ Without an `IntentScope` nothing listens. The menu works by key and pointer alon
 
 ## Native
 
-`@vllnt/ui-native` ships a `RadialMenu` and `IntentScope` with the same props and the same four intents. The ring uses `polarAngles` and `polarRadius` from `@vllnt/ui-core/spatial`, each item is an `InteractivePressable` of at least 44 pt, and the screen reader reaches `activate`, `dismiss`, `increment` and `decrement` as accessibility actions.
+`@vllnt/ui-native` ships a `RadialMenu` and `IntentScope` with the same props and the same four intents. The ring uses `polarAngles` and `polarRadius` from `@vllnt/ui-core/spatial`, each item is an `InteractivePressable` of at least 44 pt, each label sits outside its circle as on the web, and the screen reader reaches `activate`, `dismiss`, `increment` and `decrement` as accessibility actions.

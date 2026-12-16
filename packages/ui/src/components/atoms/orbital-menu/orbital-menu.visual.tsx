@@ -5,6 +5,10 @@ import { polarRadius } from "@vllnt/ui-core/spatial";
 import type { Page } from "playwright";
 
 import { expectRendered, test } from "../../../../playwright/ct";
+import {
+  labelClashes,
+  measureLabels,
+} from "../../../../playwright/ring-labels";
 
 import { OrbitPreview, ToolbarPreview } from "./orbital-menu.visual.fixture";
 
@@ -87,49 +91,7 @@ async function measure(page: Page): Promise<Geometry> {
   });
 }
 
-type Box = {
-  readonly bottom: number;
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-};
-
-/** The box of every item's circle and of every item's label, in list order. */
-async function measureLabels(
-  page: Page,
-): Promise<{ readonly circles: Box[]; readonly labels: Box[] }> {
-  return page.evaluate(() => {
-    const buttons = [...document.querySelectorAll('[role="toolbar"] button')];
-    const box = (element: Element): Box => {
-      const { bottom, left, right, top } = element.getBoundingClientRect();
-      return { bottom, left, right, top };
-    };
-    return {
-      circles: buttons.map(box),
-      labels: buttons.map((button) => {
-        const label = [...button.querySelectorAll("span")].at(-1);
-        if (label === undefined) throw new Error("an item has no label");
-        return box(label);
-      }),
-    };
-  });
-}
-
-const intersects = (first: Box, second: Box): boolean =>
-  first.left < second.right &&
-  second.left < first.right &&
-  first.top < second.bottom &&
-  second.top < first.bottom;
-
-/** Whether a label's box reaches into the round face of an item, whose box is its bounding square. */
-function reachesCircle(label: Box, circle: Box): boolean {
-  const radius = (circle.right - circle.left) / 2;
-  const x = circle.left + radius;
-  const y = circle.top + radius;
-  const nearestX = Math.min(Math.max(x, label.left), label.right);
-  const nearestY = Math.min(Math.max(y, label.top), label.bottom);
-  return Math.hypot(x - nearestX, y - nearestY) < radius;
-}
+const ITEMS = '[role="toolbar"] button';
 
 /** Whether a press at the middle and at four points inside each item's circle lands on that item. */
 async function pressesLand(page: Page): Promise<boolean[]> {
@@ -157,7 +119,7 @@ async function pressesLand(page: Page): Promise<boolean[]> {
  * The radius each item should sit at, in list order: a ring of up to eight at
  * the larger of `polarRadius` for its size and one step beyond the ring inside
  * it, where a step is `targetMin` plus the gap. Each ring past the first adds
- * a band of 2rem (32 px) for the labels of the ring inside it.
+ * a band of 3rem (48 px) for the labels of the ring inside it.
  */
 function expectedRadii(count: number, targetMin: number): number[] {
   const step = targetMin + GAP;
@@ -249,24 +211,9 @@ test.describe("OrbitalMenu Visual", () => {
       await setMode(page, mode);
       for (let count = 1; count <= 2 * RING_SIZE; count += 1) {
         await component.update(<OrbitPreview count={count} />);
-        const { circles, labels } = await measureLabels(page);
-        expect(labels).toHaveLength(count);
-        const clashes: string[] = [];
-        for (const [index, label] of labels.entries()) {
-          for (const [at, circle] of circles.entries()) {
-            if (reachesCircle(label, circle))
-              clashes.push(
-                `${count} items: label ${index + 1} meets circle ${at + 1}`,
-              );
-          }
-          for (const [at, other] of labels.entries()) {
-            if (at > index && intersects(label, other))
-              clashes.push(
-                `${count} items: label ${index + 1} meets label ${at + 1}`,
-              );
-          }
-        }
-        expect(clashes).toEqual([]);
+        const boxes = await measureLabels(page, ITEMS);
+        expect(boxes.labels).toHaveLength(count);
+        expect(labelClashes(boxes, `${count} items`)).toEqual([]);
       }
     });
   }
@@ -431,7 +378,7 @@ test.describe("OrbitalMenu Visual on a phone", () => {
     const component = await mount(<OrbitPreview count={8} />);
     await expectRendered(component);
     await setMode(page, "touch");
-    const { circles, labels } = await measureLabels(page);
+    const { circles, labels } = await measureLabels(page, ITEMS);
     for (const box of [...circles, ...labels]) {
       expect(box.left).toBeGreaterThanOrEqual(0);
       expect(box.right).toBeLessThanOrEqual(375);
@@ -451,7 +398,7 @@ test.describe("OrbitalMenu Visual on a phone", () => {
     const component = await mount(<OrbitPreview count={16} />);
     await expectRendered(component);
     await setMode(page, "touch");
-    const { circles, labels } = await measureLabels(page);
+    const { circles, labels } = await measureLabels(page, ITEMS);
     expect(circles).toHaveLength(16);
     for (const box of circles) {
       expect(box.left).toBeGreaterThanOrEqual(0);

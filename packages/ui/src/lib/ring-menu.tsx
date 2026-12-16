@@ -122,6 +122,14 @@ export type RingIntents = {
  * danger gate lets it through. When no item can run, the menu takes `dismiss`
  * and nothing else, so the scope reports the rest as ignored.
  *
+ * A handler returns nothing, so the scope reports `handled` for every intent
+ * it hands to `activate`. While the menu is active that is true, because the
+ * scope offers a label of an enabled item and every enabled item has its
+ * button. The button can be missing while the menu closes, before the scope
+ * drops this target. An `activate` that lands then runs nothing and is still
+ * reported `handled`. Fixing that means letting a handler say "nothing ran",
+ * which changes the public `IntentHandlers` type, so the guard stays quiet.
+ *
  * @internal
  */
 export function useRingIntents({
@@ -197,6 +205,58 @@ export function ringConfirmation(
 ): string {
   const row = rows.find(({ key }) => key === pending);
   return row === undefined ? "" : `${row.item.label}. ${RING_CONFIRM_HINT}`;
+}
+
+const warned = /* @__PURE__ */ new Set<string>();
+
+const warnOnce = (message: string): void => {
+  if (!warned.has(message)) {
+    warned.add(message);
+    console.warn(message);
+  }
+};
+
+/** What {@link diagnoseChildren} needs to read the children of a ring menu. */
+export type RingChildren = {
+  /** The name of the menu, such as `"RadialMenu"`. Its item part is `<component>Item`. */
+  readonly component: string;
+  /** The children the menu got, from `Children.toArray`. */
+  readonly found: readonly ReactNode[];
+  /** Whether a child is an item part of the menu. */
+  readonly isItem: (child: ReactNode) => boolean;
+  /** The menu's `label`, which names it in the warning. */
+  readonly label: string;
+  /** The most items the menu draws. Leave it out for a menu that draws them all. */
+  readonly max?: number;
+};
+
+/**
+ * Warns once per message about a child the menu draws nothing for: a child
+ * that is not an item part, such as one inside a Fragment or a wrapper, and an
+ * item past `max`. Call it behind a development-build check.
+ *
+ * @internal
+ */
+export function diagnoseChildren({
+  component,
+  found,
+  isItem,
+  label,
+  max,
+}: RingChildren): void {
+  const items = found.filter((child) => isItem(child)).length;
+  const part = `${component}Item`;
+  if (max !== undefined && items > max) {
+    warnOnce(
+      `[${component}] "${label}" has ${items} items; the menu draws the first ${max}. Use a list for more.`,
+    );
+  }
+  const hidden = found.length - items;
+  if (hidden === 0) return;
+  const one = hidden === 1;
+  warnOnce(
+    `[${component}] "${label}" has ${hidden} ${one ? "child that is" : "children that are"} not ${"AEIOU".includes(part.slice(0, 1)) ? "an" : "a"} ${part}, so the menu draws ${one ? "it" : "none of them"}. Put each ${part} directly inside ${component}, not in a Fragment or a wrapper.`,
+  );
 }
 
 /** What {@link ringItem} needs to dress a button as a ring item. */
