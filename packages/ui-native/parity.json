@@ -1492,6 +1492,14 @@
       "reason": "Canvas workspace family. Pointer-first canvas: web-only for 0.1.0, revisit with spatial."
     },
     {
+      "name": "orbital-menu",
+      "level": "atoms",
+      "status": "native-0.1.0",
+      "category": "overlays",
+      "source": "src/components/atoms/orbital-menu/orbital-menu.tsx",
+      "note": "Same rings, toggles, intents and two-step danger gate as the web toolbar. Native leaves Tab to the platform: only the arrows, Home, End, Enter, Space and Escape act on a hardware key."
+    },
+    {
       "name": "order-book",
       "level": "atoms",
       "status": "later",

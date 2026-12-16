@@ -1,4 +1,4 @@
 ---
 type: Added
 ---
-- Total component count: **336** (up from 333).
+- Total component count: **337** (up from 333).

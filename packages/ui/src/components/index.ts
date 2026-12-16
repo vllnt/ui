@@ -241,6 +241,12 @@ export {
   type RadialMenuItemProps,
   type RadialMenuProps,
 } from "./atoms/radial-menu/radial-menu";
+export {
+  OrbitalMenu,
+  OrbitalMenuItem,
+  type OrbitalMenuItemProps,
+  type OrbitalMenuProps,
+} from "./atoms/orbital-menu/orbital-menu";
 export { Slider } from "./atoms/slider/slider";
 export { Toggle, toggleVariants } from "./atoms/toggle/toggle";
 export {

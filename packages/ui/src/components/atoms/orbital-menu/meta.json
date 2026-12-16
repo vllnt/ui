@@ -1,0 +1,6 @@
+{
+  "a11y": {
+    "aria": ["role=toolbar", "aria-label", "aria-pressed", "role=status"],
+    "notes": "A WAI-ARIA toolbar with one tab stop. Arrow keys, Home and End move between items and wrap, Enter and Space run the focused item, Tab leaves, and Escape asks the app to dismiss; the toolbar stays on screen. Each item's visible text is its accessible name, and `pressed` sets aria-pressed on a toggle. A voice, gesture or agent intent runs the same actions; a danger item asks for a second activate within 5 seconds and says so in a status message."
+  }
+}
