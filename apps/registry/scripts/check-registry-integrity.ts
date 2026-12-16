@@ -147,8 +147,8 @@ for (const item of registry.items) {
   if (
     item.native &&
     (item.native.package !== "@vllnt/ui-native" ||
-      item.native.channel !== "canary" ||
-      item.native.status !== "experimental" ||
+      item.native.channel !== "stable" ||
+      item.native.status !== "stable" ||
       item.native.availability !== nativeRegistry.availability ||
       !["native-adapted", "portable-options"].includes(
         item.native.compatibility ?? "",

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Banner, BannerAction } from "./banner";
+import { Banner, BannerAction, bannerVariants } from "./banner";
 
 const clickDismiss = () => {
   fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
@@ -36,6 +36,7 @@ describe("Banner", () => {
 
   it.each([
     ["info", "status"],
+    ["neutral", "status"],
     ["success", "status"],
     ["warning", "alert"],
     ["destructive", "alert"],
@@ -45,18 +46,57 @@ describe("Banner", () => {
   });
 
   it.each(["success", "warning"] as const)(
-    "draws the %s bar and icon from theme tokens",
+    "draws the %s bar, text and icon from theme tokens",
     (variant) => {
       const { container } = render(<Banner variant={variant}>x</Banner>);
       const classes = container.firstElementChild?.className ?? "";
       expect(classes).toContain(`border-${variant}/40`);
       expect(classes).toContain(`bg-${variant}/10`);
       expect(classes).toContain(`[&_svg]:text-${variant}`);
-      expect(classes).not.toMatch(
-        /(?:bg|border|\[&_svg\]:text)-(?:amber|emerald)-/,
-      );
+      expect(container.firstElementChild).toHaveClass("text-foreground");
+      expect(classes).not.toMatch(/(?:amber|emerald)-/);
     },
   );
+
+  it("draws the neutral banner and icon from theme tokens", () => {
+    const { container } = render(<Banner variant="neutral">x</Banner>);
+    expect(container.firstElementChild).toHaveClass(
+      "border-border",
+      "bg-muted",
+      "text-foreground",
+      "[&_svg]:text-muted-foreground",
+    );
+  });
+
+  it("is a full-width bar with a bottom edge by default", () => {
+    const { container } = render(<Banner>x</Banner>);
+    expect(container.firstElementChild).toHaveClass("w-full", "border-b");
+    expect(container.firstElementChild).not.toHaveClass("rounded-lg");
+    expect(bannerVariants()).toBe(bannerVariants({ layout: "bar" }));
+  });
+
+  it.each(["destructive", "info", "neutral", "success", "warning"] as const)(
+    "draws a %s card as a rounded block with a border on every side",
+    (variant) => {
+      const { container } = render(
+        <Banner layout="card" variant={variant}>
+          x
+        </Banner>,
+      );
+      expect(container.firstElementChild).toHaveClass("rounded-lg", "border");
+      expect(container.firstElementChild).not.toHaveClass("border-b");
+    },
+  );
+
+  it("keeps the role and the dismiss control in the card layout", () => {
+    render(
+      <Banner dismissible layout="card" variant="warning">
+        x
+      </Banner>,
+    );
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
+  });
 
   it("honors a caller-provided role override", () => {
     render(

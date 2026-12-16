@@ -11,6 +11,7 @@ import { getAiSeo } from "@/lib/ai-seo";
 import { getComponentContent } from "@/lib/component-content";
 import { componentMeta } from "@/lib/component-meta";
 import { getComponentSeo } from "@/lib/component-seo";
+import { nativeRegistry } from "@/lib/native-registry";
 import { ogPlatforms, pageMetadata } from "@/lib/og";
 import { getPlatform } from "@/lib/platform";
 import { findComponent, registry } from "@/lib/registry";
@@ -154,7 +155,7 @@ export default async function ComponentPage(props: Props) {
   });
   const installCommand =
     platform === "native" && component.native
-      ? t("nativeSourceOnlyCommand")
+      ? nativeRegistry.installation.command
       : `pnpm dlx shadcn@latest add https://ui.vllnt.com/r/${component.name}.json`;
   const mdxKit = buildComponentMdxKit({
     component,

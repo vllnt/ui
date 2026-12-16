@@ -16,11 +16,11 @@ const baseComponent = {
 
 const nativeMetadata = {
   availability: "source",
-  channel: "canary",
+  channel: "stable",
   compatibility: "portable-options",
   package: "@vllnt/ui-native",
   source: "src/components/atoms/button/button.tsx",
-  status: "experimental",
+  status: "stable",
 } as const;
 
 describe("registry choice dependencies", () => {
@@ -67,7 +67,7 @@ describe("registry component platforms", () => {
     ]);
   });
 
-  it("accepts matching experimental native metadata and examples", () => {
+  it("accepts matching stable native metadata and examples", () => {
     const parsed = registryComponentSchema.parse({
       ...baseComponent,
       examples: [

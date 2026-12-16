@@ -1,5 +1,14 @@
 import * as React from "react";
 
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleHelp,
+  CircleX,
+  Info,
+  type LucideIcon,
+} from "lucide-react";
+
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
@@ -156,6 +165,29 @@ const iconVariants = /* @__PURE__ */ cva(
   },
 );
 
+/** A tone of {@link StatusIndicator}. */
+export type StatusTone = NonNullable<
+  VariantProps<typeof statusIndicatorVariants>["tone"]
+>;
+
+/**
+ * The glyph of each tone, which `showIcon` draws and which a `Banner` `icon`
+ * can reuse. A service that is up is `success`, one that is slow is `warning`,
+ * one that is down is `danger`, one under maintenance is `info` and one with
+ * no reading is `neutral`.
+ *
+ * @example
+ * const Glyph = statusIcons.warning;
+ * <Banner icon={<Glyph />} variant="warning">Degraded performance.</Banner>
+ */
+export const statusIcons = {
+  danger: CircleX,
+  info: Info,
+  neutral: CircleHelp,
+  success: CircleCheck,
+  warning: CircleAlert,
+} as const satisfies Record<StatusTone, LucideIcon>;
+
 /** Props for the {@link StatusIndicator} component. */
 export type StatusIndicatorProps = React.HTMLAttributes<HTMLSpanElement> &
   VariantProps<typeof statusIndicatorVariants> & {
@@ -164,18 +196,21 @@ export type StatusIndicatorProps = React.HTMLAttributes<HTMLSpanElement> &
      * tint and the tone colours the icon alone, so the label stays foreground
      * (a `solid` pill draws the icon in its label colour). The icon reads at
      * 3:1 on the pill in every tone and variant. Decorative (`aria-hidden`):
-     * give an indicator with no label an `aria-label`.
+     * give an indicator with no label an `aria-label`. Wins over `showIcon`.
      */
     icon?: React.ReactNode;
     label?: string;
     pulse?: boolean;
     showDot?: boolean;
+    /** Draws the tone's glyph from {@link statusIcons} in place of the dot. */
+    showIcon?: boolean;
   };
 
 /**
- * Status pill: a dot or an `icon`, then a label.
+ * Status pill: a dot, a glyph (`showIcon`) or an `icon`, then a label.
  * @example
  * <StatusIndicator tone="success">Operational</StatusIndicator>
+ * <StatusIndicator showIcon tone="danger">Down</StatusIndicator>
  * <StatusIndicator icon={<CircleAlert />} tone="warning">Degraded</StatusIndicator>
  */
 const StatusIndicator = /* @__PURE__ */ named(
@@ -188,6 +223,7 @@ const StatusIndicator = /* @__PURE__ */ named(
     pulse = false,
     ref: reference,
     showDot = true,
+    showIcon = false,
     size,
     tone,
     variant,
@@ -197,18 +233,20 @@ const StatusIndicator = /* @__PURE__ */ named(
     const pulseClass = pulse
       ? "animate-pulse motion-reduce:animate-none"
       : undefined;
+    const Glyph = statusIcons[tone ?? "neutral"];
+    const mark = icon ?? (showIcon ? <Glyph /> : undefined);
 
     return (
       <span
         className={cn(
           statusIndicatorVariants({ size, tone, variant }),
-          icon && variant !== "solid" && "text-foreground",
+          mark && variant !== "solid" && "text-foreground",
           className,
         )}
         ref={reference}
         {...props}
       >
-        {icon ? (
+        {mark ? (
           <span
             aria-hidden="true"
             className={cn(
@@ -217,7 +255,7 @@ const StatusIndicator = /* @__PURE__ */ named(
               pulseClass,
             )}
           >
-            {icon}
+            {mark}
           </span>
         ) : showDot ? (
           <span

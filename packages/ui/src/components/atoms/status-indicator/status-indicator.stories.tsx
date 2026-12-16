@@ -123,3 +123,23 @@ export const IconMatrix: Story = {
     </div>
   ),
 };
+
+/**
+ * `showIcon` draws the glyph of each tone from `statusIcons`, so a state does
+ * not rest on colour alone. The glyph reads at 3:1 or more in light and dark.
+ */
+export const StatusGlyphs: Story = {
+  render: () => (
+    <div className="grid gap-3">
+      {(["outline", "soft", "solid"] as const).map((variant) => (
+        <div className="flex flex-wrap gap-3" key={variant}>
+          {MATRIX_TONES.map(([tone, text]) => (
+            <StatusIndicator key={tone} showIcon tone={tone} variant={variant}>
+              {text}
+            </StatusIndicator>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};

@@ -39,7 +39,7 @@ Utilisez `@vllnt/ui/themes/default.css` pour charger uniquement les variables de
 
 Si vous importez `FlowDiagram` depuis le paquet et que votre version exporte `@vllnt/ui/flow-diagram.css`, importez cette feuille de style une seule fois au point d'entree de l'application.
 
-Ajoutez le preset Tailwind de `@vllnt/ui`. Listez le code source de votre application et les composants compiles du paquet dans `content`, car Tailwind 3 ignore le `content` d'un preset quand votre configuration definit le sien.
+Ajoutez le preset Tailwind de `@vllnt/ui`. Listez le code source de votre application dans `content`, puis ajoutez `...uiPreset.content`, car Tailwind 3 ignore le `content` d'un preset quand votre configuration definit le sien. `uiPreset.content` designe les composants compiles du paquet ou qu'il soit installe (remonte, lie ou imbrique), ce qu'un chemin relatif `./node_modules/...` ne peut pas faire quand le paquet est remonte dans un dossier parent.
 
 ```ts
 // tailwind.config.ts
@@ -51,7 +51,7 @@ export default {
     "./app/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
-    "./node_modules/@vllnt/ui/dist/**/*.js",
+    ...uiPreset.content,
   ],
 };
 ```
@@ -104,7 +104,7 @@ export default {
     "./app/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
-    "./node_modules/@vllnt/ui/dist/**/*.js",
+    ...uiPreset.content,
   ],
 };
 ```

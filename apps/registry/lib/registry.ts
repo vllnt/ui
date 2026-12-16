@@ -39,11 +39,11 @@ const componentPlatformsSchema = z
 
 const nativeRendererSchema = z.object({
   availability: z.enum(["package", "source"]),
-  channel: z.literal("canary"),
+  channel: z.literal("stable"),
   compatibility: z.enum(["native-adapted", "portable-options"]),
   package: z.literal("@vllnt/ui-native"),
   source: z.string(),
-  status: z.literal("experimental"),
+  status: z.literal("stable"),
 });
 
 const stabilitySchema = z.enum([

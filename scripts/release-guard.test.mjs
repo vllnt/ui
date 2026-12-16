@@ -147,7 +147,9 @@ test("checked-in bases, availability and stable install pin remain coherent", ()
   const native = JSON.parse(read("packages/ui-native/registry.json"));
   assert.equal(native.availability, "package");
   assert.equal(native.installation.available, true);
-  assert.equal(native.installation.command, "pnpm add @vllnt/ui-native@canary");
+  assert.equal(native.installation.command, "pnpm add @vllnt/ui-native");
+  assert.equal(native.channel, "stable");
+  assert.equal(native.status, "stable");
   assert.match(read("apps/registry/scripts/inline-component-source.ts"), /PUBLISHED_VERSION = "0\.5\.0"/);
 });
 test("workflow guards precede mutations and channels stay explicit", () => {

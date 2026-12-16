@@ -5,6 +5,8 @@ import * as React from "react";
 
 import { demoPlay } from "../../../../.storybook/demo";
 
+import { statusIcons } from "../status-indicator/status-indicator";
+
 import { Banner, BannerAction } from "./banner";
 
 const meta = {
@@ -14,9 +16,13 @@ const meta = {
     variant: "info",
   },
   argTypes: {
+    layout: {
+      control: "inline-radio",
+      options: ["bar", "card"],
+    },
     variant: {
       control: "select",
-      options: ["info", "warning", "success", "destructive"],
+      options: ["info", "neutral", "warning", "success", "destructive"],
     },
   },
   component: Banner,
@@ -47,6 +53,42 @@ export const Destructive: Story = {
     children: "Payment failed. Update billing info.",
     variant: "destructive",
   },
+};
+
+/** A state with no tone, such as "unknown". It shares the `info` surface. */
+export const Neutral: Story = {
+  args: {
+    children: "No reading yet for this service.",
+    variant: "neutral",
+  },
+};
+
+const CARD_VARIANTS = [
+  ["info", "info", "Version 2.0 is out. Read the release notes."],
+  ["neutral", "neutral", "No reading yet for this service."],
+  ["success", "success", "All systems operational."],
+  ["warning", "warning", "Scheduled maintenance tonight at 11pm UTC."],
+  ["destructive", "danger", "Payment failed. Update billing info."],
+] as const;
+
+/**
+ * `layout="card"` is a contained block: a border on every side, rounded
+ * corners and the bar's padding. The default `bar` spans the full width.
+ * Each card takes the glyph of its state from `statusIcons`.
+ */
+export const Card: Story = {
+  render: () => (
+    <div className="flex w-[28rem] max-w-full flex-col gap-2">
+      {CARD_VARIANTS.map(([variant, tone, text]) => {
+        const Glyph = statusIcons[tone];
+        return (
+          <Banner icon={<Glyph />} key={variant} layout="card" variant={variant}>
+            {text}
+          </Banner>
+        );
+      })}
+    </div>
+  ),
 };
 
 export const Dismissible: Story = {

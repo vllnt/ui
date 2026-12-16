@@ -8,7 +8,7 @@ vllnt/ui/
 │   ├── design/              # authored tokens + portable contracts + generator
 │   ├── ui-core/             # @vllnt/ui-core — generated, platform-neutral data
 │   ├── ui/                  # @vllnt/ui — stable React DOM renderer
-│   └── ui-native/           # @vllnt/ui-native — experimental RN renderer
+│   └── ui-native/           # @vllnt/ui-native — RN renderer
 ├── apps/
 │   ├── registry/            # Next.js docs + platform-aware registry
 │   └── native-catalog/      # private Expo integration consumer
@@ -22,12 +22,12 @@ vllnt/ui/
 | Package | Purpose | Release policy |
 |---------|---------|----------------|
 | `@vllnt/ui` | React DOM components using ui-sdk, Tailwind CSS, and CVA | Public `latest` + canary |
-| `@vllnt/ui-core` | Framework-free tokens, native theme values, and portable option contracts | Experimental canary only |
-| `@vllnt/ui-native` | React Native components using native primitives and `StyleSheet` | Experimental canary only |
+| `@vllnt/ui-core` | Framework-free tokens, native theme values, and portable option contracts | Public `latest` + canary |
+| `@vllnt/ui-native` | React Native components using native primitives and `StyleSheet` | Public `latest` + canary |
 | `@vllnt/ui-registry` | Docs, shadcn feed, search, and MCP | Private; deployed |
 | `@vllnt/ui-native-catalog` | Expo integration and Metro bundle proof | Private; CI only |
 
-`@vllnt/ui` does not depend on the experimental packages. Its exports, CSS entry points, DOM behavior, and stable release path remain unchanged. The native renderer depends on `@vllnt/ui-core`, never on the web renderer. The registry is the first private consumer of core metadata.
+`@vllnt/ui` does not depend on the native packages. Its exports, CSS entry points, DOM behavior, and stable release path remain unchanged. The native renderer depends on `@vllnt/ui-core`, never on the web renderer. The registry is the first private consumer of core metadata.
 
 External contributor tooling still comes from `@vllnt/eslint-config` and `@vllnt/typescript`. The web renderer uses React 19, ui-sdk (`@ui-sdk/react` + `@ui-sdk/core`), Tailwind CSS, and CVA; the native renderer uses React 19 and React Native primitives. `tsup` builds libraries, Next.js builds the registry, and Expo/Metro validates the native integration.
 

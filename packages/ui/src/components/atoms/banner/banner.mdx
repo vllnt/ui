@@ -5,7 +5,7 @@ import * as Stories from './banner.stories'
 
 # Banner
 
-Full-width announcement bar for trial warnings, maintenance notices, and upgrade prompts. Maps the `warning` and `destructive` variants to `role="alert"` and other variants to `role="status"`.
+Full-width announcement bar for trial warnings, maintenance notices, and upgrade prompts. Set `layout="card"` for a contained block in a column of content. Maps the `warning` and `destructive` variants to `role="alert"` and other variants to `role="status"`.
 
 <Primary />
 
@@ -46,6 +46,7 @@ Props: `BannerProps`
 | `dismissLabel` | `string` | No | - |
 | `icon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `id` | `string` | No | - |
+| `layout` | `"bar" \| "card"` | No | `bar`, `card` |
 | `onDismiss` | `() => void` | No | Callback function |
 | `persistDismissal` | `boolean` | No | `true` or `false` |
 
@@ -60,15 +61,49 @@ Also accepts all native `<div>` element props and the variant prop `variant`.
 | Value | Default | ARIA role |
 | ----- | ------- | --------- |
 | `info` | Yes | `status` |
+| `neutral` | - | `status` |
 | `success` | - | `status` |
 | `warning` | - | `alert` |
 | `destructive` | - | `alert` |
+
+`neutral` is for a state with no tone, such as "unknown". It shares the `info` surface today and differs in meaning: use `neutral` for a state and keep `info` for an announcement.
+
+<Canvas of={Stories.Neutral} sourceState="shown" />
 
 <Canvas of={Stories.Warning} sourceState="shown" />
 
 <Canvas of={Stories.Success} sourceState="shown" />
 
 <Canvas of={Stories.Destructive} sourceState="shown" />
+
+### layout
+
+| Value | Default | Shape |
+| ----- | ------- | ----- |
+| `bar` | Yes | Full-width band with a bottom edge, for the top of a page |
+| `card` | - | Contained block with a border on every side and rounded corners, for a column of content |
+
+Both layouts use the same variants, padding, icon slot and dismiss control. The `card` border and corners come from theme tokens, so they follow the theme's radius.
+
+<Canvas of={Stories.Card} sourceState="shown" />
+
+### Icons
+
+The icon sits left of the message and reads at 3:1 or more on its own background in every variant, in light and dark (`src/lib/status-icon-contrast.test.tsx`). To show a state's glyph, pass one from `statusIcons`, the same map `StatusIndicator` uses for `showIcon`:
+
+```tsx
+import { Banner, statusIcons } from '@vllnt/ui'
+
+const Glyph = statusIcons.warning
+
+<Banner icon={<Glyph />} variant="warning">
+  Degraded performance.
+</Banner>
+```
+
+The `statusIcons` keys are `StatusIndicator` tones, so a `destructive` Banner takes `statusIcons.danger`; `info`, `neutral`, `success` and `warning` share their name.
+
+<Canvas of={Stories.WithIcon} sourceState="shown" />
 
 ### Dismissible
 

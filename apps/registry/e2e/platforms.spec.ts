@@ -88,7 +88,7 @@ test.describe("platform-aware component discovery", () => {
     );
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      /React Native.*0\.4\.0.*Source-only/,
+      /React Native components in @vllnt\/ui-native/,
     );
     const structuredData = (
       await page.locator('script[type="application/ld+json"]').allTextContents()

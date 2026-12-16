@@ -99,8 +99,9 @@ import uiPreset from "@vllnt/ui/tailwind-preset";
 export default {
   presets: [uiPreset],
   // Tailwind 3 ignores a preset's `content` once you set your own: list your
-  // source and the package's compiled components.
-  content: ["./src/**/*.{ts,tsx}", "./node_modules/@vllnt/ui/dist/**/*.js"],
+  // source, then spread the preset's `content` (the package's compiled
+  // components, wherever they are installed).
+  content: ["./src/**/*.{ts,tsx}", ...uiPreset.content],
 };
 ```
 

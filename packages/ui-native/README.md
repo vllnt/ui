@@ -9,19 +9,19 @@ The installed package carries the docs for its own version. Start at `node_modul
 ## Install
 
 ```bash
-pnpm add @vllnt/ui-native@canary @vllnt/ui-core@canary
+pnpm add @vllnt/ui-core @vllnt/ui-native
 ```
 
 `@vllnt/ui-native` pins the exact `@vllnt/ui-core` version it was built with. Peers: `react >=19.1.0 <20` and `react-native >=0.81.0 <1`. It works in Expo; the private catalog app in `apps/native-catalog` is the reference consumer.
 
-- `canary` is published from every native change on `main` as `<next>-canary.<run>.sha<commit>`. It is the supported install today.
-- Stable releases are published from `ui-native-vX.Y.Z` tags by `native-release.yml`, with npm provenance, and move `latest`. Until the first one, `latest` points at an old name-reservation build: do not install it.
+- `latest` is the stable release. It is published from `ui-native-vX.Y.Z` tags by `native-release.yml`, with npm provenance, and a plain `pnpm add` installs it.
+- `canary` is the preview channel: it is published from every native change on `main` as `<next>-canary.<run>.sha<commit>`, ahead of the next stable release. Install the pair with `pnpm add @vllnt/ui-core@canary @vllnt/ui-native@canary`.
 
 Every canary pair is validated from the npm tarballs before it counts: a clean Expo app and a copy of the catalog install it (with the 7-day package-age gate), typecheck, run the Jest and accessibility suites, and export for iOS and Android. See [releasing](../../docs/RELEASING.md).
 
 ## Current availability
 
-- 175 native component modules are listed in [`registry.json`](registry.json). [`docs/native/PARITY.md`](../../docs/native/PARITY.md) maps every web component to its native status and lists the documented props gaps.
+- 184 native component modules are listed in [`registry.json`](registry.json). [`docs/native/PARITY.md`](../../docs/native/PARITY.md) maps every web component to its native status and lists the documented props gaps.
 - Every interactive component uses `InteractivePressable` (rest, hover, focus-visible, pressed, selected and disabled from one state set, a 44-point minimum target, and a non-colour selected border), and every animation respects reduced motion.
 - Validation is Jest plus Metro exports. Real-device, VoiceOver and TalkBack passes are not yet part of the release gate.
 
