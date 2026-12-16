@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { OrderSummary } from "./order-summary";
 
@@ -23,7 +24,7 @@ test.describe("OrderSummary Visual", () => {
         total={TOTAL}
       />,
     );
-    await expect(page).toHaveScreenshot("order-summary-desktop.png");
+    await expectRendered(page);
   });
 
   test("phone", async ({ mount, page }) => {
@@ -37,7 +38,7 @@ test.describe("OrderSummary Visual", () => {
         total={TOTAL}
       />,
     );
-    await expect(page).toHaveScreenshot("order-summary-phone.png");
+    await expectRendered(page);
   });
 
   test("promo applying", async ({ mount, page }) => {
@@ -56,7 +57,7 @@ test.describe("OrderSummary Visual", () => {
       />,
     );
     await expect(page.getByRole("button", { name: /apply/i })).toBeDisabled();
-    await expect(page).toHaveScreenshot("order-summary-promo-applying.png");
+    await expectRendered(page);
   });
 
   test("promo error", async ({ mount, page }) => {
@@ -80,7 +81,7 @@ test.describe("OrderSummary Visual", () => {
       "true",
     );
     await expect(page.getByRole("alert")).toHaveText("This code has expired.");
-    await expect(page).toHaveScreenshot("order-summary-promo-error.png");
+    await expectRendered(page);
   });
 
   test("checkout loading", async ({ mount, page }) => {
@@ -97,7 +98,7 @@ test.describe("OrderSummary Visual", () => {
       "aria-busy",
       "true",
     );
-    await expect(page).toHaveScreenshot("order-summary-checkout-loading.png");
+    await expectRendered(page);
   });
 
   test("user flow", async ({ mount, page }) => {
@@ -168,7 +169,7 @@ test.describe("OrderSummary Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("order-summary-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

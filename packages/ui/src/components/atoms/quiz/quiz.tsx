@@ -1,7 +1,10 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
+import { moveRovingFocus } from "../../../lib/roving-focus";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
 
@@ -13,6 +16,7 @@ export type QuizOption = {
 
 type QuizOptionButtonProps = {
   index: number;
+  isTabStop: boolean;
   onSelect: (index: number) => void;
   option: QuizOption;
   selectedIndex: null | number;
@@ -46,54 +50,70 @@ function QuizResultIcon({
   );
 }
 
+type OptionOutcome = "correct" | "incorrect" | "missed" | "none" | "selected";
+
+const CHECK_PATH = "M5 13l4 4L19 7";
+const CROSS_PATH = "M6 18L18 6M6 6l12 12";
+
+const OPTION_OUTCOME_CLASS: Record<OptionOutcome, string> = {
+  correct: "border-green-500 bg-green-500/10",
+  incorrect: "border-red-500 bg-red-500/10",
+  missed: "border-green-500/50 bg-green-500/5",
+  none: "",
+  selected: "border-primary bg-primary/10",
+};
+
+const OPTION_OUTCOME_ICON: Partial<Record<OptionOutcome, QuizResultIconProps>> =
+  {
+    correct: { className: "size-4 text-green-500", d: CHECK_PATH },
+    incorrect: { className: "size-4 text-red-500", d: CROSS_PATH },
+    missed: { className: "size-4 text-green-500/50", d: CHECK_PATH },
+  };
+
+function getOptionOutcome(
+  isCorrect: boolean,
+  isSelected: boolean,
+  submitted: boolean,
+): OptionOutcome {
+  if (!submitted) return isSelected ? "selected" : "none";
+  if (isSelected) return isCorrect ? "correct" : "incorrect";
+  return isCorrect ? "missed" : "none";
+}
+
 function QuizOptionButton({
   index,
+  isTabStop,
   onSelect,
   option,
   selectedIndex,
   submitted,
 }: QuizOptionButtonProps): React.ReactNode {
   const isSelected = selectedIndex === index;
-  const showResult = submitted && isSelected;
+  const outcome = getOptionOutcome(
+    Boolean(option.correct),
+    isSelected,
+    submitted,
+  );
+  const icon = OPTION_OUTCOME_ICON[outcome];
   return (
     <button
+      aria-checked={isSelected}
       className={cn(
-        "w-full text-left p-3 rounded-md border transition-colors hover:bg-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary",
-        isSelected && !submitted && "border-primary bg-primary/10",
-        showResult && option.correct && "border-green-500 bg-green-500/10",
-        showResult && !option.correct && "border-red-500 bg-red-500/10",
-        submitted &&
-          !isSelected &&
-          option.correct &&
-          "border-green-500/50 bg-green-500/5",
+        "w-full text-left p-3 rounded-md border transition-colors hover:bg-secondary/50",
+        FOCUS_RING,
+        OPTION_OUTCOME_CLASS[outcome],
       )}
       disabled={submitted}
       onClick={() => {
         onSelect(index);
       }}
+      role="radio"
+      tabIndex={isTabStop ? 0 : -1}
       type="button"
     >
       <div className="flex items-center justify-between">
         <span className="text-sm">{option.label}</span>
-        {showResult ? (
-          option.correct ? (
-            <QuizResultIcon
-              className="size-4 text-green-500"
-              d="M5 13l4 4L19 7"
-            />
-          ) : (
-            <QuizResultIcon
-              className="size-4 text-red-500"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          )
-        ) : null}
-        {submitted && !isSelected && option.correct ? (
-          <QuizResultIcon
-            className="size-4 text-green-500/50"
-            d="M5 13l4 4L19 7"
-          />
-        ) : null}
+        {icon ? <QuizResultIcon {...icon} /> : null}
       </div>
       {submitted && option.explanation ? (
         <p className="text-xs text-muted-foreground mt-2">
@@ -119,7 +139,10 @@ function QuizHint({ hint, onShow, showHint }: QuizHintProps): React.ReactNode {
         </p>
       ) : (
         <button
-          className="text-sm text-primary hover:underline"
+          className={cn(
+            "rounded-sm text-sm text-primary hover:underline",
+            FOCUS_RING,
+          )}
           onClick={onShow}
           type="button"
         >
@@ -158,10 +181,15 @@ function QuizResult({
 
 type QuizHeaderProps = {
   Heading: HeadingTag;
+  headingId: string;
   question: string;
 };
 
-function QuizHeader({ Heading, question }: QuizHeaderProps): React.ReactNode {
+function QuizHeader({
+  Heading,
+  headingId,
+  question,
+}: QuizHeaderProps): React.ReactNode {
   return (
     <div className="flex items-start gap-3 mb-4">
       <svg
@@ -178,7 +206,9 @@ function QuizHeader({ Heading, question }: QuizHeaderProps): React.ReactNode {
           strokeWidth={2}
         />
       </svg>
-      <Heading className="font-semibold text-foreground">{question}</Heading>
+      <Heading className="font-semibold text-foreground" id={headingId}>
+        {question}
+      </Heading>
     </div>
   );
 }
@@ -200,7 +230,10 @@ function QuizActions({
     <div className="flex gap-2">
       {submitted ? (
         <button
-          className="px-3 py-1.5 text-sm rounded-md border border-border hover:bg-secondary transition-colors"
+          className={cn(
+            "px-3 py-1.5 text-sm rounded-md border border-border hover:bg-secondary transition-colors",
+            FOCUS_RING,
+          )}
           onClick={onReset}
           type="button"
         >
@@ -208,13 +241,67 @@ function QuizActions({
         </button>
       ) : (
         <button
-          className="px-3 py-1.5 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+          className={cn(
+            "px-3 py-1.5 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors",
+            FOCUS_RING,
+          )}
           disabled={!canSubmit}
           onClick={onSubmit}
           type="button"
         >
           Check Answer
         </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Arrows on both axes move the choice and wrap, Home and End jump to the
+ * first and last option. The browser keeps keys pressed with Alt, Ctrl or Meta.
+ */
+function handleOptionKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+  moveRovingFocus(event, '[role="radio"]', {
+    activate: true,
+    orientation: "both",
+  });
+}
+
+type QuizOptionsProps = {
+  headingId: string;
+  onSelect: (index: number) => void;
+  options: QuizOption[];
+  selectedIndex: null | number;
+  submitted: boolean;
+};
+
+function QuizOptions({
+  headingId,
+  onSelect,
+  options,
+  selectedIndex,
+  submitted,
+}: QuizOptionsProps): React.ReactNode {
+  return (
+    <div
+      aria-labelledby={headingId}
+      className="space-y-2 mb-4"
+      onKeyDown={handleOptionKeyDown}
+      role="radiogroup"
+      tabIndex={-1}
+    >
+      {keyByOccurrence(options, (opt) => opt.label).map(
+        ({ item: opt, key }, index) => (
+          <QuizOptionButton
+            index={index}
+            isTabStop={(selectedIndex ?? 0) === index}
+            key={key}
+            onSelect={onSelect}
+            option={opt}
+            selectedIndex={selectedIndex}
+            submitted={submitted}
+          />
+        ),
       )}
     </div>
   );
@@ -243,6 +330,7 @@ export function Quiz({
   const [selectedIndex, setSelectedIndex] = useState<null | number>(null);
   const [showHint, setShowHint] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const headingId = useId();
 
   const handleReset = (): void => {
     setSelectedIndex(null);
@@ -260,21 +348,16 @@ export function Quiz({
 
   return (
     <div className={cn("my-6 rounded-lg border bg-card p-6", className)}>
-      <QuizHeader Heading={Heading} question={question} />
-      <div className="space-y-2 mb-4">
-        {options.map((opt, index) => (
-          <QuizOptionButton
-            index={index}
-            key={`quiz-option-${index}-${opt.label}`}
-            onSelect={(index_) => {
-              if (!submitted) setSelectedIndex(index_);
-            }}
-            option={opt}
-            selectedIndex={selectedIndex}
-            submitted={submitted}
-          />
-        ))}
-      </div>
+      <QuizHeader Heading={Heading} headingId={headingId} question={question} />
+      <QuizOptions
+        headingId={headingId}
+        onSelect={(index) => {
+          if (!submitted) setSelectedIndex(index);
+        }}
+        options={options}
+        selectedIndex={selectedIndex}
+        submitted={submitted}
+      />
       {hint && !submitted ? (
         <QuizHint
           hint={hint}

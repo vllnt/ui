@@ -1,9 +1,11 @@
-import { cva, type VariantProps } from "class-variance-authority";
 import { Check, LoaderCircle, X } from "lucide-react";
 
+import { named } from "../../../lib/named";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { cn } from "../../../lib/utils";
+import { cva, type VariantProps } from "../../../lib/variants";
 
-const markerVariants = cva(
+const markerVariants = /* @__PURE__ */ cva(
   "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium",
   {
     defaultVariants: {
@@ -117,20 +119,24 @@ function ChainOfThoughtItem({
  *   ]}
  * />
  */
-export const ChainOfThought = ({
-  className,
-  ref,
-  steps,
-}: ChainOfThoughtProps & { ref?: React.Ref<HTMLOListElement> }) => (
-  <ol className={cn("flex flex-col", className)} ref={ref}>
-    {steps.map((step, index) => (
-      <ChainOfThoughtItem
-        index={index}
-        isLast={index === steps.length - 1}
-        key={`${index}-${step.title}`}
-        step={step}
-      />
-    ))}
-  </ol>
+export const ChainOfThought = /* @__PURE__ */ named(
+  "ChainOfThought",
+  ({
+    className,
+    ref,
+    steps,
+  }: ChainOfThoughtProps & { ref?: React.Ref<HTMLOListElement> }) => (
+    <ol className={cn("flex flex-col", className)} ref={ref}>
+      {keyByOccurrence(steps, (step) => step.title).map(
+        ({ item: step, key }, index) => (
+          <ChainOfThoughtItem
+            index={index}
+            isLast={index === steps.length - 1}
+            key={key}
+            step={step}
+          />
+        ),
+      )}
+    </ol>
+  ),
 );
-ChainOfThought.displayName = "ChainOfThought";

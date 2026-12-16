@@ -69,8 +69,11 @@ export type RegistryItem = {
   category?: string;
   dependencies?: string[];
   description?: string;
+  devDependencies?: string[];
+  docs?: string;
   examples?: UsageExample[];
   files: RegistryFile[];
+  meta?: { vllntUi: { channel: "stable" | "canary"; minVersion: string } };
   name: string;
   native?: NativeRenderer;
   platforms: ComponentPlatform[];

@@ -1,10 +1,12 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Terminal } from "./terminal";
 
 test.describe("Terminal Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<Terminal />);
-    await expect(page).toHaveScreenshot("terminal-default.png");
+    await mount(
+      <Terminal lines={[{ content: "pnpm test", type: "command" }]} />,
+    );
+    await expectRendered(page);
   });
 });

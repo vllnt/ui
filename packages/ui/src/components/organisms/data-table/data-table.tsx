@@ -22,13 +22,7 @@ import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
 import { Checkbox } from "../../atoms/checkbox/checkbox";
 import { Input } from "../../atoms/input/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../../atoms/select/select";
+import { NativeSelect } from "../../atoms/native-select/native-select";
 import {
   Table,
   TableBody,
@@ -67,6 +61,8 @@ export type DataTableProps<TData extends RowData> =
       parent?: Row<TData>,
     ) => string;
     pageSize?: number;
+    /** Accessible name of the search input. Defaults to `"Search table"`. */
+    searchAriaLabel?: string;
     searchPlaceholder?: string;
   };
 
@@ -106,6 +102,7 @@ function DataTableComponent<TData extends RowData>({
   filterableColumns = EMPTY_FILTERABLE_COLUMNS,
   getRowId,
   pageSize = 10,
+  searchAriaLabel = "Search table",
   searchPlaceholder = "Search rows...",
   ...props
 }: DataTableProps<TData>) {
@@ -187,6 +184,7 @@ function DataTableComponent<TData extends RowData>({
       {enableFiltering ? (
         <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
           <Input
+            aria-label={searchAriaLabel}
             className="w-full sm:max-w-sm"
             onChange={(event) => {
               setGlobalFilter(event.target.value);
@@ -203,32 +201,26 @@ function DataTableComponent<TData extends RowData>({
                   typeof value === "string" && value ? value : "all";
 
                 return column ? (
-                  <Select
+                  <NativeSelect
+                    aria-label={filter.ariaLabel ?? `Filter by ${filter.label}`}
                     key={filter.columnId}
-                    onValueChange={(nextValue) => {
+                    onChange={(event) => {
                       column.setFilterValue(
-                        nextValue === "all" ? undefined : nextValue,
+                        event.target.value === "all"
+                          ? undefined
+                          : event.target.value,
                       );
                     }}
+                    rootClassName="w-[180px]"
                     value={selectValue}
                   >
-                    <SelectTrigger
-                      aria-label={
-                        filter.ariaLabel ?? `Filter by ${filter.label}`
-                      }
-                      className="w-[180px]"
-                    >
-                      <SelectValue placeholder={filter.label} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All {filter.label}</SelectItem>
-                      {filter.options.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    <option value="all">All {filter.label}</option>
+                    {filter.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </NativeSelect>
                 ) : null;
               })}
             </div>

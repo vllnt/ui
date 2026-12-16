@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { MarketTreemap } from "./market-treemap";
 
@@ -19,6 +19,6 @@ test.describe("MarketTreemap", () => {
       </div>,
     );
 
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 });

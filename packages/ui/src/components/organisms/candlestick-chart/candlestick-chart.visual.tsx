@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { CandlestickChart } from "./candlestick-chart";
 
@@ -18,6 +18,6 @@ test.describe("CandlestickChart", () => {
       </div>,
     );
 
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 });

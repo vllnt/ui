@@ -24,7 +24,7 @@ import { SeverityBadge } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<SeverityBadge severity="error" />
+<SeverityBadge level="high" />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -32,6 +32,21 @@ import { SeverityBadge } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `SeverityBadgeProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `level` | `"critical" \| "high" \| "info" \| "low" \| "medium"` | Yes | `critical`, `high`, `info`, `low`, `medium` |
+| `pulse` | `boolean` | No | `true` or `false` |
+| `showDot` | `boolean` | No | `true` or `false` |
+
+Also accepts the other native `HTMLSpanElement` attributes and the variant prop `tone`.
+
+{/* api-table:end */}
 
 ## Notes
 

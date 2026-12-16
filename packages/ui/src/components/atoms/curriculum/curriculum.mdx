@@ -18,18 +18,18 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/curriculum.json
 ## Import
 
 ```tsx
-import { Curriculum } from '@vllnt/ui'
+import { Curriculum, CurriculumLesson, CurriculumModule } from '@vllnt/ui'
 ```
 
 ## Usage
 
 ```tsx
-<Curriculum
-  title="Spatial workspace 101"
-  lessons={lessons}
-  activeLessonId={current}
-  onLessonSelect={openLesson}
-/>
+<Curriculum title="Spatial workspace 101" totalHours={6}>
+  <CurriculumModule id="basics" title="Basics" estimatedHours={2}>
+    <CurriculumLesson title="Canvas and zoom" href="/lessons/canvas" status="completed" />
+    <CurriculumLesson title="Cards and edges" href="/lessons/cards" status="in-progress" />
+  </CurriculumModule>
+</Curriculum>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -38,7 +38,42 @@ import { Curriculum } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+Props: `CurriculumProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultExpandedModules` | `string[]` | No | Array of `string` |
+| `expandedModules` | `string[]` | No | Array of `string` |
+| `onExpandedModulesChange` | `(ids: string[]) => void` | No | Callback: `(ids: string[]) => void` |
+| `title` | `string` | Yes | - |
+| `totalHours` | `number` | No | - |
+
+### CurriculumModule
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `description` | `string` | No | - |
+| `estimatedHours` | `number` | No | - |
+| `id` | `string` | Yes | - |
+| `title` | `string` | Yes | - |
+
+### CurriculumLesson
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `difficulty` | `"advanced" \| "beginner" \| "intermediate"` | No | `advanced`, `beginner`, `intermediate` |
+| `duration` | `string` | No | - |
+| `href` | `string` | No | - |
+| `id` | `string` | No | - |
+| `prerequisites` | `string[]` | No | Array of `string` |
+| `status` | `"available" \| "completed" \| "in-progress" \| "locked"` | No | `available`, `completed`, `in-progress`, `locked` |
+| `title` | `string` | Yes | - |
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`Flashcard\` for in-lesson review and \`StepByStep\` for tutorial-style walkthroughs.
-- Drop \`onLessonSelect\` for read-only catalog views.
+- Omit a lesson's \`href\` for read-only catalog views.

@@ -1,9 +1,10 @@
-import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
+import { cva, type VariantProps } from "../../../lib/variants";
 
-const emptyStateVariants = cva(
+const emptyStateVariants = /* @__PURE__ */ cva(
   "flex flex-col items-center justify-center gap-3 text-center text-foreground",
   {
     defaultVariants: {
@@ -19,7 +20,7 @@ const emptyStateVariants = cva(
   },
 );
 
-const titleVariants = cva("font-semibold tracking-tight", {
+const titleVariants = /* @__PURE__ */ cva("font-semibold tracking-tight", {
   defaultVariants: {
     size: "md",
   },
@@ -32,20 +33,23 @@ const titleVariants = cva("font-semibold tracking-tight", {
   },
 });
 
-const descriptionVariants = cva("max-w-prose text-muted-foreground", {
-  defaultVariants: {
-    size: "md",
-  },
-  variants: {
-    size: {
-      lg: "text-base",
-      md: "text-sm",
-      sm: "text-xs",
+const descriptionVariants = /* @__PURE__ */ cva(
+  "max-w-prose text-muted-foreground",
+  {
+    defaultVariants: {
+      size: "md",
+    },
+    variants: {
+      size: {
+        lg: "text-base",
+        md: "text-sm",
+        sm: "text-xs",
+      },
     },
   },
-});
+);
 
-const iconVariants = cva(
+const iconVariants = /* @__PURE__ */ cva(
   "mb-1 flex items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:h-1/2 [&_svg]:w-1/2",
   {
     defaultVariants: {
@@ -111,41 +115,45 @@ export type EmptyStateProps = {
  *
  * @public
  */
-export const EmptyState = ({
-  children,
-  className,
-  description,
-  icon,
-  ref,
-  role: roleOverride,
-  size,
-  title,
-  ...rest
-}: EmptyStateProps & { ref?: React.Ref<HTMLDivElement> }) => {
-  return (
-    <div
-      className={cn(emptyStateVariants({ size }), className)}
-      ref={ref}
-      role={roleOverride ?? "status"}
-      {...rest}
-    >
-      {icon ? (
-        <span aria-hidden="true" className={cn(iconVariants({ size }))}>
-          {icon}
-        </span>
-      ) : null}
-      {title ? <h3 className={cn(titleVariants({ size }))}>{title}</h3> : null}
-      {description ? (
-        <p className={cn(descriptionVariants({ size }))}>{description}</p>
-      ) : null}
-      {children ? (
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-          {children}
-        </div>
-      ) : null}
-    </div>
-  );
-};
-EmptyState.displayName = "EmptyState";
+export const EmptyState = /* @__PURE__ */ named(
+  "EmptyState",
+  ({
+    children,
+    className,
+    description,
+    icon,
+    ref,
+    role: roleOverride,
+    size,
+    title,
+    ...rest
+  }: EmptyStateProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    return (
+      <div
+        className={cn(emptyStateVariants({ size }), className)}
+        ref={ref}
+        role={roleOverride ?? "status"}
+        {...rest}
+      >
+        {icon ? (
+          <span aria-hidden="true" className={cn(iconVariants({ size }))}>
+            {icon}
+          </span>
+        ) : null}
+        {title ? (
+          <h3 className={cn(titleVariants({ size }))}>{title}</h3>
+        ) : null}
+        {description ? (
+          <p className={cn(descriptionVariants({ size }))}>{description}</p>
+        ) : null}
+        {children ? (
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+            {children}
+          </div>
+        ) : null}
+      </div>
+    );
+  },
+);
 
 export { emptyStateVariants };

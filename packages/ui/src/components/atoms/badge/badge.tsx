@@ -1,74 +1,10 @@
-import { cva, type VariantProps } from "class-variance-authority";
-
 import { isStatusTone, statusDotVariants } from "../../../lib/status-dot";
 import { cn } from "../../../lib/utils";
+import { cva, type VariantProps } from "../../../lib/variants";
 
-const badgeVariants = cva(
-  "inline-flex items-center rounded-full border font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
-  {
-    compoundVariants: [
-      {
-        class:
-          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-        tone: "danger-solid",
-      },
-      {
-        class:
-          "border-destructive/30 bg-destructive/10 text-foreground hover:bg-destructive/15",
-        tone: "danger-tint",
-      },
-      {
-        class:
-          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
-        tone: "solid",
-      },
-      { border: "none", class: "border-transparent" },
-      { border: "strong", class: "border-foreground" },
-    ],
-    defaultVariants: {
-      dot: false,
-      size: "default",
-      variant: "default",
-    },
-    variants: {
-      border: {
-        none: "",
-        strong: "",
-      },
-      dot: {
-        false: "",
-        true: "gap-1.5",
-      },
-      size: {
-        default: "px-2.5 py-0.5 text-xs",
-        header: "px-3 py-1 text-sm",
-        inline: "px-1.5 py-0 text-[10px] leading-4",
-        sm: "px-2 py-0 text-[11px] leading-[1.125rem]",
-      },
-      tone: {
-        danger: "",
-        "danger-solid": "",
-        "danger-tint": "",
-        info: "",
-        neutral: "",
-        primary: "",
-        solid: "",
-        success: "",
-        warning: "",
-      },
-      variant: {
-        default:
-          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
-        destructive:
-          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-        outline: "text-foreground",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        soft: "border-transparent bg-muted text-foreground hover:bg-secondary/80",
-      },
-    },
-  },
-);
+import { badgeRecipe } from "./badge.recipe";
+
+const badgeVariants = /* @__PURE__ */ cva(badgeRecipe.base, badgeRecipe);
 
 type BadgeStyle = VariantProps<typeof badgeVariants>;
 
@@ -91,8 +27,8 @@ export type BadgeProps = {
   /**
    * Show a leading status dot. The dot is decorative (`aria-hidden`), so the
    * label has to say the status in words: colour never carries it alone.
-   * The dot takes its colour from `tone`. Without a `tone` it follows the
-   * label colour.
+   * The dot takes its colour from `tone`. On a filled surface or without a
+   * `tone`, it follows the label colour.
    */
   dot?: boolean;
   /**

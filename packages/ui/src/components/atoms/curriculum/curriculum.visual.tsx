@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Curriculum, CurriculumLesson, CurriculumModule } from "./curriculum";
 
@@ -50,7 +50,7 @@ test.describe("Curriculum Visual", () => {
         </CurriculumModule>
       </Curriculum>,
     );
-    await expect(page).toHaveScreenshot("curriculum-default-collapsed.png");
+    await expectRendered(page);
   });
 
   test("module expanded", async ({ mount, page }) => {
@@ -91,6 +91,6 @@ test.describe("Curriculum Visual", () => {
         </CurriculumModule>
       </Curriculum>,
     );
-    await expect(page).toHaveScreenshot("curriculum-module-expanded.png");
+    await expectRendered(page);
   });
 });

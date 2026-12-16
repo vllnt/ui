@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { StoryMap, StoryMapChapter } from "./story-map";
 
 describe("StoryMap", () => {
@@ -81,4 +83,21 @@ describe("StoryMap", () => {
     expect(images.length).toBeGreaterThan(0);
     expect(images[0]).toHaveAttribute("href", "/world.svg");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <StoryMap labels={labels}>
+        <StoryMapChapter
+          center={[12.49, 41.89]}
+          id="rome"
+          title="The Fall of Rome"
+        >
+          <p>Rome fell.</p>
+        </StoryMapChapter>
+      </StoryMap>
+    ),
+    { narrative: undefined, progress: undefined, region: undefined },
+  );
 });

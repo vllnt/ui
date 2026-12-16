@@ -24,7 +24,7 @@ import { CountdownTimer } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<CountdownTimer target="2026-12-31T00:00:00Z" />
+<CountdownTimer title="Launch" deadline="2026-12-31T00:00:00Z" />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -32,6 +32,24 @@ import { CountdownTimer } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `CountdownTimerProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `deadline` | `Date \| number \| string` | Yes | `Date` or `number` or `string` |
+| `description` | `string` | No | - |
+| `now` | `Date \| number \| string` | No | `Date` or `number` or `string` |
+| `startedAt` | `Date \| number \| string` | No | `Date` or `number` or `string` |
+| `tickMs` | `number` | No | - |
+| `title` | `string` | No | - |
+| `warningThresholdMs` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
 
 ## Notes
 

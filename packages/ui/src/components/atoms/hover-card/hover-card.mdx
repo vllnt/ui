@@ -33,3 +33,20 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `openDelay` | `number` | No | - |
+
+Also accepts the other props of `HoverCardRoot`.
+
+{/* api-table:end */}
+
+## Dismissal
+
+`HoverCardContent` takes `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside` and `onFocusOutside`; call `event.preventDefault()` in one to keep the card open. `forceMount` keeps the content in the page while closed.
+
+## Positioning
+
+`HoverCardContent` takes the placement props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did in 0.3.0: ui-sdk places the popup itself until one of them is set to something other than its default.

@@ -8,25 +8,44 @@
  *      them.
  *   2. Item completeness — every item needs a `version`, `stability`, and an
  *      `@vllnt/ui` dependency (area/bar/line-chart shipped missing all three).
- *   3. No prerelease leak — the published install target must be a real release,
- *      never the in-development `0.3.0-canary.<sha>` version. The registry build
- *      pins it via PUBLISHED_VERSION; this asserts the committed result is sane.
- *   4. Shim portability — generated shims must not keep relative imports
- *      (static or dynamic); they are installed as standalone files.
- *   5. Shim imports resolve — every name a shim imports from "@vllnt/ui" must
- *      be a public export of the package (packages/ui/src/index.ts), otherwise
- *      the installed file fails to type-check (TS2305).
+ *   3. Install target — each item uses the bare package name for stable,
+ *      or the canary dist-tag.
+ *   4. Shim portability — relative imports may only point to helper files
+ *      installed by the same item.
+ *   5. Shim imports resolve — bindings from "@vllnt/ui" must exist in the
+ *      published stable snapshot or the source barrel for canary.
+ *      Preset rules used by a stable shim must also exist in that release.
+ *   6. Imported packages are dependencies — every npm package a shim imports
+ *      (other than React, React DOM and Next.js) must be in its item's
+ *      "dependencies". With pnpm, a dependency of "@vllnt/ui" such as
+ *      "@ui-sdk/react" does not resolve from the app (#1133).
+ *   7. No registry item imports "next" or "next/*"; components use the
+ *      framework adapter instead.
  *
  * Usage: pnpm -F @vllnt/ui-registry registry:integrity
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { listComponentDirectories } from "../lib/component-directory";
+import {
+  dependencyName,
+  importedPackages,
+  NEXT_PACKAGE,
+  nextImportErrors,
+} from "../lib/item-dependencies";
 import { readNativeOnlyNames } from "../lib/native-only";
-import { collectPublicExports, importedNames } from "../lib/public-exports";
+import { collectPublicExports } from "../lib/public-exports";
+import { REGISTRY_HELPER_DIR } from "./inline-library-helpers";
+import {
+  missingUiExports,
+  missingItemUiPresetRules,
+  readPublishedExports,
+  UI_CANARY_DEPENDENCY,
+  UI_PACKAGE,
+} from "./registry-ui-exports";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(scriptDir, "../../..");
@@ -37,18 +56,17 @@ const nativeRegistryPath = join(repoRoot, "packages/ui-native/registry.json");
 
 /**
  * Components that legitimately have a story + test but are NOT registry items.
- * Keep this list small and documented. When the single-file-shim limitation is
- * lifted, move social-fab / static-code into registry.json and drop them here.
+ * Keep this list small and document which modules still need packaging.
  */
 const EXCLUDED = new Set<string>([
   "chart", // meta directory — shipped as area-chart / bar-chart / line-chart
-  "social-fab", // multi-file (imports ./use-social-fab) — single-file shim cannot inline it yet
-  "static-code", // multi-file (imports ./static-code-copy) — single-file shim cannot inline it yet
+  "social-fab", // the registry does not copy ./use-social-fab
+  "static-code", // the registry does not copy ./static-code-copy
 ]);
 
 type RegistryItem = {
   dependencies?: string[];
-  files?: { path: string }[];
+  files?: { path: string; type: string }[];
   name: string;
   native?: {
     availability?: string;
@@ -63,7 +81,7 @@ type RegistryItem = {
   version?: string;
 };
 
-type Registry = { items: RegistryItem[] };
+type Registry = { items: RegistryItem[]; version?: string };
 type NativeRegistry = {
   availability: "package" | "source";
   components: {
@@ -93,7 +111,15 @@ for (const { directory, name } of listComponentDirectories(componentsRoot)) {
   }
 }
 
-const depVersions = new Set<string>();
+const stableVersion = registry.version;
+if (!stableVersion) throw new Error("Registry is missing its published stable version.");
+
+const targets = new Set<string>();
+const exportsByDependency = new Map([
+  [UI_PACKAGE, readPublishedExports(stableVersion)],
+  [UI_CANARY_DEPENDENCY, collectPublicExports(packageEntry)],
+]);
+const itemTargets = new Map<string, string>();
 for (const item of registry.items) {
   if (!item.version) errors.push(`Item "${item.name}" is missing "version".`);
   if (!item.stability) {
@@ -131,29 +157,43 @@ for (const item of registry.items) {
   ) {
     errors.push(`Item "${item.name}" has invalid native renderer metadata.`);
   }
-  const uiDep = (item.dependencies ?? []).find((dep) =>
-    dep.startsWith("@vllnt/ui@"),
+  const uiDeps = (item.dependencies ?? []).filter((dep) =>
+    dependencyName(dep) === UI_PACKAGE,
   );
-  if (!uiDep) {
-    errors.push(`Item "${item.name}" is missing an "@vllnt/ui" dependency.`);
+  const [uiDep] = uiDeps;
+  if (!uiDep || uiDeps.length !== 1) {
+    errors.push(
+      `Item "${item.name}" must declare exactly one "@vllnt/ui" target.`,
+    );
     continue;
   }
-  const range = uiDep.slice("@vllnt/ui@".length);
-  depVersions.add(range);
-  if (range.includes("-")) {
-    errors.push(
-      `Item "${item.name}" pins a prerelease "${uiDep}". The registry must ` +
-        `advertise a published release, never a canary.`,
-    );
+  if (!exportsByDependency.has(uiDep)) {
+    errors.push(`Item "${item.name}" declares unsupported dependency "${uiDep}".`);
+    continue;
   }
+  targets.add(uiDep);
+  itemTargets.set(item.name, uiDep);
 }
 
-// Shims are installed standalone by shadcn: any relative specifier left after
-// the @vllnt/ui rewrite would point at a file the consumer does not have.
-const RELATIVE_SPECIFIER = /(?:\bfrom\s+|\bimport\s*\(\s*)["']\.{1,2}\//;
-const publicExports = collectPublicExports(packageEntry);
+const RELATIVE_SPECIFIER =
+  /(\bfrom\s+|\bimport\s*(?:\(\s*)?)["'](\.{1,2}\/[^"']+)["']/g;
+const importsByItem = new Map<string, string[]>();
 for (const item of registry.items) {
-  for (const file of item.files ?? []) {
+  const target = itemTargets.get(item.name);
+  const targetExports = target && exportsByDependency.get(target);
+  const version = target === UI_PACKAGE ? `${UI_PACKAGE}@${stableVersion}` : target;
+  const files = item.files ?? [];
+  const sources = new Map<string, string>();
+  const localHelpers = new Set(
+    files
+      .filter(
+        (file) =>
+          file.type === "registry:component" &&
+          dirname(file.path) === REGISTRY_HELPER_DIR,
+      )
+      .map(({ path }) => `./${basename(path, extname(path))}`),
+  );
+  for (const file of files) {
     const shimPath = join(repoRoot, "apps/registry", file.path);
     if (!existsSync(shimPath)) {
       errors.push(
@@ -162,22 +202,60 @@ for (const item of registry.items) {
       continue;
     }
     const shimSource = readFileSync(shimPath, "utf8");
-    if (RELATIVE_SPECIFIER.test(shimSource)) {
+    sources.set(file.path, shimSource);
+    for (const [, operation, specifier] of shimSource.matchAll(
+      RELATIVE_SPECIFIER,
+    )) {
+      if (
+        file.type !== "registry:component" ||
+        operation?.includes("(") ||
+        !specifier ||
+        !localHelpers.has(specifier)
+      ) {
+        errors.push(
+          `Item "${item.name}" (${file.path}) imports "${specifier}" without a matching local helper.`,
+        );
+      }
+    }
+    const imported = importedPackages(shimSource);
+    importsByItem.set(item.name, [
+      ...(importsByItem.get(item.name) ?? []),
+      ...imported,
+    ]);
+    const declared = new Set((item.dependencies ?? []).map(dependencyName));
+    const undeclared = imported.filter(
+      (name) => name !== NEXT_PACKAGE && !declared.has(name),
+    );
+    if (undeclared.length > 0) {
       errors.push(
-        `Shim "${file.path}" still imports a relative path; shadcn installs would break.`,
+        `Shim "${file.path}" imports ${undeclared.join(", ")}, but item ` +
+          `"${item.name}" does not list it in "dependencies". Run ` +
+          `\`pnpm -F @vllnt/ui-registry registry:build\` to recompute them.`,
       );
     }
-    const missing = importedNames(shimSource, "@vllnt/ui").filter(
-      (name) => !publicExports.has(name),
-    );
+    const missing = targetExports
+      ? missingUiExports(shimSource, targetExports)
+      : [];
     if (missing.length > 0) {
       errors.push(
-        `Shim "${file.path}" imports ${missing.join(", ")} from "@vllnt/ui", ` +
-          `which the package does not export. Export them from packages/ui/src/index.ts.`,
+        `Item "${item.name}" (${file.path}) imports ${missing.join(", ")}, ` +
+          `which ${version} does not export. Regenerate the shim ` +
+          `or use APIs exported by the declared package.`,
       );
     }
   }
+  const missingRules = target === UI_PACKAGE
+    ? missingItemUiPresetRules(sources, stableVersion, item.name)
+    : [];
+  if (missingRules.length > 0) {
+    errors.push(
+      `Item "${item.name}" requires preset rules ${missingRules.join(", ")}, ` +
+        `which ${UI_PACKAGE}@${stableVersion} does not provide. Regenerate the shim.`,
+    );
+  }
 }
+
+errors.push(...nextImportErrors(importsByItem));
 
 const nativeManifest = new Map(
   nativeRegistry.components.map((component) => [component.name, component]),
@@ -220,12 +298,6 @@ for (const name of nativeManifest.keys()) {
   }
 }
 
-if (depVersions.size > 1) {
-  errors.push(
-    `Inconsistent @vllnt/ui dependency versions across items: ${[...depVersions].join(", ")}.`,
-  );
-}
-
 if (!existsSync(registryJsonPath)) {
   errors.push("registry.json not found.");
 }
@@ -237,5 +309,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `Registry integrity OK: ${registry.items.length} items, install target ${[...depVersions][0]}.`,
+  `Registry integrity OK: ${registry.items.length} items, install targets ${[...targets].sort().join(", ")}.`,
 );

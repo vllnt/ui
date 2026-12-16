@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Timeline, TimelineItem } from "./timeline";
 
@@ -35,7 +36,7 @@ test.describe("Timeline Visual", () => {
         </Timeline>
       </div>,
     );
-    await expect(component).toHaveScreenshot("timeline-vertical.png");
+    await expectRendered(component);
   });
 
   test("horizontal", async ({ mount }) => {
@@ -49,7 +50,7 @@ test.describe("Timeline Visual", () => {
         </Timeline>
       </div>,
     );
-    await expect(component).toHaveScreenshot("timeline-horizontal.png");
+    await expectRendered(component);
   });
 
   test("status labels", async ({ mount }) => {
@@ -67,7 +68,7 @@ test.describe("Timeline Visual", () => {
     for (const word of ["Terminé", "En cours", "À venir"]) {
       await expect(component.getByText(word)).toBeAttached();
     }
-    await expect(component).toHaveScreenshot("timeline-status-labels.png");
+    await expectRendered(component);
   });
 
   test("mobile 390", async ({ mount, page }) => {
@@ -99,7 +100,7 @@ test.describe("Timeline Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("timeline-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

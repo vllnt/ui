@@ -4,6 +4,9 @@ import { useMemo, useState } from "react";
 
 import { Check, ChevronRight, Search } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import { named } from "../../../lib/named";
+import { useControllableState } from "../../../lib/use-controllable-state";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
 import { Button } from "../../atoms/button/button";
@@ -33,11 +36,16 @@ export type ScopeSelectorSelection = {
 
 export type ScopeSelectorProps = {
   className?: string;
+  /** Whether the list is open at first. Ignored once `open` has a value. */
+  defaultOpen?: boolean;
   defaultValue?: string;
   disabled?: boolean;
   emptyMessage?: string;
   nodes: ScopeSelectorNode[];
+  onOpenChange?: (open: boolean) => void;
   onValueChange?: (selection: ScopeSelectorSelection) => void;
+  /** Controls whether the list is open. */
+  open?: boolean;
   placeholder?: string;
   searchPlaceholder?: string;
   value?: string;
@@ -164,6 +172,7 @@ function ScopeOptionButton({
     <button
       className={cn(
         "flex w-full items-start justify-between rounded-md border p-3 text-left transition-colors hover:bg-accent hover:text-accent-foreground",
+        FOCUS_RING,
         selectedValue === node.id && "border-primary bg-accent",
         node.disabled && "cursor-not-allowed opacity-50",
       )}
@@ -214,9 +223,9 @@ function ScopeSearchResults({
 }) {
   return (
     <div className="space-y-2 p-1">
-      {results.map(({ node, path }, index) => (
+      {results.map(({ node, path }) => (
         <ScopeOptionButton
-          key={`${getPathLabel(path)}-${index.toString()}`}
+          key={node.id}
           node={node}
           onBrowse={onBrowse}
           onSelect={onSelect}
@@ -334,7 +343,11 @@ function ScopeSelectorPopoverBody({
   state,
 }: ScopeSelectorPopoverBodyProps) {
   return (
-    <PopoverContent align="start" className="w-[380px] p-0" sideOffset={8}>
+    <PopoverContent
+      align="start"
+      className={cn("w-[380px] p-0", FOCUS_RING)}
+      sideOffset={8}
+    >
       <div className="border-b p-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -380,20 +393,36 @@ function ScopeSelectorPopoverBody({
   );
 }
 
+type ScopeSelectorStateOptions = Pick<
+  ScopeSelectorProps,
+  | "defaultOpen"
+  | "defaultValue"
+  | "nodes"
+  | "onOpenChange"
+  | "onValueChange"
+  | "open"
+  | "value"
+>;
+
 function useScopeSelectorState({
+  defaultOpen = false,
   defaultValue,
   nodes,
+  onOpenChange,
   onValueChange,
+  open: openProperty,
   value,
-}: Pick<
-  ScopeSelectorProps,
-  "defaultValue" | "nodes" | "onValueChange" | "value"
->): ScopeSelectorState {
-  const [open, setOpen] = useState(false);
+}: ScopeSelectorStateOptions): ScopeSelectorState {
+  const [open, setOpen] = useControllableState({
+    defaultValue: defaultOpen,
+    onChange: onOpenChange,
+    value: openProperty,
+  });
   const [query, setQuery] = useState("");
-  const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
+  const [selectedValue, setSelectedValue] = useControllableState<
+    string | undefined
+  >({ defaultValue, value });
   const [currentPath, setCurrentPath] = useState<ScopeSelectorNode[]>([]);
-  const selectedValue = value ?? uncontrolledValue;
   const selectedSelection = useMemo(
     () => findSelection(nodes, selectedValue),
     [nodes, selectedValue],
@@ -406,9 +435,7 @@ function useScopeSelectorState({
   const currentLevelNodes = getVisibleNodes(nodes, currentPath);
 
   function handleSelect(selection: ScopeSelectorSelection) {
-    if (value === undefined) {
-      setUncontrolledValue(selection.node.id);
-    }
+    setSelectedValue(selection.node.id);
     setCurrentPath(selection.path.slice(0, -1));
     setQuery("");
     setOpen(false);
@@ -449,49 +476,56 @@ function useScopeSelectorState({
   };
 }
 
-const ScopeSelector = ({
-  className,
-  defaultValue,
-  disabled,
-  emptyMessage = "No scopes available.",
-  nodes,
-  onValueChange,
-  placeholder = "Select scope",
-  ref,
-  searchPlaceholder = "Search scopes...",
-  value,
-}: ScopeSelectorProps & { ref?: React.Ref<HTMLButtonElement> }) => {
-  const state = useScopeSelectorState({
+const ScopeSelector = /* @__PURE__ */ named(
+  "ScopeSelector",
+  ({
+    className,
+    defaultOpen,
     defaultValue,
+    disabled,
+    emptyMessage = "No scopes available.",
     nodes,
+    onOpenChange,
     onValueChange,
+    open,
+    placeholder = "Select scope",
+    ref,
+    searchPlaceholder = "Search scopes...",
     value,
-  });
+  }: ScopeSelectorProps & { ref?: React.Ref<HTMLButtonElement> }) => {
+    const state = useScopeSelectorState({
+      defaultOpen,
+      defaultValue,
+      nodes,
+      onOpenChange,
+      onValueChange,
+      open,
+      value,
+    });
 
-  return (
-    <Popover onOpenChange={state.handleOpenChange} open={state.open}>
-      <PopoverTrigger asChild>
-        <Button
-          className={cn("w-full justify-between", className)}
-          disabled={disabled}
-          ref={ref}
-          variant="outline"
-        >
-          <span className="truncate text-left">
-            {state.selectedPathLabel ?? placeholder}
-          </span>
-          <ChevronRight className="size-4 shrink-0 rotate-90 text-muted-foreground" />
-        </Button>
-      </PopoverTrigger>
-      <ScopeSelectorPopoverBody
-        emptyMessage={emptyMessage}
-        searchPlaceholder={searchPlaceholder}
-        state={state}
-      />
-    </Popover>
-  );
-};
-
-ScopeSelector.displayName = "ScopeSelector";
+    return (
+      <Popover onOpenChange={state.handleOpenChange} open={state.open}>
+        <PopoverTrigger asChild>
+          <Button
+            className={cn("w-full justify-between", className)}
+            disabled={disabled}
+            ref={ref}
+            variant="outline"
+          >
+            <span className="truncate text-left">
+              {state.selectedPathLabel ?? placeholder}
+            </span>
+            <ChevronRight className="size-4 shrink-0 rotate-90 text-muted-foreground" />
+          </Button>
+        </PopoverTrigger>
+        <ScopeSelectorPopoverBody
+          emptyMessage={emptyMessage}
+          searchPlaceholder={searchPlaceholder}
+          state={state}
+        />
+      </Popover>
+    );
+  },
+);
 
 export { ScopeSelector };

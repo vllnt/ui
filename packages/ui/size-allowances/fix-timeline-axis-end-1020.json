@@ -1,0 +1,6 @@
+{
+  "reason": "InteractiveTimeline axis labels run to the end date, stay inside the axis at both edges, and get room for longer dates in other locales (pt-BR, ru-RU, vi-VN, ko-KR) (#1020); +540 B raw, +354 B gzip.",
+  "bytes": {
+    "* (every export, up front)": 600
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "esbuild": [
+    {
+      "name": "ThemeProvider + Button",
+      "exports": ["ThemeProvider", "Button"],
+      "maxBytes": 11550,
+      "maxGzipBytes": 3850
+    },
+    {
+      "name": "5 common + ThemeProvider",
+      "exports": ["ThemeProvider", "Button", "Text", "Card", "Badge", "Input"],
+      "maxBytes": 17950,
+      "maxGzipBytes": 5590
+    },
+    {
+      "name": "export *",
+      "exports": "*",
+      "maxBytes": 390439,
+      "maxGzipBytes": 108897,
+      "reason": "Every export, tree shaken. The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel. The minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined. Before GlassCard, Kbd and ThemeToggle the barrel measured 377,146 B minified and 104,782 B gzip; they add 3,953 B minified and 1,386 B gzip, so it measured 381,099 B and 106,168 B. S3 OrbitalMenu (native), with the ring helpers it uses, adds 5,558 B minified and 1,627 B gzip to that, and the changes merged since (SceneList, #1314) add 1,067 B and 345 B by subtraction, so the fully merged tree measures 387,724 B and 108,140 B. Both caps are 0.7% over that measurement. The RadialMenu shared-helper follow-up is expected to win part back."
+    }
+  ],
+  "importWalk": {
+    "uiCoreMaxBytes": 12852,
+    "coreEntries": [
+      {
+        "entry": "./spatial",
+        "maxBytes": 5951,
+        "reason": "Voice, gesture and provider code, plus the ring maths and the text helper it re-exports from ./ring and ./intent-target. Measured 5,777 B in 5 files, plus 3%."
+      },
+      {
+        "entry": "./intent-target",
+        "maxBytes": 599,
+        "reason": "normalizeIntentTarget alone, the one helper IntentScope needs. Measured 581 B in 2 files, plus 3%."
+      },
+      {
+        "entry": "./ring",
+        "maxBytes": 2853,
+        "reason": "MAX_ITEMS_PER_RING, polarAngles and polarRadius, with the error messages that name the field, the value and the next step (1,980 B). Measured 2,769 B in 3 files, plus 3%. 89 B of that is the 60-character cut of long values in the shared received helper (#1297), so a pasted blob cannot flood the message."
+      },
+      {
+        "entry": "./scene",
+        "maxBytes": 5029,
+        "reason": "The scene spec checks, with messages that name the path, the value received and the next step. Measured 4,882 B in 3 files, plus 3%. 89 B of that is the 60-character cut of long values in the shared received helper (#1297), which this entry imports as ./ring does."
+      }
+    ],
+    "entries": [
+      {
+        "entry": ".",
+        "maxBytes": 886600,
+        "reason": "Measured 882,123 B in 232 files, plus 0.5%, rounded up to the next 100 B. Main measured 868,868 B in 230 files with GlassCard, Kbd, ThemeToggle and SceneList; S3 OrbitalMenu (native) and the ring helpers it uses add 13,255 B in 2 files, and the RadialMenu shared-helper follow-up is expected to win part back. Main's account of its 868,868 B: that is 2,731 B over the 866,137 B in 228 files that main measured with GlassCard, Kbd and ThemeToggle (#1312), which was 8,795 B over the 857,342 B in 225 files before: 8,286 B from those three modules, 332 B from the RadialMenu follow-up (#1310) and 177 B from other changes merged since. SceneList adds 2,731 B in 2 files to the root: its own module, 2,498 B, the depth table in primitives/scene-depth, 221 B, and its 65 B export line in the barrel, less 53 B because HoloPanel's own module is smaller now that the table moved out. HoloPanel and SceneList share that table. The ui-core share of the root stays at 12,632 B, because both modules import types from @vllnt/ui-core/scene and no values."
+      },
+      { "entry": "./theme", "maxBytes": 14150 },
+      { "entry": "./button", "maxBytes": 28300 },
+      {
+        "entry": "./data-ring",
+        "maxBytes": 25580,
+        "reason": "Stacks Meter rows with Text, shares status-tone with Badge, and mirrors web's development warnings (the hidden-children warning counts in the right number), so each bar is a progressbar without react-native-svg. Two causes set the budget: ./theme grew to 13,716 B with the glass token merge (#1288), and Text reads the glass text colors from glass-context.js (+589 B, #622), the one module a component gains when it uses Text. Measured 24,832 B, 11,116 B over ./theme, plus 3%; the ./* cap would let it grow to 55,700 B."
+      },
+      {
+        "entry": "./holo-panel",
+        "maxBytes": 33911,
+        "reason": "Measured 32,923 B in 18 files, plus 3%. That is twice the plan's 16 KB target, which was set too low: the glass pipeline (GlassSurface, availability, renderer, peers, context) and the theme already make GlassPanel alone 22,818 B. HoloPanel adds 10,105 B on top: its own module 3,853 B, the depth table in primitives/scene-depth 221 B, the announce helper in accessibility 3,034 B, Text with its colour and font helpers 2,088 B and Heading 885 B. The depth table used to sit in the HoloPanel module (3,906 B); it moved to its own file so SceneList reads the same lift, which added 168 B and one file to this entry. 9,282 B of the total is the @vllnt/ui-core theme every entry pays. The ./* cap would let it grow to 55,700 B."
+      },
+      {
+        "entry": "./intent-scope",
+        "maxBytes": 3575,
+        "reason": "A registry, a context and two hooks, with no component behind them. Measured 3,470 B in 4 files, plus 3%: 581 B is the @vllnt/ui-core intent-target subpath (the text-normalising helper alone) and 2,889 B is ui-native's own code, of which 414 B is the render-order age that lets dismiss close the innermost layer first (an Opus review fix, so it is past the 2.5 KB the brief set). It imports that subpath, not the whole spatial entry (5,777 B), so the voice, gesture and provider code stays out of the walk."
+      },
+      {
+        "entry": "./radial-menu",
+        "maxBytes": 45179,
+        "reason": "Measured 44,678 B in 23 files, 501 B under the cap. The cap is the 43,863 B of #1286 plus 3%. Since then the walk grew by 155 B of @vllnt/ui-core code (see ./ring and ./scene) and by 660 B for the item icon tint: the text-color primitive 328 B and the tint in the ring module 332 B. That is 3 times the brief's 14,336 B target, which was set too low: the theme alone is 13,716 B and every entry pays it. The walk counts 12,632 B of @vllnt/ui-core (theme 9,282 B, plus 3,350 B for the ring: its maths, its error messages and normalizeIntentTarget) and 32,046 B of ui-native: the ring with its danger gate and icon tint, the intent scope, and the accessibility, interaction-state, interactive-pressable, occurrence-keys, text-color, type-style, controllable-state and roving-group primitives with the theme provider. It imports the ring and intent-target subpaths, so the voice, gesture and provider code stays out. The ./* cap would let it grow to 55,700 B."
+      },
+      {
+        "entry": "./orbital-menu",
+        "maxBytes": 46958,
+        "reason": "Measured 45,590 B in 23 files, plus 3%. The plan's 14 KB target was set too low, as it was for ./radial-menu (44,787 B): an item is an InteractivePressable with Text, the theme, the intent scope, the roving group and the ring helpers, and those make up most of the walk. 12,632 B of it is @vllnt/ui-core code."
+      },
+      {
+        "entry": "./scene-list",
+        "maxBytes": 48122,
+        "reason": "Measured 46,720 B in 26 files, plus 3%. It starts from ./holo-panel's 32,923 B in 18 files, which hold the glass pipeline, the theme, Heading and the depth table. SceneList adds its own module, 2,498 B, and Button with what it imports beyond HoloPanel's graph, 11,299 B in 7 files by subtraction. It imports no value from @vllnt/ui-core except through the theme, so the ui-core share is the theme's 9,282 B, under the 12,852 B cap. Two ui-core values were left out on purpose, because Metro bundles a whole module for one value: depthOffset from ./scene (4,917 B, which takes the ui-core share to 14,199 B) and inputIntents from ./spatial (5,145 B more, with its voice and gesture code). The lift comes from the depth table in primitives/scene-depth, which the HoloPanel depth test compares with ui-core's tokens, and the intent order comes from the word record."
+      },
+      { "entry": "./*", "maxBytes": 55700 }
+    ]
+  }
+}

@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { Label } from "../label/label";
 import { RadioGroup, RadioGroupItem } from "./radio-group";
@@ -29,4 +32,20 @@ export const Default: Story = {
       ))}
     </RadioGroup>
   ),
+};
+
+/**
+ * Picks Default, then Compact.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("radio", { name: "Default" }));
+    await demo.click(canvas.getByRole("radio", { name: "Compact" }));
+    await expect(canvas.getByRole("radio", { name: "Compact" })).toBeChecked();
+  }),
+  render: Default.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

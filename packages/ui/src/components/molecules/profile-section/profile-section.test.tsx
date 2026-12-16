@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { WithRouterAdapter } from "../../../__tests__/router-adapter";
+
 import { ProfileSection } from "./profile-section";
 
 const dict = {
@@ -53,5 +55,39 @@ describe("ProfileSection", () => {
     expect(
       screen.queryByRole("heading", { level: 3, name: "bv" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("ProfileSection links and image through the adapter", () => {
+  it("renders plain anchors and the source image with no provider", () => {
+    render(
+      <ProfileSection
+        dict={dict}
+        imageSource="/avatar.png"
+        socialLinks={socialLinks}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "X" });
+    expect(link).toHaveAttribute("href", "https://x.com/bv");
+    expect(link).not.toHaveAttribute("prefetch");
+    expect(link).not.toHaveAttribute("data-router-link");
+    const image = screen.getByAltText("bv Profile");
+    expect(image).toHaveAttribute("src", "/avatar.png");
+    expect(image).toHaveAttribute("width", "96");
+    expect(image).toHaveAttribute("height", "96");
+    expect(image).not.toHaveAttribute("srcset");
+  });
+
+  it("renders the provider's router link and image, with both sizes", () => {
+    render(<ProfileSection dict={dict} socialLinks={socialLinks} />, {
+      wrapper: WithRouterAdapter,
+    });
+    expect(screen.getByRole("link", { name: "X" })).toHaveAttribute(
+      "data-router-link",
+    );
+    const image = screen.getByAltText("bv Profile");
+    expect(image).toHaveAttribute("data-router-image");
+    expect(image).toHaveAttribute("width", "96");
+    expect(image).toHaveAttribute("height", "96");
   });
 });

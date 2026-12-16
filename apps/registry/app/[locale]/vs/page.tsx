@@ -8,6 +8,9 @@ import { pageMetadata } from "@/lib/og";
 import { canonical } from "@/lib/seo";
 import { getSidebarSections } from "@/lib/sidebar-sections";
 
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
+
 type Props = {
   readonly params: Promise<{ locale: Locale }>;
 };
@@ -105,7 +108,7 @@ export default async function VsIndexPage({ params }: Props) {
               </li>
             ) : (
               <li
-                className="rounded-lg border border-dashed border-border p-5 opacity-60"
+                className="rounded-lg border border-dashed border-border p-5"
                 key={entry.slug}
               >
                 <p className="text-lg font-semibold">

@@ -2,6 +2,9 @@
 
 import * as React from "react";
 
+import { named } from "../../../lib/named";
+import { assignRef } from "../../../lib/ui-sdk";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 
 /** Per-segment entrance animation. */
@@ -20,33 +23,6 @@ export type TextAnimateProps = React.ComponentPropsWithoutRef<"div"> & {
   /** Wait until scrolled into view before animating. Defaults to `true`. */
   startOnView?: boolean;
 };
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false);
-
-  React.useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      typeof window.matchMedia !== "function"
-    ) {
-      return;
-    }
-
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = (): void => {
-      setReduced(query.matches);
-    };
-
-    onChange();
-    query.addEventListener("change", onChange);
-
-    return () => {
-      query.removeEventListener("change", onChange);
-    };
-  }, []);
-
-  return reduced;
-}
 
 function splitText(text: string, by: "character" | "word"): string[] {
   if (by === "character") {
@@ -80,17 +56,6 @@ function useInView(
   }, [enabled]);
 
   return [nodeRef, inView];
-}
-
-function assignRef(
-  ref: React.Ref<HTMLDivElement> | undefined,
-  node: HTMLDivElement | null,
-): void {
-  if (typeof ref === "function") {
-    ref(node);
-  } else if (ref) {
-    ref.current = node;
-  }
 }
 
 const animationClasses: Record<TextAnimateAnimation, string> = {
@@ -141,44 +106,46 @@ function Segment({
  * <TextAnimate animation="slide-up">Welcome aboard</TextAnimate>
  * ```
  */
-export const TextAnimate = ({
-  animation = "fade",
-  by = "word",
-  children,
-  className,
-  delay = 60,
-  ref,
-  startOnView = true,
-  ...props
-}: TextAnimateProps & { ref?: React.Ref<HTMLDivElement> }) => {
-  const reduced = usePrefersReducedMotion();
-  const [nodeRef, inView] = useInView(startOnView);
-  const segments = splitText(children, by);
-  const visible = reduced || inView;
+export const TextAnimate = /* @__PURE__ */ named(
+  "TextAnimate",
+  ({
+    animation = "fade",
+    by = "word",
+    children,
+    className,
+    delay = 60,
+    ref,
+    startOnView = true,
+    ...props
+  }: TextAnimateProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    const reduced = usePrefersReducedMotion();
+    const [nodeRef, inView] = useInView(startOnView);
+    const segments = splitText(children, by);
+    const visible = reduced || inView;
 
-  return (
-    <div
-      className={cn(className)}
-      ref={(node) => {
-        nodeRef.current = node;
-        assignRef(ref, node);
-      }}
-      {...props}
-    >
-      <span aria-hidden="true">
-        {segments.map((value, index) => (
-          <Segment
-            animation={reduced ? "fade" : animation}
-            delay={reduced ? 0 : delay}
-            index={index}
-            inView={visible}
-            key={`${value}-${index}`}
-            value={value}
-          />
-        ))}
-      </span>
-      <span className="sr-only">{children}</span>
-    </div>
-  );
-};
-TextAnimate.displayName = "TextAnimate";
+    return (
+      <div
+        className={cn(className)}
+        ref={(node) => {
+          nodeRef.current = node;
+          assignRef(ref, node);
+        }}
+        {...props}
+      >
+        <span aria-hidden="true">
+          {segments.map((value, index) => (
+            <Segment
+              animation={reduced ? "fade" : animation}
+              delay={reduced ? 0 : delay}
+              index={index}
+              inView={visible}
+              key={`${value}-${index}`}
+              value={value}
+            />
+          ))}
+        </span>
+        <span className="sr-only">{children}</span>
+      </div>
+    );
+  },
+);

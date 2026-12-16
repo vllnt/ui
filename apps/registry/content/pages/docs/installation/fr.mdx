@@ -1,10 +1,10 @@
 ---
 title: Installation
-description: Installez VLLNT UI avec pnpm, Tailwind CSS, la CLI shadcn et votre premier composant de registre.
+description: Installez @vllnt/ui avec pnpm et Tailwind CSS, ou copiez votre premier composant du registre avec la CLI shadcn.
 type: docs
 og:
   title: Installation
-  description: Installez les composants VLLNT UI avec la CLI shadcn
+  description: Installez des composants avec la CLI shadcn
   type: docs
 ---
 
@@ -19,7 +19,7 @@ Utilisez le paquet publie `@vllnt/ui` ou copiez des composants individuels depui
 - Node.js 20 ou une version plus recente.
 - pnpm pour ce depot et pour les exemples de cette documentation.
 - Une application React avec TypeScript.
-- Tailwind CSS configure dans l'application.
+- Tailwind CSS 3.4 configure dans l'application.
 
 ## Installer le paquet
 
@@ -35,7 +35,11 @@ Ensuite, importez une seule fois la feuille de style complete du paquet depuis l
 import "@vllnt/ui/styles.css";
 ```
 
-Ajoutez le preset Tailwind de VLLNT UI. Listez le code source de votre application et les composants compilés du paquet dans `content` : Tailwind 3 ignore le `content` d'un preset dès que votre configuration définit le sien.
+Utilisez `@vllnt/ui/themes/default.css` pour charger uniquement les variables de theme si votre application choisit de se passer des styles du paquet.
+
+Si vous importez `FlowDiagram` depuis le paquet et que votre version exporte `@vllnt/ui/flow-diagram.css`, importez cette feuille de style une seule fois au point d'entree de l'application.
+
+Ajoutez le preset Tailwind de `@vllnt/ui`. Listez le code source de votre application et les composants compiles du paquet dans `content`, car Tailwind 3 ignore le `content` d'un preset quand votre configuration definit le sien.
 
 ```ts
 // tailwind.config.ts
@@ -62,6 +66,10 @@ export function SaveButton() {
 }
 ```
 
+Les agents de codage peuvent lire la documentation de la version installee dans `node_modules/@vllnt/ui/docs/` : commencez par `docs/llms.txt` (a partir de la 0.5.0 et dans les builds canary ; en 0.4.0, commencez par `node_modules/@vllnt/ui/llms.txt`). Le skill d'agent est dans `node_modules/@vllnt/ui/skills/vllnt-ui/SKILL.md`. Voir [Agents](/fr/docs/agents).
+
+`pnpm add @vllnt/ui` installe la version stable. Pour essayer une modification avant sa publication, installez le build canary avec `pnpm add @vllnt/ui@canary`. La plupart des applications n'en ont pas besoin.
+
 ## Ajouter un composant du registre
 
 Utilisez la CLI shadcn lorsque vous voulez que le code source du composant soit copie dans votre projet :
@@ -72,28 +80,39 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/button.json
 
 Remplacez `button` par n'importe quel slug de composant depuis l'[index des composants](/fr/components).
 
+Si votre application ne declare pas encore `@vllnt/ui`, l'ajout d'un composant compatible avec la version stable installe la derniere version stable. Si elle declare deja le paquet, ces composants conservent cette version, y compris une version canary. Shadcn affiche la version minimale requise et les commandes npm et pnpm pour mettre a jour une application plus ancienne. Les composants qui utilisent des API ou des styles plus recents installent `@vllnt/ui@canary`.
+
+Chaque descripteur `/r/<item>.json` expose `meta.vllntUi.channel` (`stable` ou `canary`) et `meta.vllntUi.minVersion` (la version stable publiee de reference). Utilisez le tag `canary` lorsque le canal est `canary`.
+
+### Assembler le cadre d’un site
+
+`site-footer`, `site-header`, `site-header-static`, `skip-link` et `theme-bar` installent tous `@vllnt/ui@canary`. Vous pouvez ajouter ces cinq composants dans l'ordre de votre choix.
+
 ## Configuration de Tailwind
 
-Les installations par paquet et les installations par registre necessitent une configuration legerement differente :
+Pour les installations depuis le registre, ajoutez `@vllnt/ui/tailwind-preset` et importez `@vllnt/ui/styles.css` une seule fois au point d'entree de votre application, car le preset et la feuille de style fournissent ensemble les zones d'interaction pour les modes tactile et spatial.
 
-- Les installations par paquet importent `@vllnt/ui/styles.css` une seule fois, utilisent `@vllnt/ui/tailwind-preset` et analysent les fichiers source de votre application ainsi que `node_modules/@vllnt/ui/dist` dans `content`.
-- Les installations par registre copient le code source du composant dans votre application. Gardez Tailwind configure pour les styles de votre application et assurez-vous que l'analyse de contenu de Tailwind inclut les chemins de destination ou la CLI shadcn ecrit ces composants copies.
+Continuez a analyser le code de votre application et incluez les repertoires ou la CLI shadcn ecrit les composants. Dans cet exemple, la CLI ecrit dans `./components`. Utilisez les chemins definis par les alias de votre fichier `components.json`.
 
 ```ts
 // tailwind.config.ts
+import uiPreset from "@vllnt/ui/tailwind-preset";
+
 export default {
+  presets: [uiPreset],
   content: [
     "./app/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
-    "./registry/**/*.{ts,tsx}",
+    "./node_modules/@vllnt/ui/dist/**/*.js",
   ],
 };
 ```
 
-Les chemins exacts du registre dependent des alias de votre `components.json` shadcn. Incluez tous les repertoires locaux qui recoivent des composants VLLNT UI copies.
-
-Utilisez `@vllnt/ui/themes/default.css` au lieu de `@vllnt/ui/styles.css` uniquement lorsque vous voulez intentionnellement les variables de theme du paquet sans les styles de la couche de base de Tailwind. Le fichier de theme ne contient que des variables ; il ne remplace pas la feuille de style complete du paquet. Gardez intactes les classes utilitaires generees par le registre, sauf si vous savez que les etats rendus n'en ont plus besoin.
+```ts
+// app/layout.tsx ou src/main.tsx
+import "@vllnt/ui/styles.css";
+```
 
 ## Liste de verification du premier composant
 

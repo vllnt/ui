@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { SidebarToggle } from "./sidebar-toggle";
 
 test.describe("SidebarToggle Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<SidebarToggle />);
-    await expect(page).toHaveScreenshot("sidebar-toggle-default.png");
+    await mount(<SidebarToggle onToggle={() => {}} open={false} />);
+    await expectRendered(page);
   });
 });

@@ -1,0 +1,133 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ThresholdRing class output > story Default 1`] = `
+[
+  "div flex items-center justify-center bg-muted/30 p-8",
+  "svg inline-block",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-warning",
+  "line stroke-background forced-colors:stroke-[color:Canvas]",
+  "line stroke-foreground forced-colors:stroke-[color:CanvasText]",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;
+
+exports[`ThresholdRing class output > story HealthyBudget 1`] = `
+[
+  "div flex items-center justify-center bg-muted/30 p-8",
+  "svg inline-block",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-success",
+  "line stroke-background forced-colors:stroke-[color:Canvas]",
+  "line stroke-foreground forced-colors:stroke-[color:CanvasText]",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;
+
+exports[`ThresholdRing class output > story NeutralThreshold 1`] = `
+[
+  "div flex items-center justify-center bg-muted/30 p-8",
+  "svg inline-block",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-foreground",
+  "line stroke-background forced-colors:stroke-[color:Canvas]",
+  "line stroke-foreground forced-colors:stroke-[color:CanvasText]",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;
+
+exports[`ThresholdRing class output > story NoThreshold 1`] = `
+[
+  "div flex items-center justify-center bg-muted/30 p-8",
+  "svg inline-block",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-foreground",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;
+
+exports[`ThresholdRing class output > story OverThreshold 1`] = `
+[
+  "div flex items-center justify-center bg-muted/30 p-8",
+  "svg inline-block",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-destructive",
+  "line stroke-background forced-colors:stroke-[color:Canvas]",
+  "line stroke-foreground forced-colors:stroke-[color:CanvasText]",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;
+
+exports[`ThresholdRing class output > tone danger, threshold undefined, no className 1`] = `
+[
+  "svg inline-block",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-destructive",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;
+
+exports[`ThresholdRing class output > tone neutral, threshold 0.7, no className 1`] = `
+[
+  "svg inline-block",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-foreground",
+  "line stroke-background forced-colors:stroke-[color:Canvas]",
+  "line stroke-foreground forced-colors:stroke-[color:CanvasText]",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;
+
+exports[`ThresholdRing class output > tone neutral, threshold undefined, no className 1`] = `
+[
+  "svg inline-block",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-foreground",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;
+
+exports[`ThresholdRing class output > tone neutral, threshold undefined, the grid cell DataRing sets 1`] = `
+[
+  "svg inline-block col-start-1 row-start-1",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-foreground",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;
+
+exports[`ThresholdRing class output > tone neutral, threshold undefined, the hidden arc DataRing sets for a seri… 1`] = `
+[
+  "svg inline-block col-start-1 row-start-1 [&_[data-threshold-ring-arc]]:hidden",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-foreground",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;
+
+exports[`ThresholdRing class output > tone success, threshold undefined, no className 1`] = `
+[
+  "svg inline-block",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-success",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;
+
+exports[`ThresholdRing class output > tone warn, threshold undefined, no className 1`] = `
+[
+  "svg inline-block",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-warning",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;
+
+exports[`ThresholdRing class output > tone warning, threshold undefined, no className 1`] = `
+[
+  "svg inline-block",
+  "circle stroke-border forced-colors:stroke-[color:GrayText]",
+  "circle transition-all duration-300 forced-colors:stroke-[color:Highlight] stroke-warning",
+  "text fill-foreground text-[10px] font-semibold",
+]
+`;

@@ -14,12 +14,12 @@ The Affordance column below shows what each existing component styles today; the
 
 | Status | Count | Meaning |
 | --- | --- | --- |
-| native-0.1.0, built | 172 | A native module exists in `registry.json`. |
+| native-0.1.0, built | 180 | A native module exists in `registry.json`. |
 | native-0.1.0, planned (missing) | 0 | Foundation component that 0.1.0 must add; not built yet. |
-| web-only | 79 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
-| later | 70 | Native releases after 0.1.0: 0.2.0 (20), 0.3.0 (36), 0.4.0 (12), 0.5.0 (2). |
-| **Web components** | **321** | One entry each. |
-| Native-only primitives | 3 | `icon`, `stack`, `spacer`: no web component behind them (0 planned, 3 built). |
+| web-only | 90 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
+| later | 67 | Native releases after 0.1.0: 0.2.0 (18), 0.3.0 (37), 0.4.0 (12). |
+| **Web components** | **337** | One entry each. |
+| Native-only primitives | 4 | `icon`, `stack`, `spacer`: no web component behind them; `scene-list`: web counterpart is web-only (@vllnt/ui-3d) (0 planned, 4 built). |
 
 Foundation set: 41 rows, 40 exist on native, 0 missing, 1 mapped to a native equivalent. Open decisions: 0.
 
@@ -92,7 +92,7 @@ Everything here ships in 0.1.0. **State**: exists = native module today; MISSING
 | Component | Web | Native | State | Interactive | Affordance | Props gap | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `dialog` | atoms | atoms/dialog | exists | yes | `rest`, `hover`, `focus-visible`, `pressed` | none | Renamed: `DialogContent.overlay` → `overlay`. Single component: title, description and closeLabel replace the Dialog parts, and there is no trigger part (the caller owns open state). The close button carries the states. `modal` (default true) presents a host Modal. `modal={false}` draws the dialog in place over a live page, with no veil: Android back and the accessibility escape gesture still close it, and screen-reader focus moves to the title. `overlay` is "scrim" (default, as on web) or "none". The scrim is a decorative veil in the background colour at 0.8 opacity that takes no touches, so a modal Dialog now dims the page unless it passes overlay="none". |
-| `drawer` | atoms | atoms/drawer | exists | yes | `rest`, `hover`, `focus-visible`, `pressed` | `fadeFromIndex`, `nested`, `fixed` | Single component like Dialog: the caller owns open state, and the close button carries the states. Edge modal with `direction`, `snapPoints` (fractions of the window or "<n>px"; invalid entries are ignored, the rest sort smallest first and the drawer opens on the smallest), `activeSnapPoint` and `setActiveSnapPoint`, `snapToSequentialPoint`, `closeThreshold`, `dismissible`, `handleOnly`, `autoFocus`, `modal`, `onClose`, `onDrag`, `onRelease` and `onAnimationEnd`. Dragging uses the core PanResponder: a release flung faster than 0.4 pt/ms goes to the furthest snap point (the next one with snapToSequentialPoint), a slower drag settles on the nearest, and a dismissible drawer closes once the drag covers closeThreshold of its lowest snap point. A swipe-dismiss reports onRequestClose("requestClose"). With more than one snap point the handle is an adjustable control (increment and decrement actions, press to cycle) so snapping has a single-pointer alternative; its value reads as the percentage of the window shown. `dismissible={false}` blocks back, escape and drag-to-close but keeps the close button and snapping. Reduced motion snaps without animation. onAnimationEnd(open) fires after a snap or drag settles, not after the open and close presentation of the host Modal. No native meaning, so not offered: fadeFromIndex (there is no backdrop fade tied to a snap), nested (a nested drawer is a second Drawer) and fixed (no keyboard-driven repositioning of a fixed drawer). Web-DOM props not listed: container, noBodyStyles, scrollLockTimeout, disablePreventScroll, preventScrollRestoration, repositionInputs, shouldScaleBackground, setBackgroundColorOnScale. |
+| `drawer` | atoms | atoms/drawer | exists | yes | `rest`, `hover`, `focus-visible`, `pressed` | `fadeFromIndex`, `nested`, `fixed` | Single component like Dialog: the caller owns open state, and the close button carries the states. Edge modal with `direction`, `snapPoints` (fractions of the window or "<n>px"; invalid entries are ignored, the rest sort smallest first and the drawer opens on the smallest), `activeSnapPoint` and `setActiveSnapPoint`, `snapToSequentialPoint`, `closeThreshold`, `dismissible`, `handleOnly`, `autoFocus`, `modal`, `onClose`, `onDrag`, `onRelease` and `onAnimationEnd`. Dragging uses the core PanResponder: a release flung faster than 0.4 pt/ms goes to the furthest snap point (the next one with snapToSequentialPoint), a slower drag settles on the nearest, and a dismissible drawer closes once the drag covers closeThreshold of its lowest snap point. A swipe-dismiss reports onRequestClose("requestClose"). With more than one snap point the handle is an adjustable control (increment and decrement actions, press to cycle) so snapping has a single-pointer alternative; its value reads as the percentage of the window shown. `dismissible={false}` blocks back, escape and drag-to-close but keeps the close button and snapping. Reduced motion snaps without animation. onAnimationEnd(open) fires after a snap or drag settles, not after the open and close presentation of the host Modal. The panel rounds the two corners away from the edge it comes from, with `radius.lg` (12), and draws its hairline on the other three edges; web rounds the top corners (10px) for every direction and draws the same three edges. No native meaning, so not offered: fadeFromIndex (there is no backdrop fade tied to a snap), nested (a nested drawer is a second Drawer) and fixed (no keyboard-driven repositioning of a fixed drawer). Web-DOM props not listed: container, noBodyStyles, scrollLockTimeout, disablePreventScroll, preventScrollRestoration, repositionInputs, shouldScaleBackground, setBackgroundColorOnScale. |
 | `dropdown-menu` | atoms | atoms/dropdown-menu | exists | yes | `rest`, `hover`, `focus-visible`, `pressed`, `selected`, `disabled` | `dir`, `DropdownMenuContent.loop`, `DropdownMenuItem.textValue` | Renamed: `DropdownMenuItem.onSelect` → `onSelect`, `DropdownMenuItem.disabled` → `items[].disabled`, `DropdownMenuCheckboxItem.checked` → `items[].checked`, `DropdownMenuCheckboxItem.onCheckedChange` → `items[].onCheckedChange`, `DropdownMenuRadioGroup.value` → `items[].value`, `DropdownMenuRadioGroup.onValueChange` → `items[].onValueChange`, `DropdownMenuSub.open` → `items[].open`, `DropdownMenuSub.defaultOpen` → `items[].defaultOpen`, `DropdownMenuSub.onOpenChange` → `items[].onOpenChange`, `DropdownMenuItem.inset` → `items[].inset`, `DropdownMenuContent.side` → `side`, `DropdownMenuContent.sideOffset` → `sideOffset`, `DropdownMenuContent.align` → `align`, `DropdownMenuContent.alignOffset` → `alignOffset`. Modal list with one selected item (selectedId), as groups of actions, checkboxes, radio groups and sub-menus. No separators, labels or shortcuts as parts. `anchorRef` places the list against an element (the native counterpart of DropdownMenuTrigger): `side`, `align`, `sideOffset` (default 4) and `alignOffset` apply to it, the list stays inside the window with an 8 pt margin, and it never flips to the other side. Without an anchorRef, or when the ref cannot be measured, the list stays centred. `start` and `end` mean left and right (top and bottom for side left or right), with no right-to-left flipping, so `dir` is not offered. `modal={false}` draws the list in place over a live page. Checkbox items and radio groups are controlled like their web parts (`checked`, `onCheckedChange`, `value`, `onValueChange`): the menu closes on press and its rows unmount, so keep the state in the owner. Sub-menus (`open`, `defaultOpen`, `onOpenChange`) open in place below their row and expose `expanded`. `inset` lines a row up with checkbox and radio rows. No native meaning, so not offered: loop (screen-reader order does not wrap) and textValue (there is no type-ahead). Radix collision props (arrowPadding, avoidCollisions, collisionBoundary, collisionPadding, sticky, hideWhenDetached, updatePositionStrategy) are not listed. |
 | `popover` | atoms | atoms/popover | exists | yes | `rest`, `hover`, `focus-visible`, `pressed` | none | Renamed: `PopoverContent.side` → `side`, `PopoverContent.sideOffset` → `sideOffset`, `PopoverContent.align` → `align`, `PopoverContent.alignOffset` → `alignOffset`. Single component: label, description and cancelLabel replace the Popover parts. The close button carries the states. `anchorRef` is the native counterpart of PopoverAnchor and places the popover against an element: `side`, `align`, `sideOffset` (default 4) and `alignOffset` apply to it, it stays inside the window with an 8 pt margin and never flips. Without an anchorRef, or when the ref cannot be measured, the popover stays centred. `start` and `end` mean left and right with no right-to-left flipping. `modal={false}` draws the popover in place over a live page: Android back and the accessibility escape gesture still close it, and screen-reader focus moves to the title. Radix collision props (arrowPadding, avoidCollisions, collisionBoundary, collisionPadding, sticky, hideWhenDetached, updatePositionStrategy) are not listed. |
 | `sheet` | atoms | atoms/sheet | exists | yes | `rest`, `hover`, `focus-visible`, `pressed` | none | Renamed: `SheetContent.side` → `side`, `SheetContent.labels` → `closeLabel`. Single component: title, description and closeLabel replace the Sheet parts, and there is no trigger part. The close button carries the states. `modal={false}` draws the sheet in place over a live page: Android back and the accessibility escape gesture still close it, and screen-reader focus moves to the title. |
@@ -120,25 +120,38 @@ Everything here ships in 0.1.0. **State**: exists = native module today; MISSING
 
 Foundation components are listed above and not repeated here.
 
-### Layout (3)
+### Layout (8)
 
-native-0.1.0 2 · web-only 1 · later 0
+native-0.1.0 3 · web-only 5 · later 0
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
+| `holo-panel` | molecules | native-0.1.0 | — | molecules/holo-panel | The same title, phase, error, depth, labels and material props, on a native GlassPanel. It is a plain group, not a region (React Native has none), and the busy state sits on the status text, which stays visible because React Native has no visually hidden text. A change of phase, and an error message, is announced through the announce helper, on both platforms, because iOS does not speak an alert. `headingLevel` is accepted for the same props as web, and no screen reader speaks the level. `depth` moves the panel up by the token's points. It takes View props and `style` where web takes section props and `className`. |
 | `horizontal-scroll-row` | molecules | native-0.1.0 | — | molecules/horizontal-scroll-row |  |
 | `resizable` | atoms | native-0.1.0 | — | atoms/resizable |  |
 | `scroll-area` | atoms | web-only | — | `ScrollView`, `FlatList` | Custom-styled scrollbars over DOM overflow; native scroll containers are platform-drawn. |
+| `site-frame` | molecules | web-only | — | — | Document frame that sets up the theme provider and the skip link of a web page; native has its own ThemeProvider. |
+| `site-main` | atoms | web-only | — | — | The page landmark that the skip link jumps to; native screens have no skip target. |
+| `site-shell` | templates | web-only | — | — | Web page chrome built on DOM landmarks; a native app is made of screens and has no page to frame. |
+| `site-shell-static` | templates | web-only | — | — | Web page chrome built on DOM landmarks; a native app is made of screens and has no page to frame. |
 
 ### Typography (3)
 
-native-0.1.0 1 · web-only 0 · later 2
+native-0.1.0 2 · web-only 0 · later 1
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
-| `kbd` | atoms | later | 0.2.0 | — | Key-cap chip with platform-aware modifier expansion. |
+| `kbd` | atoms | native-0.1.0 | — | atoms/kbd | The same `shortcut`, `platform`, `size` and `variant` props, on a View with Text keys. With `platform="auto"`, `mod` is ⌘ on iOS and macOS and Ctrl elsewhere. Web reads the browser's user agent, native reads `Platform.OS`, so on react-native-web `auto` shows Ctrl even in a Mac browser: pass `platform="mac"` there. The command key is the ⌘ character, not a vector icon. A shortcut reads as one image named from its keys, and the View props and the ref go on that outer view, where web puts them on the first key. A key has a minimum size and grows with the font scale. |
 | `truncated-text` | atoms | native-0.1.0 | — | atoms/truncated-text |  |
 | `typography` | atoms | later | 0.2.0 | — | Semantic HTML text elements (h1-h4, p, lead, muted, blockquote, inline code, list). Text, Heading and Label cover 0.1.0; Blockquote, InlineCode and List have no native equivalent yet and come in 0.2.0. |
+
+### Icons (1)
+
+native-0.1.0 0 · web-only 1 · later 0
+
+| Component | Web | Status | Target | Native / equivalent | Reason and needs |
+| --- | --- | --- | --- | --- | --- |
+| `vllnt-mark` | atoms | web-only | — | — | The vllnt brand mark as an inline web SVG; a native app uses the mark as an image asset, not a component. |
 
 ### Buttons (5)
 
@@ -204,9 +217,9 @@ native-0.1.0 7 · web-only 0 · later 0
 | `severity-badge` | atoms | native-0.1.0 | — | atoms/severity-badge |  |
 | `status-indicator` | atoms | native-0.1.0 | — | atoms/status-indicator |  |
 
-### Overlays (10)
+### Overlays (12)
 
-native-0.1.0 6 · web-only 2 · later 2
+native-0.1.0 8 · web-only 2 · later 2
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
@@ -216,25 +229,28 @@ native-0.1.0 6 · web-only 2 · later 2
 | `context-menu` | atoms | native-0.1.0 | — | atoms/context-menu |  |
 | `hover-card` | atoms | web-only | — | `popover`, `tooltip` | Opens on pointer hover only; touch has no hover. |
 | `keyboard-shortcuts-help` | atoms | native-0.1.0 | — | atoms/keyboard-shortcuts-help |  |
+| `orbital-menu` | atoms | native-0.1.0 | — | atoms/orbital-menu | Same rings, toggles, intents and two-step danger gate as the web toolbar. Native leaves Tab to the platform: only the arrows, Home, End, Enter, Space and Escape act on a hardware key. |
+| `radial-menu` | atoms | native-0.1.0 | — | atoms/radial-menu | Same ring, intents and two-step danger gate as the web menu. Native has no focus-on-open and no focus return: a touch screen has no focus to move or restore, so the menu opens in place and closes without moving focus. An item that waits for its second activate is filled and spoken ("Delete. Activate again to confirm."). Native draws no forced-colours outline, which is a web CSS feature. |
 | `scrim` | atoms | later | 0.2.0 | — | Dims the surface behind a panel, sheet or pane. Native ModalLayer renders a transparent Modal with no backdrop dim. |
 | `search-dialog` | organisms | native-0.1.0 | — | atoms/search-dialog |  |
 | `share-dialog` | organisms | native-0.1.0 | — | atoms/share-dialog |  |
 | `share-dialog-people` | organisms | later | 0.3.0 | — | People-sharing panel with link, role menus and invite form. Needs: native share-dialog (exists). |
 
-### Navigation (21)
+### Navigation (26)
 
-native-0.1.0 16 · web-only 4 · later 1
+native-0.1.0 16 · web-only 9 · later 1
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
 | `animated-tabs` | atoms | native-0.1.0 | — | molecules/animated-tabs |  |
 | `bottom-bar` | atoms | native-0.1.0 | — | atoms/bottom-bar |  |
 | `breadcrumb` | atoms | native-0.1.0 | — | molecules/breadcrumb |  |
+| `command-dock` | atoms | web-only | — | — | Floating quick-action dock with a command-palette trigger; canvas workspace family. Pointer-first canvas: web-only for 0.1.0, revisit with spatial. |
 | `dock` | atoms | web-only | — | `bottom-bar` | macOS-style dock whose icons magnify near the pointer. |
 | `document-sibling-nav` | atoms | native-0.1.0 | — | atoms/document-sibling-nav |  |
 | `floating-navbar` | atoms | web-only | — | `top-bar`, `bottom-bar` | Marketing nav bar that hides on window scroll direction. |
 | `floating-toolbar` | atoms | native-0.1.0 | — | atoms/floating-toolbar |  |
-| `jarvis-dock` | atoms | web-only | — | — | Floating quick-action dock with a command-palette trigger; canvas workspace family. Pointer-first canvas: web-only for 0.1.0, revisit with spatial. |
+| `launcher-dock` | atoms | web-only | — | — | Fixed launcher bar for a web page's command palette, with page scroll, safe-area and media-query placement; a native app uses its tab bar or a search field instead. |
 | `link` | atoms | native-0.1.0 | — | atoms/link |  |
 | `menubar` | atoms | native-0.1.0 | — | molecules/menubar |  |
 | `navbar-saas` | organisms | web-only | — | `top-bar` | Marketing navbar built on next/link and next/navigation. |
@@ -244,6 +260,10 @@ native-0.1.0 16 · web-only 4 · later 1
 | `sidebar` | molecules | native-0.1.0 | — | molecules/sidebar |  |
 | `sidebar-provider` | atoms | native-0.1.0 | — | atoms/sidebar-provider |  |
 | `sidebar-toggle` | molecules | native-0.1.0 | — | molecules/sidebar-toggle |  |
+| `site-footer` | molecules | web-only | — | — | Site footer with link columns, a landmark and a skip target; a native app has no page footer. |
+| `site-header` | organisms | web-only | — | `top-bar` | Site header with a site switcher, links and a menu, built on DOM landmarks and next/link style anchors. |
+| `site-header-static` | organisms | web-only | — | `top-bar` | Server-rendered site header that opens its menus without client script; a native app has no page header. |
+| `skip-link` | atoms | web-only | — | — | Keyboard link that jumps past the header to the page landmark; native uses the screen reader focus order. |
 | `step-navigation` | atoms | native-0.1.0 | — | molecules/step-navigation |  |
 | `toolbar` | atoms | native-0.1.0 | — | molecules/toolbar |  |
 | `view-switcher` | atoms | native-0.1.0 | — | molecules/view-switcher |  |
@@ -320,14 +340,15 @@ native-0.1.0 11 · web-only 0 · later 16
 | `tutorial-complete` | organisms | native-0.1.0 | — | atoms/tutorial-complete |  |
 | `tutorial-filters` | molecules | native-0.1.0 | — | atoms/tutorial-filters |  |
 
-### Content (27)
+### Content (28)
 
-native-0.1.0 13 · web-only 10 · later 4
+native-0.1.0 13 · web-only 10 · later 5
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
 | `accordion` | atoms | native-0.1.0 | — | molecules/accordion |  |
 | `animated-testimonials` | atoms | native-0.1.0 | — | atoms/animated-testimonials |  |
+| `audio-player` | molecules | later | 0.3.0 | — | Native audio playback needs a playback module. Needs: expo-audio. |
 | `bento-grid` | atoms | web-only | — | `grid`, `card` | Responsive CSS grid of marketing feature cards. |
 | `blog-card` | molecules | web-only | — | `card`, `link` | Blog preview card built on next/link for SEO pages. |
 | `callout` | atoms | native-0.1.0 | — | atoms/callout |  |
@@ -393,9 +414,9 @@ native-0.1.0 11 · web-only 0 · later 6
 | `watchlist` | atoms | later | 0.3.0 | — | Tracked-symbol list with price and change; finance domain. Needs: native item, data-list (exist). |
 | `world-clock-bar` | molecules | native-0.1.0 | — | molecules/world-clock-bar |  |
 
-### Charts (15)
+### Charts (16)
 
-native-0.1.0 0 · web-only 1 · later 14
+native-0.1.0 1 · web-only 1 · later 14
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
@@ -403,6 +424,7 @@ native-0.1.0 0 · web-only 1 · later 14
 | `candlestick-chart` | organisms | later | 0.3.0 | — | OHLC price chart for finance dashboards. Needs: react-native-svg. |
 | `chart` | organisms | later | 0.2.0 | — | Directory holds area-chart, bar-chart and line-chart (there is no chart.tsx). Needs: react-native-svg. react-native-svg arrives with 0.2.0; 0.1.0 adds no vector dependency (Icon takes a component the consumer supplies). |
 | `contribution-graph` | organisms | later | 0.2.0 | — | Calendar heatmap of daily activity. Needs: Views grid; react-native-svg optional. |
+| `data-ring` | molecules | native-0.1.0 | — | molecules/data-ring | Stacked Meter rows with the same label, value and valueText props. Concentric rings need react-native-svg, which is not approved, so size, stroke and threshold have no native counterpart. |
 | `flow-diagram` | organisms | web-only | — | — | Built on @xyflow/react, a DOM/SVG node-graph library with no React Native port. |
 | `gantt-chart` | organisms | later | 0.3.0 | — | Project timeline with task bars, milestones and a today marker. Needs: horizontal ScrollView, Views. |
 | `gauge-chart` | atoms | later | 0.2.0 | — | Semicircular gauge. Needs: react-native-svg. |
@@ -512,29 +534,30 @@ native-0.1.0 13 · web-only 17 · later 1
 | `tilt-card` | atoms | web-only | — | `card` | 3D tilt toward the pointer. |
 | `typewriter` | atoms | native-0.1.0 | — | atoms/typewriter |  |
 
-### Theme (4)
+### Theme (5)
 
-native-0.1.0 0 · web-only 4 · later 0
+native-0.1.0 0 · web-only 5 · later 0
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
 | `lang-provider` | atoms | web-only | — | — | Language context bound to next/navigation routes; native apps use app-level i18n. |
+| `theme-bar` | molecules | web-only | — | `ThemeProvider` | Footer bar with a segmented theme control for next-themes; native has its own ThemeProvider. |
 | `theme-preset-provider` | atoms | web-only | — | `ThemeProvider` | Persists web theme presets and injects a no-flash script; native ThemeProvider takes colorScheme and override. |
 | `theme-provider` | atoms | web-only | — | `ThemeProvider` | next-themes provider for CSS-variable theming; native has its own ThemeProvider. |
 | `theme-switcher` | atoms | web-only | — | `ThemeProvider` | Swatch row for web CSS theme presets kept in sync across the page. |
 
 ### Utility (6)
 
-native-0.1.0 0 · web-only 2 · later 4
+native-0.1.0 3 · web-only 2 · later 1
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
-| `glass-card` | atoms | later | 0.5.0 | — | Frosted card surface; follows glass-panel. Needs: depth tokens from ui-core (planned for @vllnt/ui 0.5.0). |
-| `glass-panel` | atoms | later | 0.5.0 | — | Frosted surface for floating chrome; waits for the depth tokens. Needs: depth tokens from ui-core (planned for @vllnt/ui 0.5.0). |
+| `glass-card` | atoms | native-0.1.0 | — | atoms/glass-card | A dense GlassSurface with the web card's 24 pt padding. It takes `material` and View props only: the dense tint and the resting shadow are fixed, as on web, so there is no `variant` or `elevated`. |
+| `glass-panel` | atoms | native-0.1.0 | — | atoms/glass-panel | A dense GlassSurface. It takes `material` and View props only: the dense tint and the resting shadow are fixed, as on web, so there is no `variant` or `elevated`. |
 | `qr-code` | atoms | later | 0.3.0 | — | QR code from a string. Needs: react-native-svg, qrcode (pure JS). |
 | `table-of-contents` | atoms | web-only | — | — | Builds its list from the page's DOM headings. |
 | `table-of-contents-panel` | atoms | web-only | — | — | Side panel over the DOM-heading table of contents. |
-| `theme-toggle` | molecules | later | 0.2.0 | — | Light/dark toggle; native would drive ThemeProvider colorScheme. Needs: ThemeProvider (exists). |
+| `theme-toggle` | molecules | native-0.1.0 | — | molecules/theme-toggle | The same `dict` prop. Native has no theme store like web `next-themes`, so the app owns the choice: `value`, `defaultValue` and `onValueChange` feed `ThemeProvider`'s `colorScheme`. The icon button opens a menu of Light, Dark and System on press, not on hover, and `cancelLabel` names the menu's cancel button. The button is at least 44 pt square, speaks the chosen theme as its value, and announces the theme the user picks. A value the app sets, such as a saved theme loaded after mount, stays silent. |
 
 ## Open decisions
 

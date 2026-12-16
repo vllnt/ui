@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Breadcrumb } from "./breadcrumb";
 
@@ -10,15 +11,17 @@ const TRAIL = [
   { label: "Breadcrumb" },
 ];
 
+const LONG_TITLE = "Slow-roast shoulder of lamb, white beans";
+
 test.describe("Breadcrumb Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<Breadcrumb items={TRAIL.slice(0, 3)} />);
-    await expect(page).toHaveScreenshot("breadcrumb-default.png");
+    await expectRendered(page);
   });
 
   test("overflow-collapsed", async ({ mount, page }) => {
     await mount(<Breadcrumb items={TRAIL} overflow="collapsed" />);
-    await expect(page).toHaveScreenshot("breadcrumb-overflow-collapsed.png");
+    await expectRendered(page);
   });
 
   test("localised", async ({ mount, page }) => {
@@ -29,17 +32,17 @@ test.describe("Breadcrumb Visual", () => {
         overflow="collapsed"
       />,
     );
-    await expect(page).toHaveScreenshot("breadcrumb-localised.png");
+    await expectRendered(page);
   });
 
   test("separator-slash", async ({ mount, page }) => {
     await mount(<Breadcrumb items={TRAIL.slice(0, 3)} separator="slash" />);
-    await expect(page).toHaveScreenshot("breadcrumb-separator-slash.png");
+    await expectRendered(page);
   });
 
   test("variant-minimal", async ({ mount, page }) => {
     await mount(<Breadcrumb items={TRAIL.slice(0, 3)} variant="minimal" />);
-    await expect(page).toHaveScreenshot("breadcrumb-variant-minimal.png");
+    await expectRendered(page);
   });
 
   test("current page is exposed to assistive technology", async ({
@@ -71,7 +74,50 @@ test.describe("Breadcrumb Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("breadcrumb-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
+  });
+
+  test("a long current title truncates and the crumbs before it keep their text whole", async ({
+    mount,
+  }) => {
+    const component = await mount(
+      <div style={{ width: 358 }}>
+        <Breadcrumb
+          items={[
+            { href: "/", label: "Home" },
+            { href: "/recipes", label: "Recipes" },
+            { label: LONG_TITLE },
+          ]}
+        />
+      </div>,
+    );
+    const crumbs = await component.locator("li").evaluateAll((items) =>
+      items.map((item) => {
+        const crumb = item.lastElementChild;
+        const label = crumb?.lastElementChild;
+        if (!crumb || !label) throw new Error("A crumb lost its label");
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        return {
+          box: crumb.getBoundingClientRect().width,
+          clipped: label.scrollWidth > label.clientWidth,
+          current: crumb.getAttribute("aria-current") === "page",
+          text: text.getBoundingClientRect().width,
+        };
+      }),
+    );
+    const earlier = crumbs.filter((crumb) => !crumb.current);
+    const current = crumbs.find((crumb) => crumb.current);
+
+    expect(earlier).toHaveLength(2);
+    for (const crumb of earlier) {
+      expect(crumb.text).toBeLessThanOrEqual(crumb.box + 0.5);
+      expect(crumb.clipped).toBe(false);
+    }
+    expect(current?.clipped).toBe(true);
+    expect(
+      await component.evaluate((root) => root.scrollWidth <= root.clientWidth),
+    ).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 # Dependencies
-node_modules/
+node_modules
 .pnpm-store/
 
 # Build outputs
@@ -30,11 +30,12 @@ playwright-results/
 playwright-report/
 test-results/
 
-# Visual test snapshots (platform-specific, generated in CI)
-packages/ui/.snapshots/
-
 # Storybook
 storybook-static/
+storybook-base/
+
+# Visual diff output (scripts/visual-diff/run.mjs)
+.visual-diff/
 
 # Generated
 public/r/
@@ -47,3 +48,11 @@ next-env.d.ts
 
 # codebase-intelligence cache
 .code-visualizer/
+
+# Agent docs written into the packages at pack time (scripts/agent-docs.mjs)
+packages/ui/docs
+packages/ui/skills
+packages/ui/llms.txt
+packages/ui-core/llms.txt
+packages/ui-native/docs
+packages/ui-native/llms.txt

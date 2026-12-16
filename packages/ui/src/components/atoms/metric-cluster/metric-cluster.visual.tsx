@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { MetricCluster } from "./metric-cluster";
 
@@ -25,6 +25,6 @@ test.describe("MetricCluster Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot("metric-cluster-default.png");
+    await expectRendered(component);
   });
 });

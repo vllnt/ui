@@ -7,13 +7,13 @@ export type DocsPage = {
 export const DOCS_PAGES: readonly DocsPage[] = [
   {
     description:
-      "Install VLLNT UI with pnpm, Tailwind CSS, the shadcn CLI, and your first registry component.",
+      "Install @vllnt/ui with pnpm and Tailwind CSS, or copy your first registry component with the shadcn CLI.",
     slug: "installation",
     title: "Installation",
   },
   {
     description:
-      "Use the shadcn CLI with VLLNT UI registry URLs, aliases, and repeatable team workflows.",
+      "Use the shadcn CLI with registry URLs, aliases, and repeatable team workflows.",
     slug: "cli",
     title: "CLI",
   },
@@ -22,6 +22,12 @@ export const DOCS_PAGES: readonly DocsPage[] = [
       "Customize design tokens, CSS variables, dark mode, and local themes for VLLNT UI.",
     slug: "theming",
     title: "Theming",
+  },
+  {
+    description:
+      "Build a site's header, footer, shared theme cookie and link events with SiteShell and SiteShellStatic.",
+    slug: "site-shell",
+    title: "Site shell",
   },
   {
     description:
@@ -65,6 +71,10 @@ export function getDocsPage(slug: string): DocsPage | undefined {
   return DOCS_PAGES.find((page) => page.slug === slug);
 }
 
+/**
+ * Public URL of a docs page. `/docs/changelog` answers with a permanent
+ * redirect to `/changelog`, so links point at the final URL.
+ */
 export function getDocsPath(page: DocsPage): string {
-  return `/docs/${page.slug}`;
+  return page.slug === "changelog" ? "/changelog" : `/docs/${page.slug}`;
 }

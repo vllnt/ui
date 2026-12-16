@@ -12,6 +12,7 @@ import {
   fontFamilyStyle,
   type TextFamily,
 } from "../../../primitives/font-family";
+import { useGlassTextColor } from "../../../primitives/glass-context";
 import {
   resolveTextColor,
   TextColorContext,
@@ -43,6 +44,7 @@ function Text({
 }: TextProps) {
   const theme = useTheme();
   const surfaceColor = use(TextColorContext);
+  const glassColor = useGlassTextColor(tone);
   const scale = {
     base: theme.typography.scale.body,
     caption: theme.typography.scale.caption,
@@ -50,7 +52,7 @@ function Text({
     small: theme.typography.scale.bodySmall,
   } satisfies Record<TextSize, { fontSize: number; lineHeight: number }>;
   const fontWeight = {
-    medium: theme.typography.fontWeight.caption,
+    medium: theme.typography.fontWeight.label,
     normal: theme.typography.fontWeight.body,
     semibold: theme.typography.fontWeight.heading,
   } satisfies Record<TextWeight, TextStyle["fontWeight"]>;
@@ -63,7 +65,7 @@ function Text({
         scale[size],
         fontFamilyStyle(family),
         {
-          color: resolveTextColor(theme, tone, surfaceColor),
+          color: resolveTextColor(theme, tone, surfaceColor ?? glassColor),
           fontWeight: fontWeight[weight],
         },
         style,

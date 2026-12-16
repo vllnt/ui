@@ -1,0 +1,10 @@
+# Changes to CI and to the visual gate need a review from the repo owner, so a
+# PR cannot weaken the checks that judge it. GitHub enforces this only when
+# branch protection has "Require review from Code Owners" turned on.
+
+/.github/workflows/ @bntvllnt
+/.github/CODEOWNERS @bntvllnt
+/packages/ui/scripts/visual-diff/ @bntvllnt
+/packages/ui/.storybook/ @bntvllnt
+/packages/ui/playwright/ @bntvllnt
+/packages/ui/playwright-ct.config.ts @bntvllnt

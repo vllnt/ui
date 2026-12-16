@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { StateBadgeOverlay } from "./state-badge-overlay";
 
@@ -28,8 +28,6 @@ test.describe("StateBadgeOverlay Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "state-badge-overlay-default.png",
-    );
+    await expectRendered(component);
   });
 });

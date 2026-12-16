@@ -88,7 +88,7 @@ export const QuarterScale: Story = {
 
 export const SingleGroup: Story = {
   args: {
-    groups: [GROUPS[0]],
+    groups: GROUPS.slice(0, 1),
   },
 };
 

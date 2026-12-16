@@ -20,7 +20,7 @@ Both. You can import from `@vllnt/ui`, or you can copy component source into you
 
 ## What are the peer dependencies?
 
-React, React DOM, Tailwind CSS, and Radix primitives are the important runtime expectations. Individual registry descriptors list their npm dependencies.
+React, React DOM, Tailwind CSS, and ui-sdk are the important runtime expectations. Individual registry descriptors list their npm dependencies.
 
 ## Does it support React Server Components?
 
@@ -28,7 +28,7 @@ Components that use hooks or browser APIs are client components. Server-safe exp
 
 ## Does it support Tailwind v4?
 
-The registry site uses Tailwind-compatible utility classes and semantic variables. Check component source and your app's Tailwind setup when copying components into a Tailwind v4 project.
+The package and registry components use Tailwind CSS 3.4. See the [installation guide](/docs/installation) for the Tailwind setup.
 
 ## Can I customize component source?
 
@@ -36,7 +36,7 @@ Yes. Registry installation copies source into your app. Keep changes local, and 
 
 ## Are components accessible?
 
-Accessibility is a core requirement. Components use native semantics and Radix primitives where appropriate, and tests cover important roles and interactions.
+Accessibility is a core requirement. Components use native semantics and ui-sdk behaviors where appropriate, and tests cover important roles and interactions.
 
 ## How do I report a bug?
 

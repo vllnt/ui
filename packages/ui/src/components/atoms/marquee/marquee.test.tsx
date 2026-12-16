@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { Marquee } from "./marquee";
 
 describe("Marquee", () => {
@@ -87,4 +89,15 @@ describe("Marquee root", () => {
     );
     expect(container.firstChild).toHaveClass("overflow-hidden", "h-8");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <Marquee labels={labels} pauseControl>
+        <span>One</span>
+      </Marquee>
+    ),
+    { pause: undefined, play: undefined },
+  );
 });

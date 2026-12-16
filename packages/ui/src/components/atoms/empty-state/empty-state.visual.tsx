@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { EmptyState } from "./empty-state";
 
@@ -10,14 +10,14 @@ test.describe("EmptyState Visual", () => {
         title="No results found"
       />,
     );
-    await expect(component).toHaveScreenshot("empty-state-default.png");
+    await expectRendered(component);
   });
 
   test("size-sm", async ({ mount }) => {
     const component = await mount(
       <EmptyState description="x" size="sm" title="Empty" />,
     );
-    await expect(component).toHaveScreenshot("empty-state-size-sm.png");
+    await expectRendered(component);
   });
 
   test("size-lg", async ({ mount }) => {
@@ -28,6 +28,6 @@ test.describe("EmptyState Visual", () => {
         title="Welcome"
       />,
     );
-    await expect(component).toHaveScreenshot("empty-state-size-lg.png");
+    await expectRendered(component);
   });
 });

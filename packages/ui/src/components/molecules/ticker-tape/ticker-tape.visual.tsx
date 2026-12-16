@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { TickerTape } from "./ticker-tape";
 
@@ -17,6 +17,6 @@ test.describe("TickerTape", () => {
       </div>,
     );
 
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 });

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { TimelineScrubber } from "./timeline-scrubber";
 
 describe("TimelineScrubber", () => {
@@ -88,4 +90,19 @@ describe("TimelineScrubber", () => {
     expect(input).toHaveAttribute("min", "5");
     expect(input).toHaveAttribute("max", "6");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <TimelineScrubber
+        end={100}
+        labels={labels}
+        onValueChange={vi.fn()}
+        start={0}
+        value={25}
+      />
+    ),
+    { region: undefined },
+  );
 });

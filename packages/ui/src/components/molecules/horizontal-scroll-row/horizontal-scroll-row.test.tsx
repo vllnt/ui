@@ -35,4 +35,32 @@ describe("HorizontalScrollRow", () => {
     expect(screen.getByText("Design").closest("section")).toBeInTheDocument();
     expect(screen.queryByText("Optional text")).not.toBeInTheDocument();
   });
+
+  it("makes the scroll area a focusable, named region for keyboard users", () => {
+    render(
+      <HorizontalScrollRow title="Lessons">
+        <div>Card A</div>
+      </HorizontalScrollRow>,
+    );
+    const region = screen.getByRole("region", { name: "Lessons, scrollable" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(region).toContainElement(screen.getByText("Card A"));
+  });
+
+  it("names the region with a custom label", () => {
+    render(
+      <HorizontalScrollRow
+        labels={{
+          region: (title) => `${title}, défilement`,
+          scrollLeft: undefined,
+        }}
+        title="Leçons"
+      >
+        <div>Carte A</div>
+      </HorizontalScrollRow>,
+    );
+    expect(
+      screen.getByRole("region", { name: "Leçons, défilement" }),
+    ).toHaveAttribute("tabindex", "0");
+  });
 });

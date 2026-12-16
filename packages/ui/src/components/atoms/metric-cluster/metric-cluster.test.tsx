@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { MetricCluster, type MetricClusterEntry } from "./metric-cluster";
 
 const sample: MetricClusterEntry[] = [
@@ -36,4 +38,13 @@ describe("MetricCluster", () => {
     );
     expect(screen.getByText("research-2025")).toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <MetricCluster labels={labels} metrics={sample} x={120} y={80} />
+    ),
+    { region: undefined },
+  );
 });

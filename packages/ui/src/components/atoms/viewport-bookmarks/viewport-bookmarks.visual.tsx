@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ViewportBookmarks } from "./viewport-bookmarks";
 
@@ -17,8 +17,6 @@ test.describe("ViewportBookmarks Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "viewport-bookmarks-default.png",
-    );
+    await expectRendered(component);
   });
 });

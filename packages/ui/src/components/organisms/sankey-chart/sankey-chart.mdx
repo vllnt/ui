@@ -1,0 +1,98 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './sankey-chart.stories'
+
+<Meta of={Stories} />
+
+# Sankey Chart
+
+Flow diagram showing weighted links between nodes.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/sankey-chart.json
+```
+
+## Import
+
+```tsx
+import { SankeyChart } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<SankeyChart
+  className="text-primary"
+  width={520}
+  height={300}
+  nodes={[
+    { id: "visits", label: "Visits" },
+    { id: "signup", label: "Signup" },
+    { id: "bounce", label: "Bounce" },
+  ]}
+  links={[
+    { source: "visits", target: "signup", value: 60 },
+    { source: "visits", target: "bounce", value: 40 },
+  ]}
+/>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+Props: `SankeyChartProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `color` | `string` | No | - |
+| `height` | `number` | No | - |
+| `links` | [`SankeyLink`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/sankey-chart/sankey-chart.tsx)`[]` | Yes | Array of `SankeyLink` objects |
+| `nodePadding` | `number` | No | - |
+| `nodes` | [`SankeyNode`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/sankey-chart/sankey-chart.tsx)`[]` | Yes | Array of `SankeyNode` objects |
+| `nodeWidth` | `number` | No | - |
+| `width` | `number` | No | - |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### SankeyNode
+
+```tsx
+type SankeyNode = {
+  id: string
+  label: string
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `id` | `string` | Yes | - |
+| `label` | `string` | Yes | - |
+
+### SankeyLink
+
+```tsx
+type SankeyLink = {
+  source: string
+  target: string
+  value: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `source` | `string` | Yes | - |
+| `target` | `string` | Yes | - |
+| `value` | `number` | Yes | - |
+

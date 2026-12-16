@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { PresenceStack } from "./presence-stack";
 
@@ -19,6 +19,6 @@ test.describe("PresenceStack Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot("presence-stack-default.png");
+    await expectRendered(component);
   });
 });

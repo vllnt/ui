@@ -74,7 +74,7 @@ const CASES: readonly (readonly [
 
 function countWarningColour(element: ReactElement): number {
   const { container } = render(element);
-  return container.innerHTML.match(/amber-500/g)?.length ?? 0;
+  return container.innerHTML.match(/amber-500|stroke-warning/g)?.length ?? 0;
 }
 
 describe("warn and warning tones", () => {

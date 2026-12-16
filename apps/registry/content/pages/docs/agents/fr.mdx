@@ -12,6 +12,23 @@ og:
 
 VLLNT UI expose des surfaces lisibles par les agents afin que les agents de codage puissent decouvrir les composants, inspecter les contrats d'installation et citer la documentation actuelle sans extraire le contenu du site rendu.
 
+## Documentation dans le paquet
+
+Le paquet installe contient la documentation de sa propre version : l'agent lit l'API que l'application utilise vraiment, pas celle du site, qui decrit la derniere version. Les versions stables depuis la 0.4.0 l'incluent, et chaque build canary aussi.
+
+```text
+node_modules/@vllnt/ui/docs/llms.txt              conventions et un lien vers chaque page de composant
+node_modules/@vllnt/ui/docs/components/<name>.md  une page par composant : import, props, variantes, etats, un exemple
+node_modules/@vllnt/ui/llms.txt                   index du paquet : le dossier docs, le README, le guide de migration, le changelog
+node_modules/@vllnt/ui/skills/vllnt-ui/SKILL.md   le skill d'agent vllnt-ui
+```
+
+- `docs/llms.txt` commence par les conventions que suit chaque composant : installation et dependances pairs, styles et preset Tailwind, imports par la racine et par sous-chemin, la note `optimizePackageImports` pour Next.js avec webpack, tokens de theme, et `cn`.
+- Une page porte le nom du sous-chemin du composant : `docs/components/button.md` documente `@vllnt/ui/button`. Tous les liens sont relatifs, le dossier se lit donc hors ligne.
+- `docs/llms.txt` est nouveau apres la 0.4.0 : les builds canary l'ont, et les versions stables a partir de la 0.5.0. La 0.4.0 publie deja `llms.txt` et les pages de composants.
+
+Indiquez `node_modules/@vllnt/ui/docs/llms.txt` dans le `AGENTS.md` de l'application pour que l'agent l'ouvre en premier : le prompt d'installation de la page [Installation](/fr/docs/installation) ecrit cette note, installe le paquet et copie le skill. `@vllnt/ui-core` et `@vllnt/ui-native` publient un `llms.txt` a la racine de leur paquet.
+
 ## llms.txt
 
 Utilisez `/llms.txt` pour un apercu compact du registre. Il inclut des conseils d'installation, des liens vers la documentation principale et des liens vers les composants regroupes par categorie.
@@ -31,6 +48,8 @@ https://ui.vllnt.com/llms-full.txt
 ## JSON du registre
 
 Utilisez `/r/registry.json` pour la decouverte et `/r/[name].json` pour les descripteurs d'installation exacts. Le JSON est la source la plus fiable pour les plateformes, les chemins de fichiers, les dependances et les dependances de registre. Les entrees compatibles avec le natif identifient `@vllnt/ui-native`, son canal canary, son statut de publication et son niveau de parite.
+
+Lorsque vous copiez des composants web, configurez le preset Tailwind, la feuille de style et les chemins de contenu dans votre application. [Configuration de Tailwind pour le registre](/fr/docs/installation)
 
 ## MCP
 

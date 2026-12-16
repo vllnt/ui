@@ -11,8 +11,12 @@ on:
 permissions:
   contents: read
 
+# A pull request has one group per PR number, so a newer push cancels the older run and two
+# fork PRs with the same branch name never cancel each other. A push to main has one group per
+# commit: with a single main group, each push waited for the run before it, and a third push in
+# a burst replaced (cancelled) the one still waiting.
 concurrency:
-  group: ci-${{ github.head_ref || github.ref_name }}
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('push-{0}', github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -39,13 +43,45 @@ jobs:
       - name: Check the native health alert
         run: node --test scripts/native-health.test.mjs
 
+      - name: Check the Rybbit tag checker
+        run: node --test scripts/check-rybbit-tag.test.mjs
+
+      - name: Check the packed agent docs writer
+        run: node --test scripts/agent-docs.test.mjs
+
+      - name: Check the API docs generator
+        run: node --test scripts/api-docs.test.mjs
+
+      - name: Check the docs wording rules
+        run: node --test scripts/docs-wording.test.mjs
+
+      - name: Check the MDX table checker
+        run: node --test scripts/mdx-tables.test.mjs
+
+      - name: Check the shell parts list matches the brand guard
+        run: node --test scripts/shell-parts.test.mjs
+
+      - name: Check the type resolver
+        run: node --test scripts/type-resolver.test.mjs
+
+      - name: Check the bundle size delta rules
+        run: node --test packages/ui/scripts/lib/size-delta.test.mjs
+
+      - name: Check the renderer path filter and the required gate
+        run: node --test packages/ui/scripts/renderers/ci.test.mjs
+
   # WEB lane (docs/agents/LANES.md): @vllnt/ui, the registry and Storybook, plus the shared
-  # packages they build on.
-  web:
-    name: Web Quality Gates
+  # packages they build on. The Web Quality Gates run as four parallel jobs, each with its own
+  # install from the shared pnpm store cache; cheap checks report first.
+
+  # Lint, types and source guards, plus the registry files that registry:build regenerates
+  # (3 s, no package build needed).
+  web-static:
+    name: Web Quality Gates (static)
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,40 +96,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Lint
-        run: pnpm -F @vllnt/ui lint
-
-      - name: Lint registry
-        run: pnpm -F @vllnt/ui-registry lint
-
       - name: Check atomic design levels
         run: pnpm -F @vllnt/ui check:atomic
-
-      - name: Typecheck
-        run: pnpm -F @vllnt/ui exec tsc --noEmit --project tsconfig.build.json
-
-      # The web packages and everything they depend on; the native packages build in
-      # "Native Package Gates".
-      - name: Build
-        run: pnpm turbo build --concurrency=2 --filter='@vllnt/ui-registry...' --filter='@vllnt/ui...'
-
-      - name: Check bundle size budgets
-        run: pnpm -F @vllnt/ui size
-
-      - name: Check deep imports in dist resolve under Node ESM
-        run: pnpm -F @vllnt/ui check:dist-imports
-
-      - name: Check the packed package resolves its exports
-        run: pnpm -F @vllnt/ui pack:check
-
-      - name: Check registry drift
-        run: pnpm -F @vllnt/ui-registry registry:check
-
-      - name: Check registry integrity
-        run: pnpm -F @vllnt/ui-registry registry:integrity
-
-      - name: Test
-        run: pnpm turbo test:once --concurrency=2 --filter=@vllnt/ui --filter=@vllnt/ui-registry
 
       - name: Check "use client" directives
         run: pnpm -F @vllnt/ui check:use-client
@@ -102,28 +106,150 @@ jobs:
         working-directory: packages/ui
         run: npx tsx scripts/verify-stories.ts
 
+      - name: Generate registry artifacts
+        run: pnpm -F @vllnt/ui-registry registry:build
+
+      - name: Check registry drift
+        run: pnpm -F @vllnt/ui-registry registry:check
+
+      - name: Check registry integrity
+        run: pnpm -F @vllnt/ui-registry registry:integrity
+
+      # Every component has a page in every locale with the required blocks. A library gate:
+      # it reads registry.json and content/components only, so it needs no site build.
+      - name: Check component pages
+        run: pnpm -F @vllnt/ui-registry components:verify-mdx
+
+      - name: Typecheck
+        run: pnpm -F @vllnt/ui exec tsc --noEmit --project tsconfig.build.json
+
+      - name: Lint registry
+        run: pnpm -F @vllnt/ui-registry lint
+
+      - name: Lint
+        run: pnpm -F @vllnt/ui lint
+
+  web-unit:
+    name: Web Quality Gates (unit tests)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The registry tests read public/r and the shims as registry:build leaves them.
+      - name: Generate registry artifacts
+        run: pnpm -F @vllnt/ui-registry registry:build
+
+      - name: Test
+        run: pnpm turbo test:once --concurrency=2 --filter=@vllnt/ui --filter=@vllnt/ui-registry
+
+  # The published package: bundle and client-JS budgets, dist imports, packed contents.
+  web-package:
+    name: Web Quality Gates (build and package)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    # actions: read lets the size check download main's size record artifact
+    # (packages/ui/scripts/lib/size-base.mjs); no other job gets it.
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The site builds in "Web Quality Gates (production site)"; these checks need only dist.
+      - name: Build the package
+        run: pnpm turbo build --concurrency=2 --filter='@vllnt/ui...'
+
+      # A PR: gates each check's growth against main's record for its exact base commit and
+      # prints the delta table to the log and the job summary. A main push: writes that record.
+      - name: Check bundle size against main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIZE_RECORD: ${{ github.event_name == 'push' && format('{0}/size-report.json', runner.temp) || '' }}
+        run: pnpm -F @vllnt/ui size
+
+      # A PR's size check downloads `size-report-<its base sha>` (packages/ui/scripts/lib/size-base.mjs).
+      - name: Upload main's size record
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: size-report-${{ github.sha }}
+          path: ${{ runner.temp }}/size-report.json
+          if-no-files-found: warn
+          retention-days: 90
+          # A re-run of this job on the same commit replaces the record instead of failing.
+          overwrite: true
+
+      - name: Check deep imports in dist resolve under Node ESM
+        run: pnpm -F @vllnt/ui check:dist-imports
+
+      - name: Check the packed package (exports, publint, attw)
+        run: pnpm -F @vllnt/ui pack:check
+
+  # The registry site and Storybook as production builds them, then the specs that only
+  # hold on a production build.
+  web-site:
+    name: Web Quality Gates (production site)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The web packages and everything they depend on; the native packages build in
+      # "Native Package Gates".
+      - name: Build
+        # SOURCE_COMMIT is what Coolify passes in production; the registry turns it into Next's deploymentId.
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: pnpm turbo build --concurrency=2 --filter='@vllnt/ui-registry...' --filter='@vllnt/ui...'
+
       - name: Build Storybook
         working-directory: packages/ui
         run: pnpm build-storybook
 
+      # Reads storybook-static/index.json and content/components only, not the site build, so
+      # it stays in this job when the site's Build step leaves (#915).
       - name: Verify component previews resolve to real stories
         run: pnpm -F @vllnt/ui-registry registry:verify-previews
-
-      - name: Install Playwright browser
-        run: pnpm -F @vllnt/ui-registry exec playwright install --with-deps chromium
-
-      # The build above produced the registry. Serve it as production would, on
-      # localhost (the standalone server redirects in a loop on 127.0.0.1), and run
-      # the guards for cookie-free public pages, cache headers and layout shift.
-      - name: Check cookies, caching and layout shift on the production build
-        working-directory: apps/registry
-        env:
-          PLAYWRIGHT_BASE_URL: http://localhost:3100
-        run: |
-          pnpm exec next start --hostname localhost --port 3100 &
-          for _ in $(seq 1 60); do curl -fs http://localhost:3100/healthz > /dev/null && break; sleep 1; done
-          curl -fs http://localhost:3100/healthz > /dev/null
-          pnpm exec playwright test e2e/static-catalog.spec.ts e2e/shell-stability.spec.ts
 
   changes:
     name: Detect affected areas
@@ -132,6 +258,8 @@ jobs:
       core: ${{ steps.areas.outputs.core }}
       native: ${{ steps.areas.outputs.native }}
       web: ${{ steps.areas.outputs.web }}
+      renderers: ${{ steps.areas.outputs.renderers }}
+      threed: ${{ steps.areas.outputs.threed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -146,7 +274,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT" != "pull_request" ]; then
-            printf 'core=true\nnative=true\nweb=true\n' >> "$GITHUB_OUTPUT"
+            printf 'core=true\nnative=true\nweb=true\nrenderers=true\nthreed=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed=$(git diff --name-only "$BASE" HEAD)
@@ -154,11 +282,19 @@ jobs:
           shared='^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|\.node-version|\.github/workflows/ci\.yml|packages/design/|packages/ui-core/)'
           core="$shared"
           native="$shared|^(packages/ui-native/|apps/native-catalog/|scripts/check-atomic-levels)"
-          web="$shared|^(packages/ui/|apps/registry/|apps/storybook/|scripts/check-atomic-levels|packages/ui-native/(registry|parity)\.json)"
+          web="$shared|^(packages/ui/|apps/registry/|apps/storybook/|scripts/check-atomic-levels|packages/ui-native/(registry|parity)\.json|CHANGELOG\.md|changelog\.d/)"
+          # The renderer gate builds all of packages/ui and packs it next to the generated renderer
+          # packages, and its isolation check imports scripts/renderer-dependencies.ts. A narrower
+          # path list drifts as the build gains inputs, so it runs on every web change.
+          renderers="$web|^(packages/ui-(wc|vue|svelte|solid)/|scripts/renderer-dependencies\.ts)"
+          # ui-3d reads packages/ui-core (already SHARED) and its bridge test imports packages/ui.
+          threed="$shared|^(packages/ui-3d/|packages/ui/)"
           {
             if grep -qE "$core" <<< "$changed"; then echo "core=true"; else echo "core=false"; fi
             if grep -qE "$native" <<< "$changed"; then echo "native=true"; else echo "native=false"; fi
             if grep -qE "$web" <<< "$changed"; then echo "web=true"; else echo "web=false"; fi
+            if grep -qE "$renderers" <<< "$changed"; then echo "renderers=true"; else echo "renderers=false"; fi
+            if grep -qE "$threed" <<< "$changed"; then echo "threed=true"; else echo "threed=false"; fi
           } >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
@@ -227,11 +363,58 @@ jobs:
       - name: Verify native packages and Expo bundles
         run: pnpm ci:native
 
+  # @vllnt/ui-3d (#678). `required` insists this passed when its filter says it was affected.
+  threed:
+    name: 3D Package Gates
+    needs: changes
+    if: needs.changes.outputs.threed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --filter '@vllnt/ui-3d...'
+
+      - name: Lint ui-3d
+        run: pnpm -F @vllnt/ui-3d lint
+
+      - name: Typecheck ui-3d
+        run: pnpm -F @vllnt/ui-3d typecheck
+
+      - name: Build ui-3d
+        run: pnpm -F @vllnt/ui-3d build
+
+      - name: Test ui-3d
+        run: pnpm -F @vllnt/ui-3d test:once
+
+      - name: Check the ui-3d bundle size
+        run: pnpm -F @vllnt/ui-3d size
+
+      - name: Check the ui-3d package contents
+        run: pnpm -F @vllnt/ui-3d pack:check
+
+  # Every Playwright spec, against a production build served with `next start`: what ships,
+  # parallel-safe, and nothing compiles on demand (the dev server's on-demand compiles made
+  # navigation specs flaky). The build reads the fixture articles, so the article specs run.
   e2e:
     name: E2E (Playwright)
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ARTICLES_DIR: test/fixtures/articles
+      # SOURCE_COMMIT is what Coolify passes in production; the registry turns it into Next's deploymentId.
+      SOURCE_COMMIT: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -249,34 +432,134 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm -F @vllnt/ui-registry exec playwright install --with-deps chromium
 
-      - name: Generate registry artifacts
-        run: pnpm -F @vllnt/ui-registry registry:build
+      - name: Build the registry and its dependencies
+        run: pnpm turbo build --concurrency=2 --filter='@vllnt/ui-registry...'
 
-      - name: Run E2E tests
-        run: pnpm -F @vllnt/ui-registry test:e2e
+      # Serve the build as production would, on localhost (the standalone server redirects in a
+      # loop on 127.0.0.1). Among the specs: cookie-free public pages, cache headers, layout shift,
+      # client navigation (content types, RSC caching, the locale-switch loop), the 404 for an
+      # unknown path with a file extension (a 500 only in production), and what Search Console
+      # checks: every sitemap URL answers 200, indexable and self-canonical; /r/* says noindex.
+      - name: Run E2E tests on the production build
+        working-directory: apps/registry
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3100
+        run: |
+          pnpm exec next start --hostname localhost --port 3100 &
+          for _ in $(seq 1 60); do curl -fs http://localhost:3100/healthz > /dev/null && break; sleep 1; done
+          curl -fs http://localhost:3100/healthz > /dev/null
+          pnpm exec playwright test
 
-      - name: Upload Playwright report
-        if: always()
+      # `trace: on-first-retry` leaves test-results/<test>-retry1/trace.zip for a test that
+      # failed once; `playwright show-trace <trace.zip>` opens it. Nothing is kept on success.
+      - name: Upload Playwright traces
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
-          path: apps/registry/playwright-report
+          name: playwright-traces
+          path: apps/registry/test-results
           retention-days: 7
 
-  # One always-reporting check for branch protection: it passes when every lane job either
-  # passed or was skipped as unaffected, and fails on any failure or cancellation.
+  # The generated renderers (#740), one matrix leg per target. `renderers verify <target>` checks
+  # generation drift, then builds the library and the renderer from a clean snapshot of HEAD, packs
+  # both and compares them in Chromium: the browser behavior checks, the React parity, and the
+  # packed isolation and size gates. It runs when a renderer input changed (see "Detect affected
+  # areas"), and `required` then insists every leg passed instead of accepting a skip: a matrix
+  # job reports one aggregate result, which is a failure when any leg failed. A leg keeps its
+  # check name through `matrix.name`, so a new target adds a check and renames none.
+  renderers:
+    name: ${{ matrix.name }}
+    needs: changes
+    if: needs.changes.outputs.renderers == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - target: wc
+            name: Renderer Gates (Web Components)
+          - target: vue
+            name: Renderer Gates (Vue)
+          - target: svelte
+            name: Renderer Gates (Svelte)
+          - target: solid
+            name: Renderer Gates (Solid)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm -F @vllnt/ui exec playwright install --with-deps chromium
+
+      # `verify` does not run these: slot attribute merging, the empty class fix, prop validators
+      # and "no framework warnings" are guarded only here.
+      - name: Run the Vue unit tests
+        if: matrix.target == 'vue'
+        run: pnpm renderers test vue
+
+      - name: Run the Svelte unit tests
+        if: matrix.target == 'svelte'
+        run: pnpm renderers test svelte
+
+      - name: Run the Solid unit tests
+        if: matrix.target == 'solid'
+        run: pnpm renderers test solid
+
+      # Prints the result manifest (SHA, package hashes, case ids, environment) to the log. On a
+      # failure the paired screenshots, diffs and DOM land in the evidence directory.
+      - name: Verify the ${{ matrix.target }} renderer
+        env:
+          RENDERER_PARITY_EVIDENCE: ${{ runner.temp }}/renderer-evidence
+        run: pnpm renderers verify ${{ matrix.target }}
+
+      - name: Upload renderer evidence
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: renderer-evidence-${{ matrix.target }}
+          path: ${{ runner.temp }}/renderer-evidence
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # One always-reporting check for branch protection: it passes only when every lane job either
+  # passed or was skipped as unaffected, and fails on any other result. A lane whose filter says
+  # it was affected must have passed: a skip does not count for it.
   required:
     name: required
     if: always()
-    needs: [changes, repo, web, core, native, e2e]
+    needs: [changes, repo, web-static, web-unit, web-package, web-site, core, native, threed, e2e, renderers]
     runs-on: ubuntu-latest
     steps:
       - name: Every affected lane passed
         env:
           RESULTS: ${{ toJSON(needs.*.result) }}
+          RENDERERS_AFFECTED: ${{ needs.changes.outputs.renderers }}
+          RENDERERS_RESULT: ${{ needs.renderers.result }}
+          THREED_AFFECTED: ${{ needs.changes.outputs.threed }}
+          THREED_RESULT: ${{ needs.threed.result }}
         run: |
           echo "$RESULTS"
-          if jq -e 'any(.[]; . == "failure" or . == "cancelled")' <<< "$RESULTS" > /dev/null; then
-            echo "::error::A required CI job failed or was cancelled"
+          if ! jq -e 'all(.[]; . == "success" or . == "skipped")' <<< "$RESULTS" > /dev/null; then
+            echo "::error::A required CI job did not pass (failed, cancelled or timed out)"
+            exit 1
+          fi
+          if [ "$RENDERERS_AFFECTED" = "true" ] && [ "$RENDERERS_RESULT" != "success" ]; then
+            echo "::error::The renderer gates were affected but did not pass (${RENDERERS_RESULT:-no result})"
+            exit 1
+          fi
+          if [ "$THREED_AFFECTED" = "true" ] && [ "$THREED_RESULT" != "success" ]; then
+            echo "::error::The 3D package gates were affected but did not pass (${THREED_RESULT:-no result})"
             exit 1
           fi

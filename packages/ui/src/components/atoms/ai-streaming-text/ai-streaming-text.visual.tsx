@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AIStreamingText } from "./ai-streaming-text";
 
@@ -10,6 +10,6 @@ test.describe("AIStreamingText Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("ai-streaming-text-default.png");
+    await expectRendered(page);
   });
 });

@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ChainOfThought, type ChainOfThoughtStep } from "./chain-of-thought";
 
@@ -10,6 +10,29 @@ const STEPS: ChainOfThoughtStep[] = [
 ];
 
 describe("ChainOfThought", () => {
+  it("keys steps with the same title without a React key warning", () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => null);
+
+    render(
+      <ChainOfThought
+        steps={[{ title: "Retry" }, { title: "Retry" }, { title: "Retry" }]}
+      />,
+    );
+
+    const messages = consoleError.mock.calls.map((call) => call.join(" "));
+    consoleError.mockRestore();
+
+    expect(
+      messages.filter(
+        (message) =>
+          message.includes('unique "key"') || message.includes("same key"),
+      ),
+    ).toEqual([]);
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  });
+
   it("renders an ordered list with one item per step and merges className", () => {
     const { container } = render(
       <ChainOfThought className="custom-class" steps={STEPS} />,

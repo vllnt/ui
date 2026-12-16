@@ -6,6 +6,26 @@ import { stubAnimationFrame } from "../../../__tests__/stub-animation-frame";
 import { ContentCard } from "./progress-card";
 
 describe("ProgressCard ContentCard", () => {
+  it("gives the card link a keyboard focus ring matching the card radius", () => {
+    render(
+      <ContentCard badgeLabel="Tutorial" description="d" href="/x" title="t" />,
+    );
+    expect(screen.getByRole("link")).toHaveClass(
+      "block",
+      "h-full",
+      "rounded-lg",
+      "ring-offset-background",
+      "focus-visible:outline-none",
+      "focus-visible:ring-2",
+      "focus-visible:ring-ring",
+      "focus-visible:ring-offset-2",
+    );
+  });
+
+  it("is named ProgressCard, its @vllnt/ui export, so docs code shows <ProgressCard>", () => {
+    expect(ContentCard.displayName).toBe("ProgressCard");
+  });
+
   it("renders title, description, badge, metadata and tags inside an anchor to href", () => {
     render(
       <ContentCard

@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   Carousel,
@@ -38,4 +41,27 @@ export const Default: Story = {
       <CarouselNext />
     </Carousel>
   ),
+};
+
+/** Next twice, then back once: the second slide, Build, shows. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const next = canvas.getByRole("button", { name: "Next slide" });
+    const previous = canvas.getByRole("button", { name: "Previous slide" });
+    await demo.click(next);
+    await demo.click(next);
+    await demo.click(previous);
+    const build = canvas.getByRole("group", { name: "2 of 4" });
+    const viewport = build.closest('[data-slot="carousel-content"]')?.parentElement;
+    await waitFor(() => {
+      const left = viewport?.getBoundingClientRect().left ?? Number.NaN;
+      expect(Math.abs(build.getBoundingClientRect().left - left)).toBeLessThan(2);
+    });
+    await expect(previous).not.toHaveAttribute("aria-disabled");
+  }),
+  render: Default.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

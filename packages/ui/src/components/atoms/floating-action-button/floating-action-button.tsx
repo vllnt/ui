@@ -4,6 +4,9 @@ import { memo } from "react";
 
 import type { ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import { HIT_AREA } from "../../../lib/hit-area";
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
 export type FloatingActionButtonProps = {
@@ -25,10 +28,11 @@ function FloatingActionButtonImpl({
     <button
       aria-label={ariaLabel}
       className={cn(
+        HIT_AREA,
         "fixed z-40 flex size-12 items-center justify-center rounded-full",
         "bg-primary text-primary-foreground shadow-lg",
         "transition-transform hover:scale-110",
-        "focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2",
+        FOCUS_RING,
         position === "bottom-right" && "bottom-20 right-4 sm:bottom-4",
         position === "bottom-left" && "bottom-20 left-4 sm:bottom-4",
         className,
@@ -41,5 +45,7 @@ function FloatingActionButtonImpl({
   );
 }
 
-export const FloatingActionButton = memo(FloatingActionButtonImpl);
-FloatingActionButton.displayName = "FloatingActionButton";
+export const FloatingActionButton = /* @__PURE__ */ named(
+  "FloatingActionButton",
+  /* @__PURE__ */ memo(FloatingActionButtonImpl),
+);

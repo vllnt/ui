@@ -7,6 +7,6 @@ permissions:
   contents: read
 jobs:
   leak-gate:
-    uses: vllnt/.github/.github/workflows/leak-gate.yml@main
+    uses: vllnt/.github/.github/workflows/leak-gate.yml@dc9938f586b459e1322d3766d7c3386ce363739e # main
     secrets:
       LEAK_GATE_EXTRA_PATTERNS: ${{ secrets.LEAK_GATE_EXTRA_PATTERNS }}

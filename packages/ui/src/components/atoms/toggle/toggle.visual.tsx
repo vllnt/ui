@@ -1,25 +1,49 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Toggle } from "./toggle";
 
 test.describe("Toggle Visual", () => {
-  test("default", async ({ mount, page }) => {
-    await mount(<Toggle />);
-    await expect(page).toHaveScreenshot("toggle-default.png");
+  test("default", async ({ mount }) => {
+    const component = await mount(<Toggle aria-label="Toggle bold">B</Toggle>);
+    await expectRendered(component);
+
+    await expect(component).toHaveAttribute("aria-pressed", "false");
+    await component.click();
+    await expect(component).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("size-lg", async ({ mount, page }) => {
-    await mount(<Toggle size="lg" />);
-    await expect(page).toHaveScreenshot("toggle-size-lg.png");
+  test("size-lg", async ({ mount }) => {
+    const component = await mount(
+      <Toggle aria-label="Toggle bold" size="lg">
+        B
+      </Toggle>,
+    );
+    await expectRendered(component);
+
+    await expect(component).toHaveAttribute("aria-pressed", "false");
   });
 
-  test("size-sm", async ({ mount, page }) => {
-    await mount(<Toggle size="sm" />);
-    await expect(page).toHaveScreenshot("toggle-size-sm.png");
+  test("size-sm", async ({ mount }) => {
+    const component = await mount(
+      <Toggle aria-label="Toggle bold" size="sm">
+        B
+      </Toggle>,
+    );
+    await expectRendered(component);
+
+    await expect(component).toHaveAttribute("aria-pressed", "false");
   });
 
-  test("variant-outline", async ({ mount, page }) => {
-    await mount(<Toggle variant="outline" />);
-    await expect(page).toHaveScreenshot("toggle-variant-outline.png");
+  test("variant-outline", async ({ mount }) => {
+    const component = await mount(
+      <Toggle aria-label="Toggle bold" variant="outline">
+        B
+      </Toggle>,
+    );
+    await expectRendered(component);
+
+    await expect(component).toHaveAttribute("aria-pressed", "false");
   });
 });

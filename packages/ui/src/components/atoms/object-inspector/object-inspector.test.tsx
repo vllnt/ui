@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { ObjectInspector } from "./object-inspector";
 
 describe("ObjectInspector", () => {
@@ -75,4 +77,11 @@ describe("ObjectInspector", () => {
       );
     });
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <ObjectInspector labels={labels} />,
+    { empty: undefined, region: undefined },
+  );
 });

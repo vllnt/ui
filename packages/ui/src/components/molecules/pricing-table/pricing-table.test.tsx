@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { PricingPlan, PricingTable } from "./pricing-table";
 
 describe("PricingPlan", () => {
@@ -24,18 +26,23 @@ describe("PricingPlan", () => {
     expect(screen.getByText("Most Popular")).toBeInTheDocument();
   });
 
-  it("invokes the cta onClick", () => {
-    const onClick = vi.fn();
-    render(
-      <PricingPlan
-        cta={{ label: "Start trial", onClick }}
-        name="Pro"
-        price="$29"
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Start trial" }));
-    expect(onClick).toHaveBeenCalledTimes(1);
-  });
+  it.each([undefined, "outline", "unstyled"] as const)(
+    "rings the %s cta and invokes its onClick",
+    (variant) => {
+      const onClick = vi.fn();
+      render(
+        <PricingPlan
+          cta={{ label: "Join", onClick, variant }}
+          name="Pro"
+          price="$29"
+        />,
+      );
+      const action = screen.getByRole("button", { name: "Join" });
+      expect(action).toHaveClass(FOCUS_RING);
+      fireEvent.click(action);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("renders included, excluded (struck-through) and limited-value features with accessible indicators", () => {
     render(
@@ -80,6 +87,8 @@ describe("PricingTable", () => {
     const monthly = screen.getByRole("radio", { name: "Monthly" });
     const annual = screen.getByRole("radio", { name: "Annual" });
     expect(screen.getByRole("radiogroup")).toBeInTheDocument();
+    expect(monthly).toHaveClass(FOCUS_RING);
+    expect(annual).toHaveClass(FOCUS_RING);
     expect(monthly).toBeChecked();
     expect(monthly).toHaveAttribute("tabindex", "0");
     expect(annual).toHaveAttribute("tabindex", "-1");

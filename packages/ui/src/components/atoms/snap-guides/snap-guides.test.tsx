@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { SnapGuides } from "./snap-guides";
 
 describe("SnapGuides", () => {
@@ -53,4 +55,16 @@ describe("SnapGuides", () => {
       screen.getByRole("img", { name: "Alignment guides" }),
     ).toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <SnapGuides
+        guides={[{ id: "x-200", orientation: "vertical", x: 200 }]}
+        labels={labels}
+      />
+    ),
+    { region: undefined },
+  );
 });

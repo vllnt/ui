@@ -1,16 +1,16 @@
 ---
 title: CLI
-description: Use the shadcn CLI with VLLNT UI registry URLs, aliases, and repeatable team workflows.
+description: Use the shadcn CLI with registry URLs, aliases, and repeatable team workflows.
 type: docs
 og:
   title: CLI
-  description: shadcn CLI cookbook for VLLNT UI
+  description: shadcn CLI cookbook for registry components
   type: docs
 ---
 
 # CLI
 
-The VLLNT UI registry uses the same JSON descriptor shape expected by the shadcn CLI. You can install components directly from public URLs without adding a custom package dependency.
+The registry uses the JSON descriptor format expected by the shadcn CLI. You can install components directly from their public URLs.
 
 ## Add one component
 
@@ -19,6 +19,8 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/button.json
 ```
 
 The CLI reads the descriptor, installs dependencies, and writes source files into your configured component directory.
+
+Set up the Tailwind preset, stylesheet, and content paths for the copied components. [Registry Tailwind setup](/docs/installation)
 
 ## Add multiple components
 
@@ -53,7 +55,7 @@ https://ui.vllnt.com/r/<name>.json
 
 ## Custom registries
 
-If you build a private registry on top of VLLNT UI, keep the same descriptor fields and stable URL shape. Consumers should be able to swap only the host:
+If you build a private registry on top of `@vllnt/ui`, keep the same descriptor fields and stable URL shape. Consumers should be able to swap only the host:
 
 ```bash
 pnpm dlx shadcn@latest add https://your-registry.example.com/r/button.json

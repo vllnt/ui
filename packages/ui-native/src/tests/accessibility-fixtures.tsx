@@ -78,6 +78,8 @@ import {
   CountdownTimer,
   CreditBadge,
   DataList,
+  DataRing,
+  DataRingSeries,
   DateField,
   DatePicker,
   DateRangePicker,
@@ -106,9 +108,12 @@ import {
   FloatingToolbar,
   Form,
   FormSubmit,
+  GlassCard,
+  GlassPanel,
   GlassProgress,
   Grid,
   Heading,
+  HoloPanel,
   HorizontalScrollRow,
   Icon,
   InlineInput,
@@ -124,6 +129,7 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle,
+  Kbd,
   KeyboardShortcutsHelp,
   Label,
   Link,
@@ -139,6 +145,8 @@ import {
   NavigationMenu,
   NumberInput,
   NumberTicker,
+  OrbitalMenu,
+  OrbitalMenuItem,
   OverviewBoard,
   Pagination,
   Panel,
@@ -161,6 +169,8 @@ import {
   ProgressTrackerOverview,
   PromptInput,
   Quiz,
+  RadialMenu,
+  RadialMenuItem,
   RadioGroup,
   RadioGroupItem,
   RangeCalendar,
@@ -171,6 +181,7 @@ import {
   ResizablePanelGroup,
   RevealText,
   RoleBadge,
+  SceneList,
   ScrambleText,
   ScrollProgress,
   SearchBar,
@@ -216,6 +227,7 @@ import {
   TextField,
   TextReveal,
   TextShimmer,
+  ThemeToggle,
   ThinkingBlock,
   TimeField,
   TimelineScrubber,
@@ -479,6 +491,16 @@ const feedbackAndStatus: Readonly<Record<string, AccessibilityFixture>> = {
       <Button onPress={noop}>Reset filters</Button>
     </EmptyState>
   ),
+  "glass-card": () => (
+    <GlassCard>
+      <Text>Body</Text>
+    </GlassCard>
+  ),
+  "glass-panel": () => (
+    <GlassPanel>
+      <Text>Body</Text>
+    </GlassPanel>
+  ),
   "glass-progress": () => <GlassProgress value={40} />,
   meter: () => (
     <Meter
@@ -618,6 +640,14 @@ const dataDisplay: Readonly<Record<string, AccessibilityFixture>> = {
       ]}
     />
   ),
+  "data-ring": () => (
+    <DataRing centerLabel="62%" label="Plan usage">
+      <DataRingSeries label="Credits" tone="danger" unit="%" value={91} />
+      <DataRingSeries label="Storage" unit="%" value={34} />
+      <DataRingSeries label="Requests" />
+    </DataRing>
+  ),
+  kbd: () => <Kbd platform="mac" shortcut="mod+k" />,
   "live-feed": () => (
     <LiveFeed
       events={[
@@ -638,6 +668,14 @@ const dataDisplay: Readonly<Record<string, AccessibilityFixture>> = {
     />
   ),
   "number-ticker": () => <NumberTicker value={1234} />,
+  "orbital-menu": () => (
+    <OrbitalMenu hubLabel="Tools" label="Canvas tools" onDismiss={() => void 0}>
+      <OrbitalMenuItem label="Copy" value="copy" />
+      <OrbitalMenuItem label="Pin" pressed value="pin" />
+      <OrbitalMenuItem disabled label="Rename" value="rename" />
+      <OrbitalMenuItem label="Delete" tone="danger" value="delete" />
+    </OrbitalMenu>
+  ),
   "overview-board": () => (
     <OverviewBoard
       heading="Operations"
@@ -943,6 +981,18 @@ const actions: Readonly<Record<string, AccessibilityFixture>> = {
       title="Test terminal"
     />
   ),
+  "theme-toggle": () => (
+    <ThemeToggle
+      dict={{
+        theme: {
+          dark: "Dark",
+          light: "Light",
+          system: "System",
+          toggle_theme: "Toggle theme",
+        },
+      }}
+    />
+  ),
   toggle: () => (
     <Toggle defaultPressed={false} onPressedChange={noop}>
       Bold
@@ -1129,6 +1179,14 @@ const choiceControls: Readonly<Record<string, AccessibilityFixture>> = {
       ]}
       selection={{ defaultValue: new Set(["ada"]), mode: "uncontrolled" }}
     />
+  ),
+  "radial-menu": () => (
+    <RadialMenu defaultOpen label="Quick actions">
+      <RadialMenuItem label="Copy" value="copy" />
+      <RadialMenuItem label="Share" value="share" />
+      <RadialMenuItem disabled label="Rename" value="rename" />
+      <RadialMenuItem label="Delete" tone="danger" value="delete" />
+    </RadialMenu>
   ),
   "radio-group": () => (
     <>
@@ -1517,6 +1575,18 @@ const navigation: Readonly<Record<string, AccessibilityFixture>> = {
       variant="with-meta"
     />
   ),
+  "holo-panel": () => (
+    <HoloPanel phase="streaming" title="Forecast">
+      <HoloPanel
+        error={{ code: "stream-stopped", message: "The stream stopped." }}
+        headingLevel={3}
+        phase="error"
+        title="Details"
+      >
+        <Text>Body</Text>
+      </HoloPanel>
+    </HoloPanel>
+  ),
   "horizontal-scroll-row": () => (
     <HorizontalScrollRow description="Recent projects" title="Workspaces">
       <Button onPress={noop}>Alpha</Button>
@@ -1544,6 +1614,30 @@ const navigation: Readonly<Record<string, AccessibilityFixture>> = {
       getHref={(page) => `app://pages/${page}`}
       linking={linking}
       totalPages={5}
+    />
+  ),
+  "scene-list": () => (
+    <SceneList
+      onAction={noop}
+      spec={{
+        nodes: [
+          {
+            id: "tooltip",
+            intents: ["dismiss"],
+            kind: "label",
+            label: "Tooltip",
+            placement: { depth: "z-3", position: [0, 0, -1] },
+          },
+          {
+            id: "forecast",
+            intents: ["activate", "next", "previous"],
+            kind: "panel",
+            label: "Forecast",
+            placement: { depth: "z-1", position: [0, 0, 0] },
+          },
+        ],
+        version: 1,
+      }}
     />
   ),
   sidebar: () => (
@@ -2174,5 +2268,6 @@ export const accessibilityFixtureActions: Readonly<
   "multi-select": ["Choose status"],
   "native-select": ["Choose status"],
   select: ["Choose status"],
+  "theme-toggle": ["Toggle theme"],
   "time-picker": ["Choose time"],
 };

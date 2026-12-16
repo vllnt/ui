@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { Reasoning } from "./reasoning";
 
@@ -33,4 +36,26 @@ export const FreeForm: Story = {
       "I weighed two approaches and chose the simpler one because it avoids an extra dependency.",
     steps: undefined,
   },
+};
+
+/**
+ * Opens the reasoning steps, folds them and opens them again. It ends with
+ * the steps shown.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /Reasoned for 4s/ });
+    await demo.click(trigger);
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(canvas.getByText(/Check the cache/)).toBeVisible();
+    await demo.wait(900);
+    await demo.click(trigger);
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await demo.click(trigger);
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

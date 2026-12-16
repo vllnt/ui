@@ -25,15 +25,17 @@ import { TutorialComplete } from '@vllnt/ui'
 
 ```tsx
 <TutorialComplete
-  backHref="value"
-  completionPercent="0"
-  href="/example"
-  onGoToSection={(index) => console.log(index)}
-  onRestart={() => {}}
-  imageSource="value"
-  socialLinks={socialLinks}
-  shareUrl="/example"
-  title="My Title"
+  title="React Fundamentals"
+  backHref="/tutorials"
+  shareUrl="https://example.com/tutorials/react-fundamentals"
+  completionPercent={100}
+  sections={[{ id: "intro", title: "Introduction" }]}
+  completedSections={new Set(["intro"])}
+  relatedContent={[{ href: "/tutorials/next", title: "Next steps", type: "Tutorial" }]}
+  labels={labels}
+  profile={{ imageSource: "/avatar.png", socialLinks }}
+  onGoToSection={(index) => goToSection(index)}
+  onRestart={restart}
 />
 ```
 
@@ -43,23 +45,28 @@ import { TutorialComplete } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+Props: `TutorialCompleteProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `backHref` | `string` | Yes | - |
-| `completedSections` | `Set&lt;string&gt;` | Yes | - |
+| `completedSections` | `Set<string>` | Yes | - |
 | `completionPercent` | `number` | Yes | - |
-| `labels` | `TutorialCompleteLabels` | Yes | `TutorialCompleteLabels` object |
-| `linkComponent` | `React.ComponentType&lt;{` | No | - |
-| `href` | `string` | Yes | - |
-| `onGoToSection` | `(index: number) =&gt; void` | Yes | Callback: `(index: number) => void` |
-| `onRestart` | `() =&gt; void` | Yes | Callback function |
-| `profile` | `{` | No | - |
-| `imageSource` | `string` | Yes | - |
-| `socialLinks` | `{ href: string; label: string }[]` | Yes | Array of `{ href: string; label: string }` |
-| `relatedContent` | `TutorialCompleteRelatedContent[]` | Yes | Array of `TutorialCompleteRelatedContent` objects |
-| `sections` | `TutorialCompleteSection[]` | Yes | Array of `TutorialCompleteSection` objects |
+| `labels` | [`TutorialCompleteLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/tutorial-complete/tutorial-complete.tsx) | Yes | `TutorialCompleteLabels` object |
+| `linkComponent` | `React.ComponentType<{ children: ReactNode; className?: string; href: string; }>` | No | - |
+| `onGoToSection` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
+| `onRestart` | `() => void` | Yes | Callback function |
+| `profile` | `{ imageSource: string; socialLinks: { href: string; label: string }[]; }` | No | - |
+| `relatedContent` | [`TutorialCompleteRelatedContent`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/tutorial-complete/tutorial-complete.tsx)`[]` | Yes | Array of `TutorialCompleteRelatedContent` objects |
+| `sectionLabelAs` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `sections` | [`TutorialCompleteSection`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/tutorial-complete/tutorial-complete.tsx)`[]` | Yes | Array of `TutorialCompleteSection` objects |
 | `shareUrl` | `string` | Yes | - |
 | `title` | `string` | Yes | - |
+| `titleAs` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

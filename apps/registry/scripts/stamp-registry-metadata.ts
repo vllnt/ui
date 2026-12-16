@@ -92,7 +92,12 @@ if (existsSync(indexPath)) {
   index.version = registry.version;
   // The served index says when this build made it. The committed registry.json
   // keeps the time its published version last changed, so it does not churn.
-  index.generatedAt = new Date().toISOString();
+  // SOURCE_DATE_EPOCH (reproducible-builds convention, set by site:content)
+  // pins it so the same commit gives the same bytes.
+  const sourceDateEpoch = process.env.SOURCE_DATE_EPOCH;
+  index.generatedAt = (
+    sourceDateEpoch ? new Date(Number(sourceDateEpoch) * 1000) : new Date()
+  ).toISOString();
   writeFileSync(indexPath, `${JSON.stringify(index, null, 2)}\n`);
 }
 

@@ -48,6 +48,26 @@ describe("DataTable", () => {
     expect(screen.queryByText("Acme")).toBeNull();
   });
 
+  it("names the search input", () => {
+    render(<DataTable columns={columns} data={data} />);
+    expect(
+      screen.getByRole("textbox", { name: "Search table" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lets the search input name be overridden", () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={data}
+        searchAriaLabel="Rechercher des clients"
+      />,
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Rechercher des clients" }),
+    ).toBeInTheDocument();
+  });
+
   it("supports row selection", () => {
     render(<DataTable columns={columns} data={data} enableSelection={true} />);
     fireEvent.click(screen.getByLabelText("Select row 1"));
@@ -71,6 +91,39 @@ describe("DataTable", () => {
     expect(
       screen.getByRole("combobox", { name: "Filter by Status" }),
     ).toBeInTheDocument();
+  });
+
+  it("narrows the rows with a column filter and resets with the All option", () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={data}
+        filterableColumns={[
+          {
+            columnId: "status",
+            label: "Status",
+            options: [
+              { label: "Active", value: "active" },
+              { label: "Trial", value: "trial" },
+            ],
+          },
+        ]}
+      />,
+    );
+    const filter = screen.getByRole("combobox", { name: "Filter by Status" });
+    expect(filter).toHaveValue("all");
+    expect(
+      screen.getByRole("option", { name: "All Status" }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(filter, { target: { value: "trial" } });
+    expect(filter).toHaveValue("trial");
+    expect(screen.getByText("Beacon")).toBeVisible();
+    expect(screen.queryByText("Acme")).toBeNull();
+
+    fireEvent.change(filter, { target: { value: "all" } });
+    expect(screen.getByText("Acme")).toBeVisible();
+    expect(screen.getByText("Delta")).toBeVisible();
   });
 });
 

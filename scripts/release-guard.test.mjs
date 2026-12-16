@@ -56,17 +56,34 @@ const versionPolls = (result, name) => result.calls.filter((call) => call.args[0
 const SLOW_NPM_POLLS = 20;
 
 test("stable rejects newer bases, prereleases and unknown channels", () => {
-  for (const web of ["0.5.0", "1.0.0", "0.4.0-canary.1", "0.4.01", "0.2.9"]) {
+  for (const web of ["0.6.0", "0.6.1", "0.7.0", "1.0.0", "0.5.0-canary.1", "0.4.0-canary.1", "0.5.01", "0.4.01", "0.2.9"]) {
     assert.throws(() => releaseVersion({ ...input, web, mode: "stable", ref: tag(web) }), /Unsupported Web release base/);
   }
   for (const mode of ["latest", "release", "next", ""]) assert.throws(() => releaseVersion({ ...input, mode }));
 });
-test("stable 0.4 release and 0.3 maintenance publish from their own v tag only", () => {
-  for (const web of ["0.4.0", "0.4.1", "0.3.1"]) {
+test("stable 0.5 release and 0.4 and 0.3 maintenance publish from their own v tag only", () => {
+  for (const web of ["0.5.0", "0.5.1", "0.4.0", "0.4.1", "0.3.1"]) {
     assert.equal(releaseVersion({ ...input, web, mode: "stable", ref: tag(web) }), web);
     const wrongRefs = ["refs/heads/main", "refs/heads/other", "refs/tags/v0.4.9", `refs/tags/${web}`, `refs/tags/v${web}-rc.1`, `refs/tags/v${web}1`, "", undefined];
     for (const ref of wrongRefs) assert.throws(() => releaseVersion({ ...input, web, mode: "stable", ref }), /requires tag/);
   }
+});
+test("0.5.0 stable takes latest; a 0.4.x maintenance release after it goes to release-0.4", () => {
+  // The guard accepts the base, then the dist-tag step compares it with npm latest.
+  assert.equal(releaseVersion({ ...input, web: "0.5.0", mode: "stable", ref: tag("0.5.0") }), "0.5.0");
+  assert.equal(stableDistTag("0.5.0", "0.4.3"), "latest");
+  assert.equal(releaseVersion({ ...input, web: "0.4.4", mode: "stable", ref: tag("0.4.4") }), "0.4.4");
+  assert.equal(stableDistTag("0.4.4", "0.5.0"), "release-0.4");
+  assert.equal(stableDistTag("0.5.1", "0.5.0"), "latest");
+});
+test("stable CLI refuses the checked-in 0.6 base, even from its own tag, until 0.6 stable has its own reviewed change", () => {
+  const web = JSON.parse(read("packages/ui/package.json")).version;
+  assert.match(web, /^0\.6\.\d+$/);
+  const cli = (ref) => spawnSync(process.execPath, [guard, "stable"], { encoding: "utf8", env: { ...process.env, GITHUB_REF: ref } });
+  const own = cli(tag(web));
+  assert.equal(own.status, 1);
+  assert.match(own.stderr, /Unsupported Web release base/);
+  for (const ref of ["refs/heads/main", tag("0.5.0"), tag("0.4.0")]) assert.equal(cli(ref).status, 1, ref);
 });
 test("canaries publish from main only, never from a tag", () => {
   for (const mode of ["web-canary", "native-canary", "core-canary"]) {
@@ -82,6 +99,24 @@ test("canaries derive prerelease versions from validated inputs", () => {
   for (const changes of [{ core: "0.4.0" }, { native: "0.1.1" }, { run: "0" }, { sha: "bad" }]) {
     assert.throws(() => releaseVersion({ ...input, ...changes, mode: "native-canary" }));
   }
+});
+test("canaries build on the 0.5 and 0.6 bases, and no newer or malformed one", () => {
+  for (const web of ["0.5.0", "0.6.0", "0.6.1"]) {
+    assert.equal(releaseVersion({ ...input, web, mode: "web-canary" }), `${web}-canary.shaaaaaaaa`);
+    assert.equal(releaseVersion({ ...input, web, mode: "native-canary" }), `0.1.0-canary.42.sha${"a".repeat(12)}`);
+  }
+  for (const base of ["0.7.0", "1.0.0", "0.6.0-canary.1", "0.6.01", "0.5.0-canary.1", "0.5.01", "0.2.9"]) {
+    for (const mode of ["web-canary", "native-canary"]) {
+      assert.throws(() => releaseVersion({ ...input, web: base, mode }), /Unsupported Web release base/, `${mode} ${base}`);
+    }
+  }
+});
+test("web-canary CLI derives the canary from the checked-in 0.6 base", () => {
+  const env = { ...process.env, GITHUB_REF: "refs/heads/main", GITHUB_SHA: SHA, GITHUB_RUN_NUMBER: "7" };
+  const ok = spawnSync(process.execPath, [guard, "web-canary"], { encoding: "utf8", env });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout.trim(), `0.6.0-canary.sha${SHA.slice(0, 7)}`);
+  assert.equal(spawnSync(process.execPath, [guard, "web-canary"], { encoding: "utf8", env: { ...env, GITHUB_REF: "refs/heads/x" } }).status, 1);
 });
 test("core canary uses the pair's version scheme and depends on ui-core alone", () => {
   assert.equal(releaseVersion({ ...input, mode: "core-canary" }), VERSION);
@@ -106,13 +141,14 @@ test("core-canary CLI reads ui-core and accepts no overrides", () => {
   assert.notEqual(spawnSync(process.execPath, [guard, "core-canary"], { encoding: "utf8", env: { ...env, GITHUB_REF: "refs/heads/x" } }).status, 0);
 });
 test("checked-in bases, availability and stable install pin remain coherent", () => {
-  assert.equal(JSON.parse(read("packages/ui/package.json")).version, "0.4.0");
+  assert.equal(JSON.parse(read("packages/ui/package.json")).version, "0.6.0");
+  assert.equal(JSON.parse(read("apps/registry/package.json")).version, "0.6.0");
   for (const name of ["ui-core", "ui-native"]) assert.equal(JSON.parse(read(`packages/${name}/package.json`)).version, "0.1.0");
   const native = JSON.parse(read("packages/ui-native/registry.json"));
   assert.equal(native.availability, "package");
   assert.equal(native.installation.available, true);
   assert.equal(native.installation.command, "pnpm add @vllnt/ui-native@canary");
-  assert.match(read("apps/registry/scripts/inline-component-source.ts"), /PUBLISHED_VERSION = "0\.3\.0"/);
+  assert.match(read("apps/registry/scripts/inline-component-source.ts"), /PUBLISHED_VERSION = "0\.5\.0"/);
 });
 test("workflow guards precede mutations and channels stay explicit", () => {
   const web = read(".github/workflows/publish.yml");
@@ -752,7 +788,28 @@ test("pair stands down without publishing when main has moved on", (t) => {
   assert.match(result.output, /superseded/);
   assert.deepEqual(result.publishes, []);
   assert.deepEqual(result.registry, before);
-  assert.deepEqual(result.calls.filter((call) => call.tool !== "git"), [], "npm is never reached");
+  // One read of this commit's core version decides it: absent, so nothing of this pair is on npm.
+  assert.deepEqual(
+    result.calls.filter((call) => call.tool !== "git").map((call) => call.args.slice(0, 2)),
+    [["view", `${CORE}@${VERSION}`]],
+    "only the core version is read; nothing is uploaded or tagged",
+  );
+});
+test("pair finishes its commit once that commit's core canary is on npm, even after main moved on", (t) => {
+  // The core-publish job uploads core first, then a later commit lands before the pair job starts.
+  // When that commit is web-only, no native canary runs after it, so standing down would leave
+  // core@canary ahead of native@canary for good (ui-core canary.56 vs ui-native canary.53 on 20 Nov).
+  const h = harness(t);
+  h.seed((registry) => {
+    registry[CORE].versions.push(VERSION);
+    registry[CORE].tags.canary = VERSION;
+  });
+  const result = h.run("pair", { mainShas: [OTHER_SHA] });
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /finishing the pair/);
+  assert.deepEqual(uploads(result), [[NATIVE, VERSION, "canary"]], "core is reused, native catches up");
+  assert.equal(result.publishes[0].manifest.dependencies[CORE], VERSION);
+  for (const name of [CORE, NATIVE]) assert.deepEqual(result.registry[name].tags, { latest: BOOTSTRAP, canary: VERSION });
 });
 test("pair that has started uploading finishes both packages even if main advances meanwhile", (t) => {
   // Stopping between the two uploads would leave core ahead of native and still exit 0. The run
@@ -790,6 +847,15 @@ test("the registry wait backs off: first CANARY_POLL_SECONDS, doubling, capped, 
   assert.deepEqual(tuned.sleeps, [2, 4, 7, 7, 7]);
   const visible = harness(t).run("core", { env: DEFAULT_WAIT });
   assert.deepEqual(visible.sleeps, [], "an upload npm serves at once costs no wait");
+});
+test("the default registry deadline outlasts npm's slow serves and fits the publish jobs", () => {
+  // ui-core canary.57 (run 44823550593) was still not served after 361 s against the old 360 s deadline.
+  const script = read("scripts/publish-canary.sh");
+  assert.match(script, /timeout="\$\{CANARY_POLL_TIMEOUT_SECONDS:-600\}"/);
+  const workflow = read(".github/workflows/native-canary.yml");
+  const minutes = (job) => Number(workflow.slice(workflow.indexOf(`  ${job}:`)).match(/timeout-minutes: (\d+)/)[1]);
+  assert.ok(minutes("core-publish") * 60 >= 600 + 5 * 60, "core-publish fits one wait plus setup");
+  assert.ok(minutes("native-publish") * 60 >= 2 * 600 + 5 * 60, "native-publish fits a wait per package plus setup");
 });
 test("the registry wait has a deadline: a version npm never serves fails the run and names what it waited for", (t) => {
   // The fake sleep returns at once, so a short deadline is reached by polling alone.
@@ -1006,6 +1072,115 @@ test("native publish step: skips published versions, requires the exact ui-core 
     const corePkg = run({ pkg: "@vllnt/ui-core", packed: JSON.stringify({ name: "@vllnt/ui-core", version: "0.2.0" }), core: missing });
     assert.equal(corePkg.status, 0, corePkg.output);
     assert.match(corePkg.published, /^publish /);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+test("site content assets: separate write-only jobs after each publish, never a v* tag or npm", () => {
+  const web = read(".github/workflows/publish.yml");
+  const canaryJob = job(web, "canary-site-content");
+  const releaseJob = job(web, "release-site-content");
+  for (const [text, needs, channel, condition] of [
+    [canaryJob, "canary", "canary", "github.ref == 'refs/heads/main'"],
+    [releaseJob, "release", "stable", "startsWith(github.ref, 'refs/tags/v')"],
+  ]) {
+    assert.match(text, new RegExp(`needs: ${needs}\\n`));
+    assert.ok(text.includes(`needs: ${needs}\n    if: ${condition}\n`), `${needs}-site-content must run only on ${condition}`);
+    assert.match(text, /permissions:\n {6}contents: write\n {4}steps:/);
+    assert.doesNotMatch(text, /id-token|environment:|npm publish|dist-tag|registry-url|git push|git tag/);
+    assert.match(text, /pnpm site:content "\$RUNNER_TEMP\/site-content" --archive "\$RUNNER_TEMP\/site-content-dist"/);
+    assert.match(text, new RegExp(`bash scripts/site-content-release\\.sh ${channel} `));
+  }
+  assert.match(job(web, "canary"), /echo "version=\$CANARY_VERSION" >> "\$GITHUB_OUTPUT"/);
+  assert.match(canaryJob, /npm version "\$CANARY_VERSION" --no-git-tag-version/);
+  // The archive ships the component pages, so a docs-only push must refresh the canary.
+  const triggerPaths = web.slice(web.indexOf("\n    paths:\n"), web.indexOf("\nconcurrency:"));
+  assert.match(triggerPaths, /\n {6}- "apps\/registry\/content\/\*\*"\n/);
+  const releaser = read("scripts/site-content-release.sh");
+  assert.deepEqual([...code(releaser).matchAll(/git\/refs?\/tags\/\$\{(\w+)\}/g)].map((match) => match[1]), ["CANARY_TAG", "CANARY_TAG"]);
+  assert.match(releaser, /readonly CANARY_TAG=canary\n/);
+  assert.doesNotMatch(code(releaser), /\bnpm\b|git push|git tag/);
+});
+test("site content release script: verifies the checksum, attaches stable, rolls the canary prerelease", () => {
+  const dir = mkdtempSync(join(tmpdir(), "site-content-release-"));
+  const script = fileURLToPath(new URL("./site-content-release.sh", import.meta.url));
+  const sha = "b".repeat(40);
+  try {
+    const bin = join(dir, "bin");
+    mkdirSync(bin);
+    // A stub gh: logs every call; `canary` exists only when the state files say so.
+    writeFileSync(join(bin, "gh"), `#!/usr/bin/env bash
+echo "gh $*" >> "${dir}/calls"
+case "$*" in
+  "api repos/o/r/git/ref/tags/canary") [ -f "${dir}/tag" ] ;;
+  "release view canary --json tagName") [ -f "${dir}/release" ] ;;
+  "release view canary --json assets --jq .assets[].name") printf '%s\\n' ui-site-content-0.5.0-canary.shaold.tar.gz ui-site-content-0.5.0-canary.shaold.tar.gz.sha256 ui-site-content-0.5.0-canary.shabbbbbbb.tar.gz ui-site-content-0.5.0-canary.shabbbbbbb.tar.gz.sha256 notes.txt ;;
+esac
+`, { mode: 0o755 });
+    const archives = join(dir, "dist");
+    mkdirSync(archives);
+    const pack = (version, body = "archive") => {
+      const name = `ui-site-content-${version}.tar.gz`;
+      writeFileSync(join(archives, name), body);
+      const digest = spawnSync("sha256sum", [name], { cwd: archives, encoding: "utf8" }).stdout;
+      writeFileSync(join(archives, `${name}.sha256`), digest);
+    };
+    const run = (...args) => {
+      rmSync(join(dir, "calls"), { force: true });
+      const result = spawnSync("bash", [script, ...args], {
+        encoding: "utf8",
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_REPO: "o/r", GITHUB_SHA: sha },
+      });
+      let calls = "";
+      try { calls = readFileSync(join(dir, "calls"), "utf8"); } catch {}
+      return { ...result, calls: calls.trim().split("\n").filter(Boolean) };
+    };
+
+    pack("0.5.0");
+    const stable = run("stable", "0.5.0", archives);
+    assert.equal(stable.status, 0, stable.stderr);
+    assert.deepEqual(stable.calls, [
+      "gh release view v0.5.0 --json tagName",
+      `gh release upload v0.5.0 ${archives}/ui-site-content-0.5.0.tar.gz ${archives}/ui-site-content-0.5.0.tar.gz.sha256 --clobber`,
+    ]);
+
+    const canary = "0.5.0-canary.shabbbbbbb";
+    pack(canary);
+    const first = run("canary", canary, archives);
+    assert.equal(first.status, 0, first.stderr);
+    assert.deepEqual(first.calls.slice(0, 4), [
+      "gh api repos/o/r/git/ref/tags/canary",
+      `gh api --method POST repos/o/r/git/refs -f ref=refs/tags/canary -f sha=${sha}`,
+      "gh release view canary --json tagName",
+      `gh release create canary --verify-tag --prerelease --latest=false --title canary --notes Rolling canary site content for @vllnt/ui@${canary} (commit ${sha}). Replaced on every canary publish; see docs/site-content.md.`,
+    ]);
+    writeFileSync(join(dir, "tag"), "");
+    writeFileSync(join(dir, "release"), "");
+    const next = run("canary", canary, archives);
+    assert.equal(next.status, 0, next.stderr);
+    assert.equal(next.calls[1], `gh api --method PATCH repos/o/r/git/refs/tags/canary -f sha=${sha} -F force=true`);
+    assert.match(next.calls[3], /^gh release edit canary --prerelease --title canary --notes /);
+    assert.deepEqual(next.calls.slice(4), [
+      `gh release upload canary ${archives}/ui-site-content-${canary}.tar.gz ${archives}/ui-site-content-${canary}.tar.gz.sha256 --clobber`,
+      "gh release view canary --json assets --jq .assets[].name",
+      "gh release delete-asset canary ui-site-content-0.5.0-canary.shaold.tar.gz --yes",
+      "gh release delete-asset canary ui-site-content-0.5.0-canary.shaold.tar.gz.sha256 --yes",
+    ]);
+    // Only refs/tags/canary is ever written.
+    for (const call of [...first.calls, ...next.calls].filter((line) => / --method /.test(line))) assert.match(call, /git\/refs(\/tags\/canary)? /);
+
+    // Refused before any gh call: wrong channel/version pairing, bad SHA, checksum mismatch, missing archive.
+    for (const args of [["stable", canary, archives], ["canary", "0.5.0", archives], ["beta", "0.5.0", archives], ["stable", "v0.5.0", archives], ["stable", "0.6.0", archives]]) {
+      const refused = run(...args);
+      assert.notEqual(refused.status, 0, args.join(" "));
+      assert.deepEqual(refused.calls, [], args.join(" "));
+    }
+    const badSha = spawnSync("bash", [script, "canary", canary, archives], { encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_REPO: "o/r", GITHUB_SHA: "main" } });
+    assert.equal(badSha.status, 2);
+    writeFileSync(join(archives, "ui-site-content-0.5.0.tar.gz"), "tampered");
+    const tampered = run("stable", "0.5.0", archives);
+    assert.notEqual(tampered.status, 0);
+    assert.deepEqual(tampered.calls, []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

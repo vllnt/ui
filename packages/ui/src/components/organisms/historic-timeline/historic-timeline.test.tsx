@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   type HistoricCategory,
   type HistoricEra,
@@ -133,4 +135,21 @@ describe("HistoricTimeline", () => {
     );
     expect(container.querySelector("[data-era-id]")).not.toBeNull();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <HistoricTimeline
+        categories={CATEGORIES}
+        endYear={2025}
+        eras={ERAS}
+        events={EVENTS}
+        labels={labels}
+        periods={PERIODS}
+        startYear={-3000}
+      />
+    ),
+    { region: undefined },
+  );
 });

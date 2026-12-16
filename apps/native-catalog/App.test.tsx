@@ -33,4 +33,14 @@ describe("native catalog", () => {
     expect(screen.getByText("Catalog review complete")).toBeOnTheScreen();
     expect(screen.getByText("Interaction count: 1")).toBeOnTheScreen();
   });
+
+  it("shows the Glass section and answers its material switch", () => {
+    render(<App />);
+
+    expect(screen.getByRole("header", { name: "Glass" })).toBeOnTheScreen();
+    expect(screen.getByText("Text on glass")).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole("button", { name: "Material solid" }));
+    expect(screen.getByText("Drawn as: solid")).toBeOnTheScreen();
+  });
 });

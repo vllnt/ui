@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { WithRouterAdapter } from "../../../__tests__/router-adapter";
+
 import { Pagination } from "./pagination";
 
 describe("Pagination", () => {
@@ -70,5 +72,37 @@ describe("Pagination labels", () => {
       />,
     );
     expect(screen.getByRole("link", { name: "Next" })).toBeInTheDocument();
+  });
+});
+
+describe("Pagination links through the adapter", () => {
+  it("renders plain anchors with no provider", () => {
+    render(<Pagination baseUrl="/blog" currentPage={3} totalPages={10} />);
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(
+      [2, 1, 2, 3, 4, 5, 4].map((page) => `/blog?page=${page}`),
+    );
+    expect(
+      links.filter(
+        (link) =>
+          link.hasAttribute("prefetch") ||
+          link.hasAttribute("data-router-link"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("renders the provider's router links, with the button styles", () => {
+    render(<Pagination baseUrl="/blog" currentPage={3} totalPages={10} />, {
+      wrapper: WithRouterAdapter,
+    });
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(7);
+    expect(
+      links.filter(
+        (link) =>
+          !link.hasAttribute("data-router-link") ||
+          !link.classList.contains("inline-flex"),
+      ),
+    ).toEqual([]);
   });
 });

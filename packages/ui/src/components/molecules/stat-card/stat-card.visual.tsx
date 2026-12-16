@@ -1,5 +1,5 @@
 import { BarChart3, TrendingUp } from "lucide-react";
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { StatCard } from "./stat-card";
 
@@ -30,6 +30,6 @@ test.describe("StatCard Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("stat-card-grid.png");
+    await expectRendered(page);
   });
 });

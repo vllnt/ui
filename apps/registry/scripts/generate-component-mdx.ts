@@ -22,6 +22,7 @@ type RegistryItem = {
   categories?: string[];
   description?: string;
   name: string;
+  stability?: string;
   title?: string;
   type: string;
 };
@@ -68,7 +69,8 @@ ${keywordLines}
 
 ${baseDescription} Part of the ${category} family in VLLNT UI, it ships as a
 machine-readable registry entry — copy the source directly into your app with
-the shadcn CLI and own it, no runtime dependency on a component library.
+the shadcn CLI and own it. The copied source imports shared primitives and
+utilities from \`@vllnt/ui\`, which the CLI installs as a runtime dependency.
 
 <Preview />
 
@@ -93,7 +95,10 @@ Explore every variant and state in the interactive Storybook:
 
 function main(): void {
   const components = registry.items
-    .filter((item) => item.type === "registry:component")
+    .filter(
+      (item) =>
+        item.type === "registry:component" && item.stability !== "deprecated",
+    )
     .sort((a, b) => a.name.localeCompare(b.name));
 
   let written = 0;

@@ -13,10 +13,9 @@
  * Where it runs (playwright.config.ts reads PLAYWRIGHT_BASE_URL):
  *   - production — `PLAYWRIGHT_BASE_URL=https://ui.vllnt.com pnpm -F
  *     @vllnt/ui-registry test:e2e`.
- *   - local / GH Actions e2e job — no PLAYWRIGHT_BASE_URL, so it hits the dev
- *     server whose Storybook origin (localhost:6006) is not running; the live
- *     assertions self-skip (see below) and only the page↔metadata wiring check
- *     runs.
+ *   - local dev server or the CI e2e job (a local production build) — no
+ *     Storybook runs at its origin (localhost:6006), so the live assertions
+ *     self-skip (see below) and only the page↔metadata wiring check runs.
  *
  * Infra vs code: a reachable Storybook
  * that is MISSING a referenced story is a real bug → FAIL. A Storybook origin

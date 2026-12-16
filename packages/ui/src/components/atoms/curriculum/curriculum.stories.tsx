@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { Curriculum, CurriculumLesson, CurriculumModule } from "./curriculum";
 
@@ -72,4 +75,25 @@ export const Expanded: Story = {
   args: {
     defaultExpandedModules: ["mod-1"],
   },
+};
+
+/**
+ * Opens the first two modules and folds the first again. It ends with
+ * module 2 open.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const first = canvas.getByRole("button", { name: /Module 1: Foundations/ });
+    const second = canvas.getByRole("button", { name: /Module 2/ });
+    await demo.click(first);
+    await expect(first).toHaveAttribute("aria-expanded", "true");
+    await demo.click(second);
+    await expect(second).toHaveAttribute("aria-expanded", "true");
+    await demo.click(first);
+    await expect(first).toHaveAttribute("aria-expanded", "false");
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

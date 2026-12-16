@@ -25,6 +25,7 @@ import {
   ThemeSection,
   ViewSection,
 } from "./catalog-sections";
+import { GlassSection } from "./glass-section";
 
 function CatalogContent({
   onThemeChange,
@@ -72,6 +73,7 @@ function CatalogContent({
         ) : (
           <>
             <FoundationSection onPress={incrementPresses} presses={presses} />
+            <GlassSection />
             <LayoutSection />
             <FormSection
               enabled={alertsEnabled}

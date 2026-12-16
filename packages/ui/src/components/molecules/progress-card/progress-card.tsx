@@ -4,6 +4,9 @@ import { memo, useEffect, useState } from "react";
 
 import type { ReactNode } from "react";
 
+import { CARD_LINK_FOCUS_RING } from "../../../lib/card-link-focus-ring";
+import { named } from "../../../lib/named";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { useMounted } from "../../../lib/use-mounted";
 import { Badge } from "../../atoms/badge/badge";
 import {
@@ -14,12 +17,12 @@ import {
   CardTitle,
 } from "../../atoms/card/card";
 
-export type ContentCardProgress = {
+export type ProgressCardProgress = {
   completedCount: number;
   totalSections: number;
 };
 
-export type ContentCardProps = {
+export type ProgressCardProps = {
   /** Badge label for difficulty/category */
   badgeLabel: string;
   /** Badge variant */
@@ -27,7 +30,7 @@ export type ContentCardProps = {
   /** Card description */
   description: string;
   /** Function to get progress from storage */
-  getProgress?: () => ContentCardProgress | null;
+  getProgress?: () => null | ProgressCardProgress;
   /** Href for the card link */
   href: string;
   /** Link component to use (e.g., Next.js Link) */
@@ -75,8 +78,8 @@ function ContentCardImpl({
   progressLabel = "completed",
   tags = EMPTY_PROGRESS_CARD_LIST,
   title,
-}: ContentCardProps): React.ReactNode {
-  const [progress, setProgress] = useState<ContentCardProgress | null>(null);
+}: ProgressCardProps): React.ReactNode {
+  const [progress, setProgress] = useState<null | ProgressCardProgress>(null);
   const isHydrated = useMounted();
 
   // Load progress after hydration
@@ -94,7 +97,10 @@ function ContentCardImpl({
   const showProgress = isHydrated && progress && progress.completedCount > 0;
 
   return (
-    <LinkComponent className="block h-full" href={href}>
+    <LinkComponent
+      className={`block h-full rounded-lg ${CARD_LINK_FOCUS_RING}`}
+      href={href}
+    >
       <Card className="h-full flex flex-col hover:shadow-lg transition-shadow cursor-pointer">
         <CardHeader>
           {/* Badge and progress */}
@@ -132,12 +138,8 @@ function ContentCardImpl({
           {/* Tags */}
           {tags.length > 0 ? (
             <div className="flex flex-wrap gap-1">
-              {tags.map((tag, index) => (
-                <Badge
-                  className="text-xs"
-                  key={`${tag}-${index.toString()}`}
-                  variant="outline"
-                >
+              {keyByOccurrence(tags, (tag) => tag).map(({ item: tag, key }) => (
+                <Badge className="text-xs" key={key} variant="outline">
                   {tag}
                 </Badge>
               ))}
@@ -149,5 +151,7 @@ function ContentCardImpl({
   );
 }
 
-export const ContentCard = memo(ContentCardImpl);
-ContentCard.displayName = "ContentCard";
+export const ContentCard = /* @__PURE__ */ named(
+  "ProgressCard",
+  /* @__PURE__ */ memo(ContentCardImpl),
+);

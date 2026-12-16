@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { LiveCursor } from "./live-cursor";
 
@@ -14,6 +14,6 @@ test.describe("LiveCursor Visual", () => {
         <LiveCursor color="#f59e0b" name={null} x={300} y={200} />
       </div>,
     );
-    await expect(component).toHaveScreenshot("live-cursor-default.png");
+    await expectRendered(component);
   });
 });

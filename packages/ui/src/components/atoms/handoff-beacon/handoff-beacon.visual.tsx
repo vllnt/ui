@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { HandoffBeacon } from "./handoff-beacon";
 
@@ -29,6 +29,6 @@ test.describe("HandoffBeacon Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot("handoff-beacon-default.png");
+    await expectRendered(component);
   });
 });

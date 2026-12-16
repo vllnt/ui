@@ -1,4 +1,3 @@
-export const locales = ["en", "fr"] as const;
-export const defaultLocale = "en";
+export { type Locale, locales } from "../lib/component-locales";
 
-export type Locale = (typeof locales)[number];
+export const defaultLocale = "en";

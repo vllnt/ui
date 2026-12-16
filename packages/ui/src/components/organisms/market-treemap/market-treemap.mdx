@@ -25,9 +25,10 @@ import { MarketTreemap } from '@vllnt/ui'
 
 ```tsx
 <MarketTreemap
-  cells={cells}
-  width={640}
-  height={360}
+  items={[
+    { label: "ACME", value: 420, change: 2.1, sector: "Tech" },
+    { label: "GLBX", value: 180, change: -1.4, sector: "Energy" },
+  ]}
 />
 ```
 
@@ -36,6 +37,19 @@ import { MarketTreemap } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `MarketTreemapProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `items` | [`MarketTreemapItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/market-treemap/market-treemap.tsx)`[]` | Yes | Array of `MarketTreemapItem` objects |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
 
 ## Notes
 

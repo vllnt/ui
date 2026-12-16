@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ContextLens } from "./context-lens";
 
@@ -20,6 +20,6 @@ test.describe("ContextLens Visual", () => {
         <ContextLens focus={{ cx: 240, cy: 160, inner: 60, outer: 160 }} />
       </div>,
     );
-    await expect(component).toHaveScreenshot("context-lens-default.png");
+    await expectRendered(component);
   });
 });

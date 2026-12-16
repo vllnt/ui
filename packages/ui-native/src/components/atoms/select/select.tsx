@@ -1,9 +1,10 @@
 "use client";
 
-import { type Ref, useMemo } from "react";
+import { type Ref, useCallback, useMemo } from "react";
 
 import {
-  ScrollView,
+  FlatList,
+  type ListRenderItemInfo,
   StyleSheet,
   Text as NativeText,
   View,
@@ -16,8 +17,12 @@ import {
   useAnnounceOnChange,
 } from "../../../primitives/accessibility";
 import { useGroupDisabled } from "../../../primitives/control-group";
+import { GlassSurface } from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import type { MaterialProps } from "../../../primitives/material";
 import { ModalLayer } from "../../../primitives/modal-layer";
+import { screenReaderListProps } from "../../../primitives/screen-reader-list";
+import { SurfaceText } from "../../../primitives/surface-text";
 import { typeStyle } from "../../../primitives/type-style";
 import type { ControllableStateOptions } from "../../../primitives/use-controllable-state";
 import {
@@ -42,29 +47,33 @@ export type SelectLabels = {
   readonly placeholder: string;
 };
 
-/** Props for a native single-select modal list. */
-export type SelectProps = Omit<ViewProps, "children"> & {
-  /** Starts with the option list open. Ignored when `open` is passed. */
-  readonly defaultOpen?: boolean;
-  readonly disabled?: boolean;
-  readonly errorText?: string;
-  readonly invalid?: boolean;
-  readonly labels: SelectLabels;
-  readonly onOpenChange?: (open: boolean) => void;
-  /** Controls whether the option list is open. */
-  readonly open?: boolean;
-  readonly options: readonly SelectOption[];
-  readonly ref?: Ref<View>;
-  /**
-   * Speaks "required" with the trigger's hint. React Native has no `required`
-   * accessibility state, and nothing is validated for you: pass `invalid`
-   * and `errorText` once the user leaves it empty.
-   */
-  readonly required?: boolean;
-  /** The spoken word for `required`; defaults to English "Required". */
-  readonly requiredLabel?: string;
-  readonly selection: ControllableStateOptions<string | undefined>;
-};
+/**
+ * Props for a native single-select modal list. The list panel draws on glass
+ * by default; `material="solid"` opts out.
+ */
+export type SelectProps = MaterialProps &
+  Omit<ViewProps, "children"> & {
+    /** Starts with the option list open. Ignored when `open` is passed. */
+    readonly defaultOpen?: boolean;
+    readonly disabled?: boolean;
+    readonly errorText?: string;
+    readonly invalid?: boolean;
+    readonly labels: SelectLabels;
+    readonly onOpenChange?: (open: boolean) => void;
+    /** Controls whether the option list is open. */
+    readonly open?: boolean;
+    readonly options: readonly SelectOption[];
+    readonly ref?: Ref<View>;
+    /**
+     * Speaks "required" with the trigger's hint. React Native has no `required`
+     * accessibility state, and nothing is validated for you: pass `invalid`
+     * and `errorText` once the user leaves it empty.
+     */
+    readonly required?: boolean;
+    /** The spoken word for `required`; defaults to English "Required". */
+    readonly requiredLabel?: string;
+    readonly selection: ControllableStateOptions<string | undefined>;
+  };
 
 const styles = StyleSheet.create({
   close: { alignItems: "center", justifyContent: "center" },
@@ -76,7 +85,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
   },
-  panel: { borderTopWidth: 1, maxHeight: "75%" },
+  panel: { maxHeight: "75%" },
   trigger: {
     alignItems: "center",
     borderWidth: 1,
@@ -85,6 +94,46 @@ const styles = StyleSheet.create({
     width: "100%",
   },
 });
+
+type SelectOptionRowProps = {
+  readonly disabled: boolean;
+  readonly onSelect: (id: string) => void;
+  readonly option: SelectOption;
+  readonly selected: boolean;
+};
+
+function SelectOptionRow({
+  disabled,
+  onSelect,
+  option,
+  selected,
+}: SelectOptionRowProps) {
+  const theme = useTheme();
+  return (
+    <InteractivePressable
+      accessibilityLabel={option.label}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
+      onPress={() => {
+        onSelect(option.id);
+      }}
+      selected={selected}
+      style={[
+        styles.option,
+        {
+          backgroundColor: selected ? theme.colors.accent : "transparent",
+          borderRadius: theme.radius.sm,
+          paddingHorizontal: theme.spacing[3],
+        },
+      ]}
+    >
+      <SurfaceText scale="bodySmall">{option.label}</SurfaceText>
+      {selected ? <SurfaceText>✓</SurfaceText> : null}
+    </InteractivePressable>
+  );
+}
+SelectOptionRow.displayName = "SelectOptionRow";
 
 /**
  * Accessible native picker that presents options in a modal list. The trigger
@@ -97,6 +146,7 @@ function Select({
   errorText,
   invalid = false,
   labels,
+  material,
   onOpenChange,
   open: openProperty,
   options,
@@ -120,6 +170,24 @@ function Select({
   );
   const error = invalid ? errorText : undefined;
   useAnnounceOnChange(error, { liveRegion: true });
+  const chooseOption = useCallback(
+    (id: string) => {
+      setSelectedId(id);
+      setModalOpen(false);
+    },
+    [setModalOpen, setSelectedId],
+  );
+  const renderOption = useCallback(
+    ({ item }: ListRenderItemInfo<SelectOption>) => (
+      <SelectOptionRow
+        disabled={disabled || item.disabled === true}
+        onSelect={chooseOption}
+        option={item}
+        selected={item.id === selectedId}
+      />
+    ),
+    [chooseOption, disabled, selectedId],
+  );
 
   return (
     <View ref={ref} style={style} {...props}>
@@ -184,72 +252,26 @@ function Select({
         }}
         visible={open}
       >
-        <View
-          style={[
-            styles.panel,
-            {
-              backgroundColor: theme.colors.background,
-              borderColor: theme.colors.border,
-              padding: theme.spacing[4],
-            },
-          ]}
+        <GlassSurface
+          elevated
+          material={material}
+          style={[styles.panel, { borderRadius: 0, padding: theme.spacing[4] }]}
+          variant="dense"
         >
-          <NativeText
+          <SurfaceText
             accessibilityRole="header"
-            style={[
-              styles.heading,
-              ...typeStyle(theme, "bodySmall", {
-                color: "foreground",
-                fontWeight: theme.typography.fontWeight.heading,
-              }),
-            ]}
+            scale="bodySmall"
+            style={styles.heading}
+            weight="heading"
           >
             {labels.options}
-          </NativeText>
-          <ScrollView>
-            {options.map((option) => {
-              const selected = option.id === selectedId;
-              const optionDisabled = disabled || option.disabled === true;
-              return (
-                <InteractivePressable
-                  accessibilityLabel={option.label}
-                  accessibilityRole="radio"
-                  accessibilityState={{
-                    checked: selected,
-                    disabled: optionDisabled,
-                  }}
-                  disabled={optionDisabled}
-                  key={option.id}
-                  onPress={() => {
-                    setSelectedId(option.id);
-                    setModalOpen(false);
-                  }}
-                  selected={selected}
-                  style={[
-                    styles.option,
-                    {
-                      backgroundColor: selected
-                        ? theme.colors.accent
-                        : theme.colors.background,
-                      borderRadius: theme.radius.sm,
-                      paddingHorizontal: theme.spacing[3],
-                    },
-                  ]}
-                >
-                  <NativeText
-                    style={typeStyle(theme, "bodySmall", "foreground")}
-                  >
-                    {option.label}
-                  </NativeText>
-                  {selected ? (
-                    <NativeText style={{ color: theme.colors.foreground }}>
-                      ✓
-                    </NativeText>
-                  ) : null}
-                </InteractivePressable>
-              );
-            })}
-          </ScrollView>
+          </SurfaceText>
+          <FlatList
+            {...screenReaderListProps(options.length)}
+            data={options}
+            keyExtractor={(option) => option.id}
+            renderItem={renderOption}
+          />
           <InteractivePressable
             accessibilityLabel={labels.close}
             accessibilityRole="button"
@@ -258,11 +280,9 @@ function Select({
             }}
             style={styles.close}
           >
-            <NativeText style={typeStyle(theme, "bodySmall", "foreground")}>
-              {labels.close}
-            </NativeText>
+            <SurfaceText scale="bodySmall">{labels.close}</SurfaceText>
           </InteractivePressable>
-        </View>
+        </GlassSurface>
       </ModalLayer>
     </View>
   );

@@ -2,6 +2,8 @@
 
 import * as React from "react";
 
+import { named } from "../../../lib/named";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 
 /** Props for {@link ScrambleText}. */
@@ -13,33 +15,6 @@ export type ScrambleTextProps = React.ComponentPropsWithoutRef<"span"> & {
   /** Final resolved text. */
   text: string;
 };
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false);
-
-  React.useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      typeof window.matchMedia !== "function"
-    ) {
-      return;
-    }
-
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = (): void => {
-      setReduced(query.matches);
-    };
-
-    onChange();
-    query.addEventListener("change", onChange);
-
-    return () => {
-      query.removeEventListener("change", onChange);
-    };
-  }, []);
-
-  return reduced;
-}
 
 function scramble(text: string, revealed: number, pool: string): string {
   const characters = text.match(/[\s\S]/gu) ?? [];
@@ -65,44 +40,46 @@ const defaultPool = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
  * <ScrambleText text="DECRYPTED" />
  * ```
  */
-export const ScrambleText = ({
-  className,
-  duration = 1200,
-  ref,
-  scrambleCharacters = defaultPool,
-  text,
-  ...props
-}: ScrambleTextProps & { ref?: React.Ref<HTMLSpanElement> }) => {
-  const reduced = usePrefersReducedMotion();
-  const [display, setDisplay] = React.useState(text);
+export const ScrambleText = /* @__PURE__ */ named(
+  "ScrambleText",
+  ({
+    className,
+    duration = 1200,
+    ref,
+    scrambleCharacters = defaultPool,
+    text,
+    ...props
+  }: ScrambleTextProps & { ref?: React.Ref<HTMLSpanElement> }) => {
+    const reduced = usePrefersReducedMotion();
+    const [display, setDisplay] = React.useState(text);
 
-  React.useEffect(() => {
-    if (reduced) {
-      setDisplay(text);
-      return;
-    }
-
-    const steps = Math.max(text.length, 1);
-    const tick = duration / steps;
-    let revealed = 0;
-    const timer = setInterval(() => {
-      revealed += 1;
-      setDisplay(scramble(text, revealed, scrambleCharacters));
-      if (revealed >= text.length) {
-        clearInterval(timer);
+    React.useEffect(() => {
+      if (reduced) {
+        setDisplay(text);
+        return;
       }
-    }, tick);
 
-    return () => {
-      clearInterval(timer);
-    };
-  }, [duration, reduced, scrambleCharacters, text]);
+      const steps = Math.max(text.length, 1);
+      const tick = duration / steps;
+      let revealed = 0;
+      const timer = setInterval(() => {
+        revealed += 1;
+        setDisplay(scramble(text, revealed, scrambleCharacters));
+        if (revealed >= text.length) {
+          clearInterval(timer);
+        }
+      }, tick);
 
-  return (
-    <span className={cn("font-mono", className)} ref={ref} {...props}>
-      <span className="sr-only">{text}</span>
-      <span aria-hidden="true">{display}</span>
-    </span>
-  );
-};
-ScrambleText.displayName = "ScrambleText";
+      return () => {
+        clearInterval(timer);
+      };
+    }, [duration, reduced, scrambleCharacters, text]);
+
+    return (
+      <span className={cn("font-mono", className)} ref={ref} {...props}>
+        <span className="sr-only">{text}</span>
+        <span aria-hidden="true">{display}</span>
+      </span>
+    );
+  },
+);

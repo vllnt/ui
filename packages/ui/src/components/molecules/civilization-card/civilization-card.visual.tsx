@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   CivilizationCard,
@@ -30,7 +30,7 @@ const HAN = {
 test.describe("CivilizationCard Visual", () => {
   test("default", async ({ mount }) => {
     const component = await mount(<CivilizationCard {...ROME} />);
-    await expect(component).toHaveScreenshot("civilization-card-default.png");
+    await expectRendered(component);
   });
 
   test("comparison", async ({ mount }) => {
@@ -40,15 +40,13 @@ test.describe("CivilizationCard Visual", () => {
         <CivilizationCard {...HAN} />
       </CivilizationComparison>,
     );
-    await expect(component).toHaveScreenshot(
-      "civilization-card-comparison.png",
-    );
+    await expectRendered(component);
   });
 
   test("minimal", async ({ mount }) => {
     const component = await mount(
       <CivilizationCard era={{ start: 1776 }} name="USA" />,
     );
-    await expect(component).toHaveScreenshot("civilization-card-minimal.png");
+    await expectRendered(component);
   });
 });

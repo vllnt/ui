@@ -17,6 +17,14 @@ type Props = {
   readonly params: Promise<{ locale: Locale }>;
 };
 
+/**
+ * A one-segment path with a file extension (`/MIGRATION.md`) skips the
+ * middleware and lands here with that segment as the locale. The locales from
+ * the layout's `generateStaticParams` are the whole set; anything else is the
+ * root 404 instead of an on-demand render that answered 500 (#932).
+ */
+export const dynamicParams = false;
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
 

@@ -24,7 +24,7 @@ import { AnimatedText } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<AnimatedText text="Welcome to the spatial workspace" mode="type" />
+<AnimatedText text="Welcome to the spatial workspace" variant="typewriter" />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -32,6 +32,28 @@ import { AnimatedText } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `AnimatedTextProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `cursor` | `boolean` | No | `true` or `false` |
+| `cursorChar` | `string` | No | - |
+| `direction` | `"center-out" \| "end" \| "random" \| "start"` | No | `center-out`, `end`, `random`, `start` |
+| `duration` | `number` | No | - |
+| `randomCharacters` | `string` | No | - |
+| `randomCharactersPreset` | `"ascii" \| "binary" \| "blocks" \| "matrix" \| "symbols" \| "terminal"` | No | `ascii`, `binary`, `blocks`, `matrix`, `symbols`, `terminal` |
+| `randomness` | `number` | No | - |
+| `splitBy` | `"character" \| "word"` | No | `character`, `word` |
+| `stagger` | `number` | No | - |
+| `text` | `string` | Yes | - |
+| `variant` | `"decipher" \| "matrix" \| "reveal" \| "terminal" \| "typewriter"` | No | `decipher`, `matrix`, `reveal`, `terminal`, `typewriter` |
+
+Also accepts all native `<p>` element props.
+
+{/* api-table:end */}
 
 ## Notes
 

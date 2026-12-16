@@ -689,3 +689,22 @@ describe("Form", () => {
     expect(message.id).not.toBe(input.id);
   });
 });
+
+describe("FormLabel asChild", () => {
+  it("renders its single child as the label element", () => {
+    const { container } = render(
+      <Form onSubmit={vi.fn()}>
+        <FormItem>
+          <FormLabel asChild>
+            <span data-testid="form-label">Email</span>
+          </FormLabel>
+          <FormControl>
+            <Input type="email" />
+          </FormControl>
+        </FormItem>
+      </Form>,
+    );
+    expect(screen.getByTestId("form-label").tagName).toBe("SPAN");
+    expect(container.querySelector("label")).toBeNull();
+  });
+});

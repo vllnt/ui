@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AnchorPort } from "./anchor-port";
 
@@ -12,6 +12,6 @@ test.describe("AnchorPort Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("anchor-port-default.png");
+    await expectRendered(page);
   });
 });

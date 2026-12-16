@@ -25,10 +25,12 @@ import { SubscriptionCard } from '@vllnt/ui'
 
 ```tsx
 <SubscriptionCard
-  plan="Pro"
+  plan="growth"
   status="active"
-  renewsAt="2026-06-01"
-  onManage={openBilling}
+  priceLabel="$49 / month"
+  renewalLabel="Renews on 1 June 2026"
+  primaryActionLabel="Manage billing"
+  onPrimaryAction={openBilling}
 />
 ```
 
@@ -37,6 +39,28 @@ import { SubscriptionCard } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `SubscriptionCardProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `note` | `string` | No | - |
+| `onPrimaryAction` | `() => void` | No | Callback function |
+| `onSecondaryAction` | `() => void` | No | Callback function |
+| `plan` | `"enterprise" \| "free" \| "growth" \| "starter"` | Yes | `enterprise`, `free`, `growth`, `starter` |
+| `priceLabel` | `string` | Yes | - |
+| `primaryActionLabel` | `string` | No | - |
+| `renewalLabel` | `string` | Yes | - |
+| `seatsLabel` | `string` | No | - |
+| `secondaryActionLabel` | `string` | No | - |
+| `status` | `"active" \| "canceled" \| "past-due" \| "trialing"` | Yes | `active`, `canceled`, `past-due`, `trialing` |
+| `usageLabel` | `string` | No | - |
+
+Also accepts the props of `Card`.
+
+{/* api-table:end */}
 
 ## Notes
 

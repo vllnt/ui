@@ -7,6 +7,9 @@ import {
   useState,
 } from "react";
 
+import type { MaterialProps } from "../../../lib/material";
+import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { moveRovingFocus } from "../../../lib/roving-focus";
 import { cn } from "../../../lib/utils";
 
@@ -37,7 +40,7 @@ const VARIANT_CLASSES: Record<
   string
 > = {
   destructive:
-    "border-red-300 bg-red-500/10 text-red-700 hover:bg-red-500/20 dark:text-red-300",
+    "border-red-300 bg-red-500/10 text-red-800 hover:bg-red-500/20 dark:text-red-300 dark:hover:bg-red-500/5",
   ghost: "border-border bg-background text-foreground hover:bg-accent",
   primary:
     "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
@@ -85,7 +88,8 @@ export type FloatingToolbarProps = {
   x: number;
   /** Y coordinate in container px (bottom edge of the toolbar — the bar floats above this point). */
   y: number;
-} & Omit<ComponentPropsWithoutRef<"div">, "style">;
+} & MaterialProps &
+  Omit<ComponentPropsWithoutRef<"div">, "style">;
 
 /**
  * Compact action bar that floats above a selection. Pair with
@@ -111,67 +115,73 @@ export type FloatingToolbarProps = {
  *
  * @public
  */
-export const FloatingToolbar = ({
-  ref,
-  ...props
-}: FloatingToolbarProps & { ref?: React.Ref<HTMLDivElement> }) => {
-  const { actions, className, labels, onKeyDown, x, y, ...rest } = props;
-  const [focusedId, setFocusedId] = useState<string | undefined>();
-  const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
-  const tabStopId = resolveTabStopId(actions, focusedId);
-  const handleKeyDownToolbar = (event: KeyboardEvent<HTMLDivElement>): void => {
-    onKeyDown?.(event);
-    moveRovingFocus(event, ACTION_SELECTOR);
-  };
-  return (
-    <div
-      aria-label={resolvedLabels.region}
-      className={cn(
-        "absolute z-30 flex -translate-y-full items-center gap-1 rounded-md border border-border bg-background/95 p-1 shadow-md backdrop-blur",
-        className,
-      )}
-      data-floating-toolbar
-      ref={ref}
-      role="toolbar"
-      style={{ left: `${x.toString()}px`, top: `${y.toString()}px` }}
-      {...rest}
-      onKeyDown={handleKeyDownToolbar}
-    >
-      {actions.map((action) => {
-        const variant = action.variant ?? "ghost";
-        const handleActivateToolbarAction = (): void => {
-          action.onActivate();
-        };
-        const handleFocusToolbarAction = (): void => {
-          setFocusedId(action.id);
-        };
-        return (
-          <button
-            aria-label={action.ariaLabel ?? undefined}
-            className={cn(
-              "inline-flex h-7 items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              VARIANT_CLASSES[variant],
-              action.disabled ? "cursor-not-allowed opacity-50" : "",
-            )}
-            data-action-id={action.id}
-            data-variant={variant}
-            disabled={action.disabled}
-            key={action.id}
-            onClick={handleActivateToolbarAction}
-            onFocus={handleFocusToolbarAction}
-            tabIndex={action.id === tabStopId ? 0 : -1}
-            type="button"
-          >
-            {action.glyph ? (
-              <span aria-hidden="true" className="inline-flex size-3">
-                {action.glyph}
-              </span>
-            ) : null}
-            <span>{action.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-};
-FloatingToolbar.displayName = "FloatingToolbar";
+export const FloatingToolbar = /* @__PURE__ */ named(
+  "FloatingToolbar",
+  ({
+    material = "glass",
+    ref,
+    ...props
+  }: FloatingToolbarProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    const { actions, className, labels, onKeyDown, x, y, ...rest } = props;
+    const [focusedId, setFocusedId] = useState<string | undefined>();
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
+    const tabStopId = resolveTabStopId(actions, focusedId);
+    const handleKeyDownToolbar = (
+      event: KeyboardEvent<HTMLDivElement>,
+    ): void => {
+      onKeyDown?.(event);
+      moveRovingFocus(event, ACTION_SELECTOR);
+    };
+    return (
+      <div
+        aria-label={resolvedLabels.region}
+        className={cn(
+          "vllnt-glass-floating vllnt-glass-dense absolute z-30 flex -translate-y-full items-center gap-1 rounded-md border p-1",
+          className,
+        )}
+        data-floating-toolbar
+        data-material={material}
+        ref={ref}
+        role="toolbar"
+        style={{ left: `${x.toString()}px`, top: `${y.toString()}px` }}
+        {...rest}
+        onKeyDown={handleKeyDownToolbar}
+      >
+        {actions.map((action) => {
+          const variant = action.variant ?? "ghost";
+          const handleActivateToolbarAction = (): void => {
+            action.onActivate();
+          };
+          const handleFocusToolbarAction = (): void => {
+            setFocusedId(action.id);
+          };
+          return (
+            <button
+              aria-label={action.ariaLabel ?? undefined}
+              className={cn(
+                "inline-flex h-7 items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                VARIANT_CLASSES[variant],
+                action.disabled ? "cursor-not-allowed opacity-50" : "",
+              )}
+              data-action-id={action.id}
+              data-variant={variant}
+              disabled={action.disabled}
+              key={action.id}
+              onClick={handleActivateToolbarAction}
+              onFocus={handleFocusToolbarAction}
+              tabIndex={action.id === tabStopId ? 0 : -1}
+              type="button"
+            >
+              {action.glyph ? (
+                <span aria-hidden="true" className="inline-flex size-3">
+                  {action.glyph}
+                </span>
+              ) : null}
+              <span>{action.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  },
+);

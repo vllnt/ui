@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { OrderBook } from "./order-book";
 
@@ -26,6 +26,6 @@ test.describe("OrderBook", () => {
       </div>,
     );
 
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 });

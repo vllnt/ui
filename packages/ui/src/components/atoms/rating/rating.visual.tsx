@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Rating } from "./rating";
 
@@ -10,6 +10,6 @@ test.describe("Rating Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("rating-default.png");
+    await expectRendered(page);
   });
 });

@@ -8,10 +8,9 @@ import type { ComponentCategory } from "@/types/registry";
  * single flat grid.
  */
 export type FamilyGroup = {
-  readonly blurb: string;
   readonly heading: string;
   readonly slugs: readonly string[];
-};
+} & ({ readonly blurb: string } | { readonly blurbKey: "siteShellsBlurb" });
 
 type FamilyGroupSet = {
   readonly category: ComponentCategory;
@@ -63,9 +62,9 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
       },
       {
         blurb:
-          "Avatars, typography, links, QR codes, and keyboard hints for presenting content and identity.",
+          "Avatars, typography, links, QR codes, keyboard hints, and the vllnt brand mark for presenting content and identity.",
         heading: "Content & Display",
-        slugs: ["avatar", "typography", "link", "qr-code", "kbd"],
+        slugs: ["avatar", "typography", "link", "qr-code", "kbd", "vllnt-mark"],
       },
       {
         blurb:
@@ -174,7 +173,13 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
         blurb:
           "Command palettes and context, dropdown, and right-click menus for quick keyboard-driven actions.",
         heading: "Menus & Commands",
-        slugs: ["command", "context-menu", "dropdown-menu"],
+        slugs: [
+          "command",
+          "context-menu",
+          "dropdown-menu",
+          "orbital-menu",
+          "radial-menu",
+        ],
       },
       {
         blurb:
@@ -219,9 +224,9 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
       },
       {
         blurb:
-          "macOS-style docks and pinned bottom bars that host quick actions and calm canvas chrome.",
+          "macOS-style docks, a centred launcher bar, and pinned bottom bars that host quick actions, search, and calm canvas chrome.",
         heading: "Docks & Bottom Bars",
-        slugs: ["dock", "jarvis-dock", "bottom-bar"],
+        slugs: ["dock", "command-dock", "launcher-dock", "bottom-bar"],
       },
       {
         blurb:
@@ -245,6 +250,21 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
           "pagination",
           "step-navigation",
           "horizontal-scroll-row",
+        ],
+      },
+      {
+        blurbKey: "siteShellsBlurb",
+        heading: "Site Shells",
+        slugs: [
+          "skip-link",
+          "site-main",
+          "site-frame",
+          "site-header",
+          "site-header-static",
+          "site-footer",
+          "theme-bar",
+          "site-shell",
+          "site-shell-static",
         ],
       },
     ],
@@ -302,6 +322,7 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
           "metric-gauge",
           "sticky-metric",
           "threshold-ring",
+          "data-ring",
           "sparkline-grid",
           "overview-board",
           "progress-bar",
@@ -436,9 +457,10 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
       },
       {
         blurb:
-          "Content blocks for articles and docs — code blocks, callouts, video embeds, timelines, and MDX rendering.",
+          "Content blocks for articles and docs — code blocks, callouts, audio players, video embeds, timelines, and MDX rendering.",
         heading: "Article & Media Blocks",
         slugs: [
+          "audio-player",
           "callout",
           "code-block",
           "code-playground",
@@ -573,6 +595,7 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
         slugs: [
           "glass-card",
           "glass-panel",
+          "holo-panel",
           "liquid-glass",
           "border-beam",
           "shine-border",

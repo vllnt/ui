@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { TickerTape } from "./ticker-tape";
 
 const items = [
@@ -69,4 +71,11 @@ describe("TickerTape", () => {
     expect(up.closest("div,span")).toHaveClass("text-emerald-700");
     expect(down.closest("div,span")).toHaveClass("text-rose-700");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <TickerTape items={items} labels={labels} pauseControl />,
+    { pause: undefined, play: undefined },
+  );
 });

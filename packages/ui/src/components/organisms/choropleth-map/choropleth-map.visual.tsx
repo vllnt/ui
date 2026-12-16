@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   type ChoroplethRegion,
@@ -53,6 +53,6 @@ test.describe("ChoroplethMap Visual", () => {
         <ChoroplethLegend title="GDP (B USD)" />
       </ChoroplethMap>,
     );
-    await expect(component).toHaveScreenshot("choropleth-map-default.png");
+    await expectRendered(component);
   });
 });

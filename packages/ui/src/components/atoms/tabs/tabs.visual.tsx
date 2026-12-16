@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 
@@ -24,22 +25,22 @@ function accountTabs(variant?: TabsVariant) {
 test.describe("Tabs Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<Tabs>Test</Tabs>);
-    await expect(page).toHaveScreenshot("tabs-default.png");
+    await expectRendered(page);
   });
 
   test("underline", async ({ mount, page }) => {
     await mount(accountTabs());
-    await expect(page).toHaveScreenshot("tabs-underline.png");
+    await expectRendered(page);
   });
 
   test("variant-pill", async ({ mount, page }) => {
     await mount(accountTabs("pill"));
-    await expect(page).toHaveScreenshot("tabs-variant-pill.png");
+    await expectRendered(page);
   });
 
   test("variant-link", async ({ mount, page }) => {
     await mount(accountTabs("link"));
-    await expect(page).toHaveScreenshot("tabs-variant-link.png");
+    await expectRendered(page);
   });
 
   for (const variant of VARIANTS) {
@@ -47,7 +48,7 @@ test.describe("Tabs Visual", () => {
       await mount(accountTabs(variant));
       await page.keyboard.press("Tab");
       await expect(page.getByRole("tab", { name: "Account" })).toBeFocused();
-      await expect(page).toHaveScreenshot(`tabs-focus-visible-${variant}.png`);
+      await expectRendered(page);
     });
   }
 
@@ -75,7 +76,7 @@ test.describe("Tabs Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("tabs-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

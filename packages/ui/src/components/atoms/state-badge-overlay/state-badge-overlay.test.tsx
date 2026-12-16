@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { StateBadgeOverlay } from "./state-badge-overlay";
 
 describe("StateBadgeOverlay", () => {
@@ -78,4 +80,13 @@ describe("StateBadgeOverlay", () => {
       );
     });
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <StateBadgeOverlay labels={labels} state="running" x={0} y={0} />
+    ),
+    { region: undefined },
+  );
 });

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   ShareDialogPeople,
   type ShareDialogPeoplePerson,
@@ -26,10 +28,10 @@ const roles: ShareDialogPeopleRole[] = [
 ];
 
 function chooseOption(trigger: HTMLElement, optionName: string): void {
+  // Opens with the keyboard, then picks the option the way a pointer does:
+  // ui-sdk handles Enter on the listbox, not on a synthetic option event.
   fireEvent.keyDown(trigger, { key: "ArrowDown" });
-  fireEvent.keyDown(screen.getByRole("option", { name: optionName }), {
-    key: "Enter",
-  });
+  fireEvent.click(screen.getByRole("option", { name: optionName }));
 }
 
 describe("ShareDialogPeople list kind", () => {
@@ -431,4 +433,29 @@ describe("ShareDialogPeople root", () => {
     expect(panel.tagName).toBe("SECTION");
     expect(ref.current).toBe(panel);
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <ShareDialogPeople labels={labels} people={people} roles={roles} />
+    ),
+    {
+      back: undefined,
+      close: undefined,
+      copyLink: undefined,
+      done: undefined,
+      emailInput: undefined,
+      emailPlaceholder: undefined,
+      empty: undefined,
+      invite: undefined,
+      inviteRole: undefined,
+      linkInput: undefined,
+      note: undefined,
+      peopleList: undefined,
+      personRole: undefined,
+      remove: undefined,
+      send: undefined,
+    },
+  );
 });

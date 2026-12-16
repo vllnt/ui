@@ -1,5 +1,8 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { stubMatchMedia } from "../../../__tests__/stub-match-media";
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
 
 import { Globe3D, GlobeArc, GlobeMarker } from "./globe-3d";
 
@@ -62,4 +65,38 @@ describe("Globe3D landmarks", () => {
     const ids = [...container.querySelectorAll("[id]")].map((node) => node.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
+});
+
+describe("Globe3D auto-rotation", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("starts rotating by itself by default", () => {
+    stubMatchMedia(false);
+    const frame = vi.spyOn(window, "requestAnimationFrame");
+    render(<Globe3D />);
+    expect(frame).toHaveBeenCalled();
+  });
+
+  it("does not start rotating under prefers-reduced-motion", () => {
+    stubMatchMedia(true);
+    const frame = vi.spyOn(window, "requestAnimationFrame");
+    render(<Globe3D />);
+    expect(frame).not.toHaveBeenCalled();
+  });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <Globe3D
+        autoRotate={false}
+        initialPosition={{ lat: 30, lng: -45 }}
+        labels={labels}
+      />
+    ),
+    { region: undefined },
+  );
 });

@@ -35,6 +35,25 @@ import { ThresholdRing } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+Props: `ThresholdRingProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `centerLabel` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `labels` | [`ThresholdRingLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/threshold-ring/threshold-ring.tsx) | No | `ThresholdRingLabels` object |
+| `max` | `number` | No | - |
+| `size` | `number` | No | - |
+| `stroke` | `number` | No | - |
+| `threshold` | `number` | No | - |
+| `tone` | `"danger" \| "neutral" \| "success" \| "warn" \| "warning"` | No | `danger`, `neutral`, `success`, `warn`, `warning` |
+| `value` | `number` | Yes | - |
+
+Also accepts all native `<svg>` element props.
+
+{/* api-table:end */}
+
 ## Healthy budget
 
 Value below threshold + \`success\` tone.
@@ -53,8 +72,19 @@ Drop \`threshold\` to render a plain ratio ring.
 
 <Canvas of={Stories.NoThreshold} sourceState="shown" />
 
+## Accessibility
+
+The ring is a `role="meter"`, the pattern for a value inside a known range (a budget, a quota), not a task that finishes. It exposes `aria-valuenow` (clamped to `0..max`), `aria-valuemin` (`0`), `aria-valuemax` and `aria-valuetext` (a percentage such as `68%`).
+
+- Name it with `labels.region`; the default is `Threshold ring`, so give each ring a name that says what it measures.
+- Pass `aria-valuetext` to word the value your way, for example `68 of 100 credits`.
+- Tone and the threshold notch are visual. Put what they mean in the name or in `aria-valuetext`.
+
 ## Notes
 
-- Tones map: \`neutral\` (foreground) · \`success\` (emerald) · \`warn\` (amber) · \`danger\` (red).
-- Value clamps to \`0..max\`; \`max\` floors at \`1\` when given a non-positive value.
-- Each render emits \`data-threshold-ring\` plus \`data-threshold-tone\`. The active arc emits \`data-threshold-ring-arc\`; the tick emits \`data-threshold-ring-tick\`; the center label emits \`data-threshold-ring-label\`.
+- Tones map to theme tokens: \`neutral\` (foreground) · \`success\` (success) · \`warn\` and \`warning\` (warning) · \`danger\` (destructive). Each reads at 3:1 or more on the page, light and dark, and follows the active theme.
+- The track is the \`border\` token, a decorative stroke: the arc carries the value, and every tone reads at 3:1 or more against the track, light and dark. In forced-colors mode the track draws in \`GrayText\` and the arc in \`Highlight\`, so they stay apart.
+- The threshold notch is two lines on the same coordinates: a 6 px \`background\` line that leaves a gap on each side, and a solid 2 px \`foreground\` line over it. The gap reads at 3:1 against every arc, and the notch reads at 3:1 against its gap and the track, so it stays visible on the neutral arc too. In forced-colors mode they draw in \`Canvas\` and \`CanvasText\`.
+- \`className\` joins after the ring's own \`inline-block\` and does not resolve Tailwind conflicts, so two conflicting classes in one \`className\` both stay (the ring uses \`cx\`, not \`cn\`, so a composite such as DataRing does not bundle \`tailwind-merge\`). A class that sets \`display\` still works when it comes later in Tailwind's stylesheet: \`inline\`, \`flex\`, \`grid\` and \`hidden\` do. \`block\` comes earlier than \`inline-block\`, so use \`!block\` for a block ring.
+- Value clamps to \`0..max\`; \`max\` floors at \`1\` when given a non-positive value. A value that is not a finite number reads as \`0\`, and so does a \`max\` or \`threshold\` that is not finite (no tick).
+- Each render emits \`data-threshold-ring\` plus \`data-threshold-tone\`. The active arc emits \`data-threshold-ring-arc\`; the notch emits \`data-threshold-ring-tick\` (the solid line) and \`data-threshold-ring-tick-gap\` (the line under it); the center label emits \`data-threshold-ring-label\`.

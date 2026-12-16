@@ -2,21 +2,19 @@
 
 import * as React from "react";
 
+import { named } from "../../../lib/named";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 
-const glyphSegmenterCache: { segmenter?: Intl.Segmenter | null } = {};
+const glyphSegmenter =
+  typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+    : null;
 
 /** Splits by grapheme when `Intl.Segmenter` exists, otherwise by code point. */
 function splitGlyphs(text: string): string[] {
-  if (glyphSegmenterCache.segmenter === undefined) {
-    glyphSegmenterCache.segmenter =
-      typeof Intl.Segmenter === "function"
-        ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
-        : null;
-  }
-  const { segmenter } = glyphSegmenterCache;
-  return segmenter
-    ? Array.from(segmenter.segment(text), ({ segment }) => segment)
+  return glyphSegmenter
+    ? Array.from(glyphSegmenter.segment(text), ({ segment }) => segment)
     : (text.match(/./gsu) ?? []);
 }
 
@@ -173,37 +171,8 @@ function buildRevealPlan(
   return revealPlan;
 }
 
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-
 /** Progress past every reveal step, so all segments show their final glyph. */
 const COMPLETE = Number.POSITIVE_INFINITY;
-
-function subscribeReducedMotion(onChange: () => void): () => void {
-  const query =
-    typeof window.matchMedia === "function"
-      ? window.matchMedia(REDUCED_MOTION_QUERY)
-      : undefined;
-  query?.addEventListener("change", onChange);
-  return () => {
-    query?.removeEventListener("change", onChange);
-  };
-}
-
-function getReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia(REDUCED_MOTION_QUERY).matches
-  );
-}
-
-/** Whether the user asks for reduced motion; `false` on the server. */
-function usePrefersReducedMotion(): boolean {
-  return React.useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotion,
-    () => false,
-  );
-}
 
 function useRevealProgress(active: boolean, length: number, stagger: number) {
   const [progress, setProgress] = React.useState(() => (active ? 0 : COMPLETE));
@@ -439,73 +408,74 @@ function AnimatedTextCursor({
   );
 }
 
-export const AnimatedText = ({
-  className,
-  cursor = true,
-  cursorChar = "█",
-  direction = "start",
-  duration = 600,
-  randomCharacters,
-  randomCharactersPreset = "matrix",
-  randomness = 0,
-  ref,
-  splitBy = "word",
-  stagger = 70,
-  text,
-  variant = "terminal",
-  ...props
-}: AnimatedTextProps & { ref?: React.Ref<HTMLParagraphElement> }) => {
-  const resolvedRandomCharacters = getResolvedRandomCharacters(
+export const AnimatedText = /* @__PURE__ */ named(
+  "AnimatedText",
+  ({
+    className,
+    cursor = true,
+    cursorChar = "█",
+    direction = "start",
+    duration = 600,
     randomCharacters,
-    randomCharactersPreset,
-  );
-  const resolvedSplitBy = variant === "reveal" ? splitBy : "character";
-  const segments = React.useMemo(
-    () => getSegments(text, resolvedSplitBy),
-    [resolvedSplitBy, text],
-  );
-  const segmentFrames = useAnimatedTextFrames({
-    direction,
-    randomCharacters: resolvedRandomCharacters,
-    randomness,
-    segments,
-    stagger,
-    variant,
-  });
-  const showCursor =
-    cursor &&
-    variant !== "reveal" &&
-    segmentFrames.some((frame) => !frame.isRevealed);
-  const cursorToneClass = getCursorToneClass(variant);
+    randomCharactersPreset = "matrix",
+    randomness = 0,
+    ref,
+    splitBy = "word",
+    stagger = 70,
+    text,
+    variant = "terminal",
+    ...props
+  }: AnimatedTextProps & { ref?: React.Ref<HTMLParagraphElement> }) => {
+    const resolvedRandomCharacters = getResolvedRandomCharacters(
+      randomCharacters,
+      randomCharactersPreset,
+    );
+    const resolvedSplitBy = variant === "reveal" ? splitBy : "character";
+    const segments = React.useMemo(
+      () => getSegments(text, resolvedSplitBy),
+      [resolvedSplitBy, text],
+    );
+    const segmentFrames = useAnimatedTextFrames({
+      direction,
+      randomCharacters: resolvedRandomCharacters,
+      randomness,
+      segments,
+      stagger,
+      variant,
+    });
+    const showCursor =
+      cursor &&
+      variant !== "reveal" &&
+      segmentFrames.some((frame) => !frame.isRevealed);
+    const cursorToneClass = getCursorToneClass(variant);
 
-  return (
-    <p
-      className={cn(getContainerClasses(variant), className)}
-      ref={ref}
-      style={{
-        ["--vllnt-animated-text-duration" as string]: `${duration}ms`,
-      }}
-      {...props}
-    >
-      <span className="sr-only">{text}</span>
-      {segmentFrames.map((segmentFrame) => (
-        <span
-          aria-hidden="true"
-          className={getSegmentClasses(variant, segmentFrame.isRevealed)}
-          key={segmentFrame.key}
-          style={segmentFrame.style}
-        >
-          {segmentFrame.content}
-        </span>
-      ))}
-      {showCursor ? (
-        <AnimatedTextCursor
-          cursorChar={cursorChar}
-          cursorToneClass={cursorToneClass}
-        />
-      ) : null}
-    </p>
-  );
-};
-
-AnimatedText.displayName = "AnimatedText";
+    return (
+      <p
+        className={cn(getContainerClasses(variant), className)}
+        ref={ref}
+        style={{
+          ["--vllnt-animated-text-duration" as string]: `${duration}ms`,
+        }}
+        {...props}
+      >
+        <span className="sr-only">{text}</span>
+        {segmentFrames.map((segmentFrame) => (
+          <span
+            aria-hidden="true"
+            className={getSegmentClasses(variant, segmentFrame.isRevealed)}
+            key={segmentFrame.key}
+            style={segmentFrame.style}
+          >
+            {segmentFrame.content}
+          </span>
+        ))}
+        {showCursor ? (
+          <AnimatedTextCursor
+            cursorChar={cursorChar}
+            cursorToneClass={cursorToneClass}
+          />
+        ) : null}
+      </p>
+    );
+  },
+);

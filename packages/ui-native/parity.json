@@ -204,6 +204,15 @@
       "propsGap": []
     },
     {
+      "name": "audio-player",
+      "level": "molecules",
+      "status": "later",
+      "category": "content",
+      "reason": "Native audio playback needs a playback module.",
+      "target": "0.3.0",
+      "dependency": "expo-audio"
+    },
+    {
       "name": "auto-reload",
       "level": "molecules",
       "status": "later",
@@ -523,6 +532,13 @@
       "source": "src/components/atoms/command/command.tsx"
     },
     {
+      "name": "command-dock",
+      "level": "atoms",
+      "status": "web-only",
+      "category": "navigation",
+      "reason": "Floating quick-action dock with a command-palette trigger; canvas workspace family. Pointer-first canvas: web-only for 0.1.0, revisit with spatial."
+    },
+    {
       "name": "comment-pin",
       "level": "atoms",
       "status": "web-only",
@@ -653,6 +669,14 @@
       "note": "Data-driven: items replace DataListItem, DataListLabel and DataListValue."
     },
     {
+      "name": "data-ring",
+      "level": "molecules",
+      "status": "native-0.1.0",
+      "category": "charts",
+      "source": "src/components/molecules/data-ring/data-ring.tsx",
+      "note": "Stacked Meter rows with the same label, value and valueText props. Concentric rings need react-native-svg, which is not approved, so size, stroke and threshold have no native counterpart."
+    },
+    {
       "name": "data-table",
       "level": "organisms",
       "status": "later",
@@ -757,7 +781,7 @@
         "nested",
         "fixed"
       ],
-      "note": "Single component like Dialog: the caller owns open state, and the close button carries the states. Edge modal with `direction`, `snapPoints` (fractions of the window or \"<n>px\"; invalid entries are ignored, the rest sort smallest first and the drawer opens on the smallest), `activeSnapPoint` and `setActiveSnapPoint`, `snapToSequentialPoint`, `closeThreshold`, `dismissible`, `handleOnly`, `autoFocus`, `modal`, `onClose`, `onDrag`, `onRelease` and `onAnimationEnd`. Dragging uses the core PanResponder: a release flung faster than 0.4 pt/ms goes to the furthest snap point (the next one with snapToSequentialPoint), a slower drag settles on the nearest, and a dismissible drawer closes once the drag covers closeThreshold of its lowest snap point. A swipe-dismiss reports onRequestClose(\"requestClose\"). With more than one snap point the handle is an adjustable control (increment and decrement actions, press to cycle) so snapping has a single-pointer alternative; its value reads as the percentage of the window shown. `dismissible={false}` blocks back, escape and drag-to-close but keeps the close button and snapping. Reduced motion snaps without animation. onAnimationEnd(open) fires after a snap or drag settles, not after the open and close presentation of the host Modal. No native meaning, so not offered: fadeFromIndex (there is no backdrop fade tied to a snap), nested (a nested drawer is a second Drawer) and fixed (no keyboard-driven repositioning of a fixed drawer). Web-DOM props not listed: container, noBodyStyles, scrollLockTimeout, disablePreventScroll, preventScrollRestoration, repositionInputs, shouldScaleBackground, setBackgroundColorOnScale."
+      "note": "Single component like Dialog: the caller owns open state, and the close button carries the states. Edge modal with `direction`, `snapPoints` (fractions of the window or \"<n>px\"; invalid entries are ignored, the rest sort smallest first and the drawer opens on the smallest), `activeSnapPoint` and `setActiveSnapPoint`, `snapToSequentialPoint`, `closeThreshold`, `dismissible`, `handleOnly`, `autoFocus`, `modal`, `onClose`, `onDrag`, `onRelease` and `onAnimationEnd`. Dragging uses the core PanResponder: a release flung faster than 0.4 pt/ms goes to the furthest snap point (the next one with snapToSequentialPoint), a slower drag settles on the nearest, and a dismissible drawer closes once the drag covers closeThreshold of its lowest snap point. A swipe-dismiss reports onRequestClose(\"requestClose\"). With more than one snap point the handle is an adjustable control (increment and decrement actions, press to cycle) so snapping has a single-pointer alternative; its value reads as the percentage of the window shown. `dismissible={false}` blocks back, escape and drag-to-close but keeps the close button and snapping. Reduced motion snaps without animation. onAnimationEnd(open) fires after a snap or drag settles, not after the open and close presentation of the host Modal. The panel rounds the two corners away from the edge it comes from, with `radius.lg` (12), and draws its hairline on the other three edges; web rounds the top corners (10px) for every direction and draws the same three edges. No native meaning, so not offered: fadeFromIndex (there is no backdrop fade tied to a snap), nested (a nested drawer is a second Drawer) and fixed (no keyboard-driven repositioning of a fixed drawer). Web-DOM props not listed: container, noBodyStyles, scrollLockTimeout, disablePreventScroll, preventScrollRestoration, repositionInputs, shouldScaleBackground, setBackgroundColorOnScale."
     },
     {
       "name": "dropdown-menu",
@@ -956,20 +980,18 @@
     {
       "name": "glass-card",
       "level": "atoms",
-      "status": "later",
+      "status": "native-0.1.0",
       "category": "utility",
-      "reason": "Frosted card surface; follows glass-panel.",
-      "target": "0.5.0",
-      "dependency": "depth tokens from ui-core (planned for @vllnt/ui 0.5.0)"
+      "source": "src/components/atoms/glass-card/glass-card.tsx",
+      "note": "A dense GlassSurface with the web card's 24 pt padding. It takes `material` and View props only: the dense tint and the resting shadow are fixed, as on web, so there is no `variant` or `elevated`."
     },
     {
       "name": "glass-panel",
       "level": "atoms",
-      "status": "later",
+      "status": "native-0.1.0",
       "category": "utility",
-      "reason": "Frosted surface for floating chrome; waits for the depth tokens.",
-      "target": "0.5.0",
-      "dependency": "depth tokens from ui-core (planned for @vllnt/ui 0.5.0)"
+      "source": "src/components/atoms/glass-panel/glass-panel.tsx",
+      "note": "A dense GlassSurface. It takes `material` and View props only: the dense tint and the resting shadow are fixed, as on web, so there is no `variant` or `elevated`."
     },
     {
       "name": "glass-progress",
@@ -1054,6 +1076,14 @@
       "target": "0.4.0"
     },
     {
+      "name": "holo-panel",
+      "level": "molecules",
+      "status": "native-0.1.0",
+      "category": "layout",
+      "source": "src/components/molecules/holo-panel/holo-panel.tsx",
+      "note": "The same title, phase, error, depth, labels and material props, on a native GlassPanel. It is a plain group, not a region (React Native has none), and the busy state sits on the status text, which stays visible because React Native has no visually hidden text. A change of phase, and an error message, is announced through the announce helper, on both platforms, because iOS does not speak an alert. `headingLevel` is accepted for the same props as web, and no screen reader speaks the level. `depth` moves the panel up by the token's points. It takes View props and `style` where web takes section props and `className`."
+    },
+    {
       "name": "horizontal-scroll-row",
       "level": "molecules",
       "status": "native-0.1.0",
@@ -1133,19 +1163,12 @@
       "note": "Not pressable on native today."
     },
     {
-      "name": "jarvis-dock",
-      "level": "atoms",
-      "status": "web-only",
-      "category": "navigation",
-      "reason": "Floating quick-action dock with a command-palette trigger; canvas workspace family. Pointer-first canvas: web-only for 0.1.0, revisit with spatial."
-    },
-    {
       "name": "kbd",
       "level": "atoms",
-      "status": "later",
+      "status": "native-0.1.0",
       "category": "typography",
-      "reason": "Key-cap chip with platform-aware modifier expansion.",
-      "target": "0.2.0"
+      "source": "src/components/atoms/kbd/kbd.tsx",
+      "note": "The same `shortcut`, `platform`, `size` and `variant` props, on a View with Text keys. With `platform=\"auto\"`, `mod` is ⌘ on iOS and macOS and Ctrl elsewhere. Web reads the browser's user agent, native reads `Platform.OS`, so on react-native-web `auto` shows Ctrl even in a Mac browser: pass `platform=\"mac\"` there. The command key is the ⌘ character, not a vector icon. A shortcut reads as one image named from its keys, and the View props and the ref go on that outer view, where web puts them on the first key. A key has a minimum size and grows with the font scale."
     },
     {
       "name": "key-concept",
@@ -1187,6 +1210,13 @@
       "status": "web-only",
       "category": "theme",
       "reason": "Language context bound to next/navigation routes; native apps use app-level i18n."
+    },
+    {
+      "name": "launcher-dock",
+      "level": "atoms",
+      "status": "web-only",
+      "category": "navigation",
+      "reason": "Fixed launcher bar for a web page's command palette, with page scroll, safe-area and media-query placement; a native app uses its tab bar or a search field instead."
     },
     {
       "name": "learning-objectives",
@@ -1462,6 +1492,14 @@
       "reason": "Canvas workspace family. Pointer-first canvas: web-only for 0.1.0, revisit with spatial."
     },
     {
+      "name": "orbital-menu",
+      "level": "atoms",
+      "status": "native-0.1.0",
+      "category": "overlays",
+      "source": "src/components/atoms/orbital-menu/orbital-menu.tsx",
+      "note": "Same rings, toggles, intents and two-step danger gate as the web toolbar. Native leaves Tab to the platform: only the arrows, Home, End, Enter, Space and Escape act on a hardware key."
+    },
+    {
       "name": "order-book",
       "level": "atoms",
       "status": "later",
@@ -1730,6 +1768,14 @@
       "reason": "Spider chart on shared axes.",
       "target": "0.2.0",
       "dependency": "react-native-svg"
+    },
+    {
+      "name": "radial-menu",
+      "level": "atoms",
+      "status": "native-0.1.0",
+      "category": "overlays",
+      "source": "src/components/atoms/radial-menu/radial-menu.tsx",
+      "note": "Same ring, intents and two-step danger gate as the web menu. Native has no focus-on-open and no focus return: a touch screen has no focus to move or restore, so the menu opens in place and closes without moving focus. An item that waits for its second activate is filled and spoken (\"Delete. Activate again to confirm.\"). Native draws no forced-colours outline, which is a web CSS feature."
     },
     {
       "name": "radio-group",
@@ -2107,6 +2153,61 @@
       "source": "src/components/molecules/sidebar-toggle/sidebar-toggle.tsx"
     },
     {
+      "name": "site-footer",
+      "level": "molecules",
+      "status": "web-only",
+      "category": "navigation",
+      "reason": "Site footer with link columns, a landmark and a skip target; a native app has no page footer."
+    },
+    {
+      "name": "site-frame",
+      "level": "molecules",
+      "status": "web-only",
+      "category": "layout",
+      "reason": "Document frame that sets up the theme provider and the skip link of a web page; native has its own ThemeProvider."
+    },
+    {
+      "name": "site-header",
+      "level": "organisms",
+      "status": "web-only",
+      "category": "navigation",
+      "reason": "Site header with a site switcher, links and a menu, built on DOM landmarks and next/link style anchors.",
+      "nativeEquivalent": [
+        "top-bar"
+      ]
+    },
+    {
+      "name": "site-header-static",
+      "level": "organisms",
+      "status": "web-only",
+      "category": "navigation",
+      "reason": "Server-rendered site header that opens its menus without client script; a native app has no page header.",
+      "nativeEquivalent": [
+        "top-bar"
+      ]
+    },
+    {
+      "name": "site-main",
+      "level": "atoms",
+      "status": "web-only",
+      "category": "layout",
+      "reason": "The page landmark that the skip link jumps to; native screens have no skip target."
+    },
+    {
+      "name": "site-shell",
+      "level": "templates",
+      "status": "web-only",
+      "category": "layout",
+      "reason": "Web page chrome built on DOM landmarks; a native app is made of screens and has no page to frame."
+    },
+    {
+      "name": "site-shell-static",
+      "level": "templates",
+      "status": "web-only",
+      "category": "layout",
+      "reason": "Web page chrome built on DOM landmarks; a native app is made of screens and has no page to frame."
+    },
+    {
       "name": "skeleton",
       "level": "atoms",
       "status": "native-0.1.0",
@@ -2115,6 +2216,13 @@
       "interactive": false,
       "source": "src/components/atoms/skeleton/skeleton.tsx",
       "propsGap": []
+    },
+    {
+      "name": "skip-link",
+      "level": "atoms",
+      "status": "web-only",
+      "category": "navigation",
+      "reason": "Keyboard link that jumps past the header to the page landmark; native uses the screen reader focus order."
     },
     {
       "name": "slider",
@@ -2415,6 +2523,16 @@
       "note": "Wraps native Input and inherits its states."
     },
     {
+      "name": "theme-bar",
+      "level": "molecules",
+      "status": "web-only",
+      "category": "theme",
+      "reason": "Footer bar with a segmented theme control for next-themes; native has its own ThemeProvider.",
+      "nativeEquivalent": [
+        "ThemeProvider"
+      ]
+    },
+    {
       "name": "theme-preset-provider",
       "level": "atoms",
       "status": "web-only",
@@ -2447,11 +2565,10 @@
     {
       "name": "theme-toggle",
       "level": "molecules",
-      "status": "later",
+      "status": "native-0.1.0",
       "category": "utility",
-      "reason": "Light/dark toggle; native would drive ThemeProvider colorScheme.",
-      "target": "0.2.0",
-      "dependency": "ThemeProvider (exists)"
+      "source": "src/components/molecules/theme-toggle/theme-toggle.tsx",
+      "note": "The same `dict` prop. Native has no theme store like web `next-themes`, so the app owns the choice: `value`, `defaultValue` and `onValueChange` feed `ThemeProvider`'s `colorScheme`. The icon button opens a menu of Light, Dark and System on press, not on hover, and `cancelLabel` names the menu's cancel button. The button is at least 44 pt square, speaks the chosen theme as its value, and announces the theme the user picks. A value the app sets, such as a saved theme loaded after mount, stays silent."
     },
     {
       "name": "thinking-block",
@@ -2722,6 +2839,13 @@
       "reason": "Canvas workspace family. Pointer-first canvas: web-only for 0.1.0, revisit with spatial."
     },
     {
+      "name": "vllnt-mark",
+      "level": "atoms",
+      "status": "web-only",
+      "category": "icons",
+      "reason": "The vllnt brand mark as an inline web SVG; a native app uses the mark as an image asset, not a component."
+    },
+    {
       "name": "wallet-card",
       "level": "organisms",
       "status": "later",
@@ -2803,6 +2927,17 @@
       "reason": "Fixed or flexible gap between siblings when Stack gap is not enough.",
       "proposedApi": "<Spacer size={4} />",
       "note": "size takes a spacing token for a fixed gap; the flex prop makes it absorb free space instead."
+    },
+    {
+      "name": "scene-list",
+      "category": "canvas",
+      "status": "native-0.1.0",
+      "missing": false,
+      "source": "src/components/organisms/scene-list/scene-list.tsx",
+      "reason": "React Native has no GL canvas, so the scene components of @vllnt/ui-3d (SceneA11yMirror, SceneLayerStack) have no native build. SceneList draws the same SceneSpec as a list instead.",
+      "proposedApi": "<SceneList spec={spec} onAction={(intent, node) => run(node.id, intent)} />",
+      "webOnlyIn": "@vllnt/ui-3d",
+      "note": "The native stand-in for the @vllnt/ui-3d scene components, which are web-only. It reads a @vllnt/ui-core/scene SceneSpec and draws one HoloPanel per node in spec.nodes order, the reading order of SceneA11yMirror, so one spec reads the same on web and native. Each panel is lifted by its depth token, and the lift is also its top margin, so it does not cut into the gap above the panel. Depth lifts a panel and does not reorder it. It uses no other placement field, because position, rotation, anchor and billboard need a camera. A node gets one button for each intent it lists, in the order activate, dismiss, next, previous, and a button calls onAction(intent, node) as SceneA11yMirror does for a click or a key. Native has no keyboard, so the dismiss, next and previous keys become buttons, and a node that lists no intent has no button where web renders a disabled one. The buttons are at least 44 points wide and tall. `labels` translates the four action words. React Native cannot name a plain container for VoiceOver, so the list has the list role and no `label` prop (web's `label` defaults to \"Scene\"), and each panel's heading names its node. Panels take their glass from HoloPanel, so Reduce Transparency and the other platform fallbacks draw them solid. It takes View props where web takes none."
     }
   ],
   "foundationNotes": [

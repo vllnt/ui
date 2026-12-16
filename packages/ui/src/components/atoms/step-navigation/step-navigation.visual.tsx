@@ -1,10 +1,19 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { StepNavigation } from "./step-navigation";
 
 test.describe("StepNavigation Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<StepNavigation />);
-    await expect(page).toHaveScreenshot("step-navigation-default.png");
+    await mount(
+      <StepNavigation
+        canNext
+        canPrev
+        currentStep={2}
+        onNext={() => {}}
+        onPrev={() => {}}
+        totalSteps={5}
+      />,
+    );
+    await expectRendered(page);
   });
 });

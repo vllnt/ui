@@ -1,7 +1,8 @@
-"use client";
-
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -87,7 +88,10 @@ const Body = (props: {
     return (
       <details className="group" open>
         <summary
-          className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+          className={cn(
+            "flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground",
+            FOCUS_RING,
+          )}
           data-property-summary
         >
           <span>{props.title}</span>
@@ -135,32 +139,34 @@ const Body = (props: {
  *
  * @public
  */
-export const PropertySection = ({
-  ref,
-  ...props
-}: PropertySectionProps & { ref?: React.Ref<HTMLElement> }) => {
-  const {
-    className,
-    collapsible = false,
-    entries,
-    labels,
-    title,
-    ...rest
-  } = props;
-  const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
-  return (
-    <section
-      aria-label={resolvedLabels.region}
-      className={cn(
-        "rounded-lg border bg-background text-foreground",
-        className,
-      )}
-      data-property-section
-      ref={ref}
-      {...rest}
-    >
-      <Body collapsible={collapsible} entries={entries} title={title} />
-    </section>
-  );
-};
-PropertySection.displayName = "PropertySection";
+export const PropertySection = /* @__PURE__ */ named(
+  "PropertySection",
+  ({
+    ref,
+    ...props
+  }: PropertySectionProps & { ref?: React.Ref<HTMLElement> }) => {
+    const {
+      className,
+      collapsible = false,
+      entries,
+      labels,
+      title,
+      ...rest
+    } = props;
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
+    return (
+      <section
+        aria-label={resolvedLabels.region}
+        className={cn(
+          "rounded-lg border bg-background text-foreground",
+          className,
+        )}
+        data-property-section
+        ref={ref}
+        {...rest}
+      >
+        <Body collapsible={collapsible} entries={entries} title={title} />
+      </section>
+    );
+  },
+);

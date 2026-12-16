@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "incremental": true,
+    "noEmit": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsc/storybook.tsbuildinfo"
+  },
+  "include": [
+    "src/types",
+    "src/**/*.stories.tsx",
+    ".storybook/*.stories.tsx",
+    ".storybook/decorators.tsx",
+    ".storybook/demo.ts"
+  ],
+  "exclude": ["node_modules"]
+}

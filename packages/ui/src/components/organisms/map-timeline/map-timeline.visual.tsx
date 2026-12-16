@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   MapTimeline,
@@ -62,6 +62,6 @@ test.describe("MapTimeline Visual", () => {
         </MapTimelineControls>
       </MapTimeline>,
     );
-    await expect(component).toHaveScreenshot("map-timeline-default.png");
+    await expectRendered(component);
   });
 });

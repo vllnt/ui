@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { PlaybackGhost } from "./playback-ghost";
 
 const ghost = (container: HTMLElement) =>
@@ -54,4 +56,11 @@ describe("PlaybackGhost", () => {
       opacity: "0.2",
     });
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <PlaybackGhost labels={labels} size={50} x={120} y={80} />,
+    { region: undefined },
+  );
 });

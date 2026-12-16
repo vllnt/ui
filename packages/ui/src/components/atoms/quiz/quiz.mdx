@@ -18,12 +18,7 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/quiz.json
 ## Import
 
 ```tsx
-import {
-  Quiz,
-  QuizOptionButton,
-  QuizHint,
-  QuizResult,
-} from '@vllnt/ui'
+import { Quiz } from '@vllnt/ui'
 ```
 
 ## Usage
@@ -47,42 +42,22 @@ const options = [
 
 ## API Reference
 
-### Quiz
-
 <Controls />
 
+{/* api-table:start */}
+
+Props: `QuizProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `explanation` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `hint` | `string` | No | - |
-| `onAnswer` | `(correct: boolean) =&gt; void` | No | Callback: `(correct: boolean) => void` |
-| `options` | `QuizOption[]` | Yes | Array of `QuizOption` objects |
+| `onAnswer` | `(correct: boolean) => void` | No | Callback: `(correct: boolean) => void` |
+| `options` | [`QuizOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/quiz/quiz.tsx)`[]` | Yes | Array of `QuizOption` objects |
 | `question` | `string` | Yes | - |
 
-### QuizOptionButton
-
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `index` | `number` | Yes | - |
-| `onSelect` | `(index: number) =&gt; void` | Yes | Callback: `(index: number) => void` |
-| `option` | `QuizOption` | Yes | `QuizOption` object |
-| `selectedIndex` | `null \| number` | Yes | `null` or `number` |
-| `submitted` | `boolean` | Yes | `true` or `false` |
-
-### QuizHint
-
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `hint` | `string` | Yes | - |
-| `onShow` | `() =&gt; void` | Yes | Callback function |
-| `showHint` | `boolean` | Yes | `true` or `false` |
-
-### QuizResult
-
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `explanation` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
-| `isCorrect` | `boolean` | Yes | `true` or `false` |
+{/* api-table:end */}
 
 ## Type Definitions
 

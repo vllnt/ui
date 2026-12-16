@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { PolicyDeliveryPanel, type PolicyEntry } from "./policy-delivery-panel";
 
 const sample: PolicyEntry[] = [
@@ -69,4 +71,11 @@ describe("PolicyDeliveryPanel", () => {
     fireEvent.click(screen.getByRole("button"));
     expect(handleToggle).toHaveBeenCalledTimes(1);
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <PolicyDeliveryPanel labels={labels} policies={[]} />,
+    { empty: undefined, region: undefined },
+  );
 });

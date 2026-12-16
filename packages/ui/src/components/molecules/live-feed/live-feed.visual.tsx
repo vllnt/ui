@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { LiveFeed, type LiveFeedEvent } from "./live-feed";
 
@@ -40,6 +40,6 @@ test.describe("LiveFeed Visual", () => {
         />
       </div>,
     );
-    await expect(page).toHaveScreenshot("live-feed-default.png");
+    await expectRendered(page);
   });
 });

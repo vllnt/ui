@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { type ViewportBookmark, ViewportBookmarks } from "./viewport-bookmarks";
 
 const sample: ViewportBookmark[] = [
@@ -44,4 +46,11 @@ describe("ViewportBookmarks", () => {
       container.querySelector("[data-viewport-bookmark='incidents']"),
     ).toHaveAttribute("data-viewport-bookmark-active", "true");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <ViewportBookmarks bookmarks={[]} labels={labels} />,
+    { empty: undefined, region: undefined },
+  );
 });

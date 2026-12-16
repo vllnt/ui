@@ -1,38 +1,542 @@
 {
   "$schema": "./component-contracts.schema.json",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "components": {
     "badge": {
-      "variants": ["default", "destructive", "outline", "secondary", "soft"]
+      "name": "Badge",
+      "description": "A short, non-interactive label that tags or counts something, such as a status or a category.",
+      "platforms": {
+        "web": {
+          "inherits": "span element attributes (title, aria-*, and the rest), forwarded to the root span"
+        },
+        "native": {}
+      },
+      "props": {
+        "border": {
+          "type": "enum",
+          "values": ["none", "strong"],
+          "description": "Border weight. Leave it out to keep the border the variant draws. \"none\" removes the border; \"strong\" draws a full-contrast 1px border."
+        },
+        "dot": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show a leading status dot. The dot is decorative and hidden from assistive technology, so the label says the status in words. It takes its colour from tone, and follows the label colour without a tone."
+        },
+        "size": {
+          "type": "enum",
+          "values": ["default", "header", "inline", "sm"],
+          "default": "default",
+          "description": "Chip size: \"header\" for page headers, \"sm\" for dense lists and tables, \"inline\" to sit in running text."
+        },
+        "tone": {
+          "type": "enum",
+          "values": [
+            "neutral",
+            "primary",
+            "info",
+            "success",
+            "warning",
+            "danger",
+            "solid",
+            "danger-tint",
+            "danger-solid"
+          ],
+          "description": "Meaning of the chip. A status tone (neutral to danger) colours the dot and keeps the label and surface neutral; without a variant it uses the \"secondary\" surface. \"solid\", \"danger-tint\" and \"danger-solid\" set their own surface and replace the variant. Leave it out for the plain variant look."
+        },
+        "variant": {
+          "type": "enum",
+          "values": ["default", "destructive", "outline", "secondary", "soft"],
+          "description": "Surface of the chip. \"destructive\" still works, but new code uses tone \"danger-solid\", or tone \"danger\" with a dot for a calmer chip."
+        }
+      }
     },
     "button": {
-      "sizes": ["default", "icon", "lg", "sm"],
-      "variants": [
-        "default",
-        "destructive",
-        "ghost",
-        "link",
-        "outline",
-        "secondary"
-      ]
+      "name": "Button",
+      "description": "Triggers an action when pressed. Use it for actions, not for navigation between pages (on web, render a link through asChild instead).",
+      "platforms": {
+        "web": {
+          "inherits": "button element attributes, including `form`, `name`, `value`, event handlers and ARIA attributes, forwarded to the native button or the slotted element",
+          "props": {
+            "asChild": {
+              "type": "boolean",
+              "default": false,
+              "description": "Use a single child element as the root. A button responds to the disabled attribute. A link keeps its link semantics and keyboard behavior and can still navigate when given the attribute."
+            },
+            "children": {
+              "type": "node",
+              "description": "Renderable content such as text, an icon, or both. With asChild, provide one element to become the root."
+            },
+            "disabled": {
+              "type": "boolean",
+              "default": false,
+              "description": "Forwarded to the root element. Native buttons are removed from the tab order and cannot be activated while disabled."
+            },
+            "size": {
+              "type": "enum",
+              "values": ["default", "icon", "icon-lg", "lg", "sm"],
+              "default": "default",
+              "description": "Height and padding. \"icon\" and \"icon-lg\" are square icon-only buttons; \"icon-lg\" is the 44 px touch target."
+            },
+            "type": {
+              "type": "enum",
+              "values": ["button", "submit", "reset"],
+              "description": "When omitted, React relies on the browser default, which submits an associated form. Explicit submit and reset use native form actions. The form attribute can target an external form, and the submitter's name and value are included with its form data."
+            },
+            "variant": {
+              "type": "enum",
+              "values": [
+                "default",
+                "destructive",
+                "ghost",
+                "link",
+                "outline",
+                "secondary",
+                "unstyled"
+              ],
+              "default": "default",
+              "description": "Visual emphasis. \"unstyled\" adds no classes: the button draws only its className, and size has no effect."
+            }
+          }
+        },
+        "native": {
+          "inherits": "Pressable props except children (onPress, accessibilityLabel, style, and the rest)",
+          "props": {
+            "children": {
+              "type": "text",
+              "required": true,
+              "description": "The label text, drawn in the variant's text style."
+            },
+            "textStyle": {
+              "type": "style",
+              "description": "Style for the label text, applied after the variant's text style."
+            }
+          }
+        }
+      },
+      "props": {
+        "disabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Blocks presses and draws the disabled state."
+        },
+        "size": {
+          "type": "enum",
+          "values": ["default", "icon", "lg", "sm"],
+          "default": "default",
+          "description": "Height and padding. \"icon\" is a square icon-only button."
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "default",
+            "destructive",
+            "ghost",
+            "link",
+            "outline",
+            "secondary"
+          ],
+          "default": "default",
+          "description": "Visual emphasis. Use \"default\" for the main action, \"destructive\" only for irreversible actions, and \"link\" only inside text."
+        }
+      },
+      "states": {
+        "disabled": {
+          "description": "Not pressable; drawn in the disabled style."
+        },
+        "focus": {
+          "description": "Keyboard focus; draws the focus ring."
+        },
+        "hover": {
+          "description": "Pointer over the button; the background or text shifts."
+        },
+        "pressed": {
+          "description": "Being pressed. Native draws it; web keeps the hover style."
+        }
+      },
+      "accessibility": {
+        "role": "button",
+        "labels": {
+          "name": {
+            "required": true,
+            "description": "The accessible name. Visible label text provides it; an icon-only button needs aria-label on web or accessibilityLabel on native."
+          }
+        }
+      }
     },
     "card": {
-      "parts": [
-        "Card",
-        "CardHeader",
-        "CardTitle",
-        "CardDescription",
-        "CardContent",
-        "CardFooter"
-      ]
+      "name": "Card",
+      "description": "A surface that groups related content and actions.",
+      "platforms": { "web": {}, "native": {} },
+      "props": {},
+      "parts": {
+        "Card": { "description": "The surface that holds the other parts." },
+        "CardHeader": { "description": "The top area, holding the title and description." },
+        "CardTitle": { "description": "The card's heading." },
+        "CardDescription": { "description": "Supporting text under the title." },
+        "CardContent": { "description": "The main body." },
+        "CardFooter": { "description": "The bottom area, usually for actions." }
+      }
+    },
+    "data-ring": {
+      "name": "DataRing",
+      "description": "Up to four related values as concentric rings, each a labelled meter with its value in text. Choose it to compare a few quotas or budgets at a glance; use a single ring for one value.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLDivElement` attributes",
+          "props": {
+            "size": {
+              "type": "number",
+              "default": 160,
+              "description": "The outer ring's width and height in px. Each inner ring is one step smaller."
+            },
+            "stroke": {
+              "type": "number",
+              "default": 8,
+              "description": "The ring thickness in px."
+            }
+          }
+        },
+        "native": {
+          "inherits": "all `ViewProps`"
+        }
+      },
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Names the whole chart for assistive technology."
+        },
+        "centerLabel": {
+          "type": "node",
+          "description": "Short text for the whole chart, such as a total. Web draws it at the centre of the rings; native shows it beside the chart name."
+        },
+        "legend": {
+          "type": "enum",
+          "values": ["hidden", "visible"],
+          "default": "visible",
+          "description": "Whether the label and value of each series show as text. Hidden still reads to a screen reader."
+        }
+      },
+      "states": {
+        "no-data": {
+          "description": "A series without a value draws no arc, keeps its place and reads \"no data yet\"."
+        }
+      },
+      "accessibility": {
+        "role": "group",
+        "labels": {
+          "label": {
+            "required": true,
+            "description": "The chart's name, such as \"Plan usage\"."
+          },
+          "series": {
+            "required": true,
+            "description": "Each series label names its meter (web) or progress bar (native), such as \"Credits\"."
+          }
+        }
+      },
+      "parts": {
+        "DataRing": {
+          "description": "The chart. It reads at most four DataRingSeries children, the first as the outermost ring (web) or the first row (native)."
+        },
+        "DataRingSeries": {
+          "description": "One series: label, value, max, unit, tone and valueText on both platforms, plus threshold on web. It renders nothing itself."
+        }
+      }
+    },
+    "glass-card": {
+      "name": "GlassCard",
+      "description": "A frosted-glass surface that groups related content, for a card that sits over imagery or a gradient. Choose Card on a plain background, where blur adds nothing.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLDivElement` attributes"
+        }
+      },
+      "props": {
+        "material": {
+          "type": "enum",
+          "values": [
+            "glass",
+            "solid"
+          ],
+          "default": "glass",
+          "description": "The surface material. \"glass\" is translucent with a backdrop blur, a hairline border and a top highlight. \"solid\" is opaque, with no blur, and makes everything inside it solid. A glass surface also turns solid when the user asks for reduced transparency or more contrast, when glass is switched off for the page, and where the platform cannot blur."
+        }
+      }
+    },
+    "glass-panel": {
+      "name": "GlassPanel",
+      "description": "A frosted-glass surface for floating chrome such as a toolbar, a dock or a sheet over page content. Choose GlassCard to group content inside the page.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLDivElement` attributes"
+        }
+      },
+      "props": {
+        "material": {
+          "type": "enum",
+          "values": [
+            "glass",
+            "solid"
+          ],
+          "default": "glass",
+          "description": "The surface material. \"glass\" is translucent with a backdrop blur, a hairline border and a top highlight. \"solid\" is opaque, with no blur, and makes everything inside it solid. A glass surface also turns solid when the user asks for reduced transparency or more contrast, when glass is switched off for the page, and where the platform cannot blur."
+        }
+      }
     },
     "heading": {
-      "levels": [1, 2, 3, 4, 5, 6]
+      "name": "Heading",
+      "description": "A section title, ranked h1 to h6, with theme-overridable typography.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLHeadingElement` attributes",
+          "props": {
+            "size": {
+              "type": "enum",
+              "values": [1, 2, 3, 4, 5, 6],
+              "description": "The visual scale step. Defaults to level."
+            }
+          }
+        },
+        "native": {}
+      },
+      "props": {
+        "level": {
+          "type": "enum",
+          "values": [1, 2, 3, 4, 5, 6],
+          "default": 2,
+          "description": "The heading rank, 1 (page title) to 6."
+        }
+      },
+      "accessibility": {
+        "role": "heading"
+      }
+    },
+    "holo-panel": {
+      "name": "HoloPanel",
+      "description": "A titled panel for streamed or agent-made content. It can lift by a depth role, say its loading, streaming or error phase in words, and stay readable when glass is off. Glass panels nested more than three deep draw solid.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLElement` attributes of a section, except `aria-label`, `aria-labelledby` and `title`"
+        },
+        "native": {
+          "inherits": "all `ViewProps`"
+        }
+      },
+      "props": {
+        "title": {
+          "type": "node",
+          "required": true,
+          "description": "The visible heading. It also names the panel for every user, so there is no separate label."
+        },
+        "phase": {
+          "type": "enum",
+          "values": ["error", "loading", "ready", "streaming"],
+          "description": "What the content is doing. A status region says the phase in words and the streamed text is not announced. \"error\" needs an error."
+        },
+        "depth": {
+          "type": "enum",
+          "values": ["z-0", "z-1", "z-2", "z-3", "z-4"],
+          "description": "Lifts the panel by the offset of that depth role. Leave it out for a flat panel."
+        },
+        "headingLevel": {
+          "type": "enum",
+          "values": [2, 3, 4, 5, 6],
+          "default": 2,
+          "description": "The rank of the title heading."
+        },
+        "material": {
+          "type": "enum",
+          "values": ["glass", "solid"],
+          "default": "glass",
+          "description": "Glass inside a glass scope, solid elsewhere. \"solid\" opts out and makes every panel inside it solid too."
+        }
+      },
+      "states": {
+        "streaming": {
+          "description": "The panel is busy, so a screen reader holds back. The status region says Streaming and the streamed body is not announced."
+        },
+        "error": {
+          "description": "An error with an optional code and a message replaces the status. The message shows in an alert region, and the colour sits on the border, not on the words."
+        },
+        "capped": {
+          "description": "A panel more than three glass layers deep draws solid and warns in development."
+        }
+      },
+      "accessibility": {
+        "role": "region",
+        "labels": {
+          "title": {
+            "required": true,
+            "description": "The heading names the region through aria-labelledby, so the visible and the spoken name match."
+          }
+        }
+      }
+    },
+    "orbital-menu": {
+      "name": "OrbitalMenu",
+      "description": "A toolbar that stays on screen. Its toggle buttons orbit a hub, eight to a ring, with a new ring outside the last for each eight more. A pointer, a key, a voice command, a gesture or an agent can each reach every item. Use a radial menu for a few actions that close once one runs.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLDivElement` attributes, forwarded to the toolbar element"
+        },
+        "native": {
+          "inherits": "all `ViewProps`"
+        }
+      },
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Names the toolbar for assistive technology, such as \"Canvas tools\"."
+        },
+        "hubLabel": {
+          "type": "string",
+          "description": "Visible text on the hub, at the centre of the rings. Leave it out for an empty hub."
+        },
+        "startAngle": {
+          "type": "number",
+          "default": 0,
+          "description": "Where the first item of each ring sits, in degrees clockwise from the top."
+        }
+      },
+      "states": {
+        "danger-pending": {
+          "description": "An item with tone \"danger\" that a voice, gesture or agent activate intent reached once. It takes focus and the toolbar says so. A second activate within 5 seconds runs it. A key press or a tap runs it at once."
+        },
+        "pressed": {
+          "description": "An item whose pressed prop is true. The toolbar does not keep this state: the app sets pressed from what onSelect reports."
+        }
+      },
+      "accessibility": {
+        "role": "toolbar",
+        "labels": {
+          "label": {
+            "required": true,
+            "description": "The toolbar's name, such as \"Canvas tools\"."
+          },
+          "item": {
+            "required": true,
+            "description": "An item's visible label is its accessible name, so a spoken label and a screen reader name match."
+          }
+        }
+      },
+      "intents": ["activate", "dismiss", "next", "previous"],
+      "parts": {
+        "OrbitalMenu": {
+          "description": "The toolbar and its hub. It reads OrbitalMenuItem children, eight to a ring, and calls onDismiss() when Escape or a dismiss intent reaches it. It never hides itself."
+        },
+        "OrbitalMenuItem": {
+          "description": "One toggle button: value, label, icon, tone, disabled, pressed and onSelect(value). It renders nothing itself; OrbitalMenu draws it."
+        }
+      }
+    },
+    "radial-menu": {
+      "name": "RadialMenu",
+      "description": "A menu whose items sit on a ring around a point, for up to eight quick actions that a pointer, a key, a voice command, a gesture or an agent can each reach. Use a dropdown menu for a longer list.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLDivElement` attributes, forwarded to the menu element",
+          "props": {
+            "anchorX": {
+              "type": "number",
+              "description": "Distance from the left of the viewport in px where the ring is centred. Set it with anchorY. Without both, the ring is centred in its positioned parent."
+            },
+            "anchorY": {
+              "type": "number",
+              "description": "Distance from the top of the viewport in px where the ring is centred. Set it with anchorX."
+            }
+          }
+        },
+        "native": {
+          "inherits": "all `ViewProps`",
+          "props": {
+            "anchorX": {
+              "type": "number",
+              "description": "Distance from the left of the parent in points where the ring is centred. Set it with anchorY. Without both, the ring is centred in its parent."
+            },
+            "anchorY": {
+              "type": "number",
+              "description": "Distance from the top of the parent in points where the ring is centred. Set it with anchorX."
+            }
+          }
+        }
+      },
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Names the menu for assistive technology, such as \"Quick actions\"."
+        },
+        "open": {
+          "type": "boolean",
+          "description": "Whether the menu shows. Set it to control the menu; leave it out and use defaultOpen to let the menu keep its own state. The menu asks to close through onOpenChange."
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the menu starts open, when open is not set."
+        },
+        "startAngle": {
+          "type": "number",
+          "default": 0,
+          "description": "Where the first item sits, in degrees clockwise from the top."
+        },
+        "sweep": {
+          "type": "number",
+          "default": 360,
+          "description": "Degrees the items share, from 90 to 360. Less than 360 packs the items into an arc."
+        }
+      },
+      "states": {
+        "danger-pending": {
+          "description": "An item with tone \"danger\" that a voice, gesture or agent activate intent reached once. It takes focus and the menu says so. A second activate within 5 seconds runs it. A key press or a tap runs it at once."
+        }
+      },
+      "accessibility": {
+        "role": "menu",
+        "labels": {
+          "label": {
+            "required": true,
+            "description": "The menu's name, such as \"Quick actions\"."
+          },
+          "item": {
+            "required": true,
+            "description": "An item's visible label is its accessible name, so a spoken label and a screen reader name match."
+          }
+        }
+      },
+      "intents": ["activate", "dismiss", "next", "previous"],
+      "parts": {
+        "RadialMenu": {
+          "description": "The menu. It reads at most eight RadialMenuItem children, placed clockwise from startAngle. onOpenChange(open) reports every request to open or close."
+        },
+        "RadialMenuItem": {
+          "description": "One action: value, label, icon, tone, disabled and onSelect(value). It renders nothing itself; RadialMenu draws it."
+        }
+      }
     },
     "text": {
-      "sizes": ["base", "caption", "lead", "small"],
-      "tones": ["default", "muted"],
-      "weights": ["medium", "normal", "semibold"]
+      "name": "Text",
+      "description": "Body text whose scale, tone and weight come from the theme tokens.",
+      "platforms": { "web": {}, "native": {} },
+      "props": {
+        "size": {
+          "type": "enum",
+          "values": ["base", "caption", "lead", "small"],
+          "description": "The type scale step."
+        },
+        "tone": {
+          "type": "enum",
+          "values": ["default", "muted"],
+          "description": "The text color role. \"muted\" is for secondary text."
+        },
+        "weight": {
+          "type": "enum",
+          "values": ["medium", "normal", "semibold"],
+          "description": "The font weight."
+        }
+      }
     }
   }
 }

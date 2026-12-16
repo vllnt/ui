@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { HeatMapOverlay, type HeatMapPoint } from "./heat-map-overlay";
 
 const POINTS: HeatMapPoint[] = [
@@ -68,4 +70,11 @@ describe("HeatMapOverlay", () => {
     expect(image).toHaveAttribute("href", "/world.svg");
     expect(image).toHaveAttribute("aria-label", "World");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <HeatMapOverlay data={POINTS} labels={labels} opacity={0.4} />,
+    { region: undefined },
+  );
 });

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { useReturnFocus } from "../../../lib/use-return-focus";
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { cn } from "../../../lib/utils";
 import {
   Dialog,
@@ -13,7 +13,7 @@ import {
 } from "../../atoms/dialog/dialog";
 import { useCopyToClipboard } from "../../molecules/copy-button/use-copy-to-clipboard";
 
-export type SharePlatform = {
+export type ShareDialogPlatform = {
   buildUrl: (pageUrl: string, pageTitle: string) => string;
   key: string;
   label: string;
@@ -33,7 +33,7 @@ export type ShareDialogProps = {
   onOpenChange?: (open: boolean) => void;
   onShare?: (platformKey: string) => void;
   open?: boolean;
-  platforms: SharePlatform[];
+  platforms: ShareDialogPlatform[];
   title?: string;
 };
 
@@ -42,7 +42,7 @@ function PlatformButton({
   platform,
 }: {
   onClick: (key: string) => void;
-  platform: SharePlatform;
+  platform: ShareDialogPlatform;
 }) {
   const handleSelectPlatform = () => {
     onClick(platform.key);
@@ -55,7 +55,7 @@ function PlatformButton({
         "text-sm font-medium text-foreground",
         "transition-colors duration-150",
         "hover:bg-accent hover:text-accent-foreground",
-        "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+        FOCUS_RING,
       )}
       onClick={handleSelectPlatform}
       type="button"
@@ -93,7 +93,7 @@ function CopyButton({
         "col-span-2 w-full rounded-md border px-4 py-3",
         "text-sm font-medium",
         "transition-colors duration-150",
-        "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+        FOCUS_RING,
         copied
           ? "border-green-500 bg-green-500/10 text-green-600 dark:text-green-400"
           : "border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground",
@@ -135,18 +135,11 @@ export function ShareDialog({
     [platforms, onShare, onOpenChange],
   );
 
-  const {
-    onCloseAutoFocus: handleCloseAutoFocus,
-    onOpenAutoFocus: handleOpenAutoFocus,
-  } = useReturnFocus();
-
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent
         {...(description ? {} : { "aria-describedby": undefined })}
         className="sm:max-w-sm"
-        onCloseAutoFocus={handleCloseAutoFocus}
-        onOpenAutoFocus={handleOpenAutoFocus}
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

@@ -1,7 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, waitFor } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   type GeoJSONPolygon,
+  type GeoPosition,
   Map2D,
   MapControls,
   MapLayer,
@@ -97,4 +102,76 @@ export const NoControls: Story = {
       <MapMarker popup="London" position={[-0.13, 51.5]} />
     </Map2D>
   ),
+};
+
+type City = { name: string; note: string; position: GeoPosition };
+
+const PARIS: City = {
+  name: "Paris",
+  note: "2.1M people (city proper)",
+  position: [2.35, 48.85],
+};
+const LONDON: City = {
+  name: "London",
+  note: "8.9M people (Greater London)",
+  position: [-0.13, 51.5],
+};
+const BERLIN: City = {
+  name: "Berlin",
+  note: "3.7M people (city state)",
+  position: [13.4, 52.52],
+};
+
+function SelectableCitiesMap(args: Story["args"]) {
+  const [selected, setSelected] = useState<City>();
+  return (
+    <Map2D {...args}>
+      <MapLayer data={[FRANCE]} />
+      {[PARIS, LONDON, BERLIN].map((city) => (
+        <MapMarker
+          key={city.name}
+          onSelect={() => {
+            setSelected(city);
+          }}
+          position={city.position}
+          title={city.name}
+        />
+      ))}
+      {selected ? (
+        <MapPopup position={selected.position}>
+          <p className="text-sm font-medium">{selected.name}</p>
+          <p className="text-xs text-muted-foreground">{selected.note}</p>
+        </MapPopup>
+      ) : null}
+      <MapControls>
+        <MapZoomIn />
+        <MapZoomOut />
+      </MapControls>
+    </Map2D>
+  );
+}
+
+/**
+ * Selects London, then Berlin, zooms in twice and selects Paris. It ends
+ * zoomed in on Paris, with its popup open.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 8000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    for (const city of ["London", "Berlin"]) {
+      await demo.click(canvas.getByRole("button", { name: city }));
+      await expect(await canvas.findByText(city, { selector: "p" })).toBeVisible();
+    }
+    const zoomIn = canvas.getByRole("button", { name: "Zoom in" });
+    await demo.click(zoomIn);
+    await demo.click(zoomIn);
+    const stage = canvasElement.querySelector("svg[data-zoom]");
+    await waitFor(() => expect(stage).toHaveAttribute("data-zoom", "4.5"));
+    await demo.click(canvas.getByRole("button", { name: "Paris" }));
+    await expect(await canvas.findByText("Paris", { selector: "p" })).toBeVisible();
+  }),
+  render: (args) => <SelectableCitiesMap {...args} />,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

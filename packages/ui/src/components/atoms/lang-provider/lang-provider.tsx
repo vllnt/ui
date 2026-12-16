@@ -2,9 +2,8 @@
 
 import { useEffect } from "react";
 
-import { usePathname } from "next/navigation";
-
 import type { SupportedLanguage } from "../../../lib/types";
+import { usePathname } from "../../../lib/ui-adapter";
 
 export type LangProviderProps = {
   defaultLanguage?: SupportedLanguage;

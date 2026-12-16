@@ -2,7 +2,16 @@ import { render, screen } from "@testing-library/react";
 import type React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { MDXContent } from "./mdx-content";
+
+const compiler = vi.hoisted(() => ({ loads: 0 }));
+
+vi.mock("@mdx-js/mdx", async (importOriginal) => {
+  compiler.loads += 1;
+  return importOriginal();
+});
 
 function Note({ children }: { children: React.ReactNode }) {
   return <aside>{children}</aside>;
@@ -11,6 +20,35 @@ function Note({ children }: { children: React.ReactNode }) {
 describe("MDXContent", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("does not load the MDX compiler for plain markdown", async () => {
+    render(await MDXContent({ content: "## Plain\n\nNo components here." }));
+
+    expect(screen.getByRole("heading", { name: "Plain" })).toBeInTheDocument();
+    expect(compiler.loads).toBe(0);
+  });
+
+  it("loads the MDX compiler once for content with components", async () => {
+    render(
+      await MDXContent({
+        components: { Note },
+        content: "<Note>Compiled content</Note>\n\nRead the [guide](/guide).",
+      }),
+    );
+    render(
+      await MDXContent({
+        components: { Note },
+        content: "<Note>Compiled again</Note>",
+      }),
+    );
+
+    expect(screen.getByText("Compiled content")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "guide" })).toHaveClass(
+      ...FOCUS_RING.split(" "),
+    );
+    expect(screen.getByText("Compiled again")).toBeInTheDocument();
+    expect(compiler.loads).toBe(1);
   });
 
   it("renders GFM pipe tables as accessible tables", async () => {
@@ -47,6 +85,9 @@ describe("MDXContent", () => {
     expect(screen.getByRole("link", { name: "docs" })).toHaveAttribute(
       "href",
       "https://example.com",
+    );
+    expect(screen.getByRole("link", { name: "docs" })).toHaveClass(
+      ...FOCUS_RING.split(" "),
     );
     expect(screen.getByText("Install")).toBeInTheDocument();
     expect(screen.getByText("Ship")).toBeInTheDocument();
@@ -92,7 +133,7 @@ describe("MDXContent", () => {
       .spyOn(console, "error")
       .mockImplementation(() => null);
     const node = await MDXContent({
-      content: "## Fallback content\n\n<Broken",
+      content: "## Fallback content\n\nRead the [guide](/guide).\n\n<Broken",
     });
 
     render(node);
@@ -100,6 +141,9 @@ describe("MDXContent", () => {
     expect(
       screen.getByRole("heading", { name: "Fallback content" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "guide" })).toHaveClass(
+      ...FOCUS_RING.split(" "),
+    );
     expect(consoleError).toHaveBeenCalledWith(
       "Error rendering MDX:",
       expect.any(Error),

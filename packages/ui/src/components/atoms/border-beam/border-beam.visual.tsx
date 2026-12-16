@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { BorderBeam } from "./border-beam";
 
@@ -22,6 +22,6 @@ test.describe("BorderBeam Visual", () => {
       </div>,
     );
 
-    await expect(component).toHaveScreenshot("border-beam-default.png");
+    await expectRendered(component);
   });
 });

@@ -49,6 +49,24 @@ const regions = [
 
 <Controls />
 
+{/* api-table:start */}
+
+Props: `ChoroplethMapProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `colorScale` | [`ChoroplethColorScale`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/choropleth-map/choropleth-map.tsx) | No | - |
+| `data` | `Record<string, number>` | Yes | - |
+| `domain` | `[number, number]` | No | - |
+| `labels` | [`ChoroplethMapLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/choropleth-map/choropleth-map.tsx) | No | `ChoroplethMapLabels` object |
+| `missingColor` | `string` | No | - |
+| `onSelectRegion` | `(region: `[`ChoroplethRegion`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/choropleth-map/choropleth-map.tsx)`) => void` | No | Callback: `(region: ChoroplethRegion) => void` |
+| `regions` | [`ChoroplethRegion`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/choropleth-map/choropleth-map.tsx)`[]` | Yes | Array of `ChoroplethRegion` objects |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Color scales
 
 Pass two stops for a sequential ramp, three for a diverging ramp. Values map linearly between adjacent stops.
@@ -80,3 +98,4 @@ The component renders a hidden `<table>` summarising every region + value alongs
 - Coordinates use the same equirectangular projection as `Map2D`. Coordinates outside `[-180, 180] / [-90, 90]` are clipped by the viewBox.
 - Out of scope for the MVP: zoom-to-region animations, multi-data-set toggle, animated transitions, polygon holes, lines, points, bundled GeoJSON for common geographies. Hosting projects can wire those externally.
 - Each region path emits `data-region-id`, `data-value`, and (when selected) `data-selected="true"`. The legend wrapper emits `data-legend`. The tooltip wrapper emits `data-tooltip-region-id`.
+- `ChoroplethLegend` and `ChoroplethTooltip` can be listed one by one or mapped from an array. A fragment (`<>…</>`) does not work as a slot wrapper: pass them as direct children or in an array.

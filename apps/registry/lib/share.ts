@@ -27,6 +27,11 @@ export function componentUrl(slug: string, locale: Locale = "en"): string {
   return canonical(`/components/${slug}`, locale);
 }
 
+/** Absolute URL of a component's registry item: its JSON with the source files, as `shadcn add` reads it. */
+export function registryItemUrl(name: string): string {
+  return new URL(`/r/${name}.json`, SITE_URL).toString();
+}
+
 /** Absolute URL of the chromeless, locale-neutral embed preview for a component. */
 export function embedUrl(slug: string, theme?: "dark" | "light"): string {
   const url = new URL(`/embed/${slug}`, SITE_URL);

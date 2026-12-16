@@ -45,20 +45,60 @@ vi.mock("@/lib/sidebar-sections", () => ({
   ],
 }));
 
+import { canonical } from "@/lib/seo";
+
 import ComponentsPage, { generateMetadata } from "./page";
 
+function nativeProps(locale: "en" | "fr") {
+  return { params: Promise.resolve({ locale, platform: "native" }) };
+}
+
 describe("catalog platform query", () => {
-  it("matches rendered inventory and structured data to metadata for a platform variant", async () => {
-    const props = {
-      params: Promise.resolve({ locale: "en" as const, platform: "native" }),
-    };
+  it("keeps the native inventory and its own title on the platform variant", async () => {
+    const props = nativeProps("en");
     const html = renderToStaticMarkup(await ComponentsPage(props));
     const metadata = await generateMetadata(props);
     expect(html).toContain("button");
     expect(html).not.toContain("mdx-content");
-    expect(html).toContain("/components?platform=native");
-    expect(metadata.alternates?.canonical).toContain(
-      "/components?platform=native",
-    );
+    expect(metadata.title).toBe("nativeMetaTitle");
+    expect(metadata.description).toBe("nativeMetaDescription");
+  });
+
+  it.each(["en", "fr"] as const)(
+    "points the native variant at the native catalog route (%s)",
+    async (locale) => {
+      const props = nativeProps(locale);
+      const html = renderToStaticMarkup(await ComponentsPage(props));
+      const metadata = await generateMetadata(props);
+      const nativeRoute = canonical("/components/native", locale);
+
+      expect(metadata.alternates?.canonical).toBe(nativeRoute);
+      expect(metadata.alternates?.languages).toBeUndefined();
+      expect(html).toContain(nativeRoute);
+      expect(html).not.toContain("/components?platform=native");
+    },
+  );
+
+  it.each(["en", "fr"] as const)(
+    "points the web variant at the clean catalog path (%s)",
+    async (locale) => {
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ locale, platform: "web" }),
+      });
+      const clean = canonical("/components", locale);
+
+      expect(metadata.alternates?.canonical).toBe(clean);
+      expect(metadata.openGraph?.url).toBe(clean);
+      expect(metadata.alternates?.languages?.fr).toBe(
+        canonical("/components", "fr"),
+      );
+    },
+  );
+
+  it("leaves the unfiltered catalog on the clean path", async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: "en" as const }),
+    });
+    expect(metadata.alternates?.canonical).toBe(canonical("/components", "en"));
   });
 });

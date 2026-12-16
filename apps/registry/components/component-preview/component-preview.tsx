@@ -109,6 +109,7 @@ import {
   ColorPicker,
   Combobox,
   CommandDialog,
+  CommandDock,
   CommandEmpty,
   CommandGroup,
   CommandInput,
@@ -235,7 +236,6 @@ import {
   ItemContent,
   ItemDescription,
   ItemTitle,
-  JarvisDock,
   Kbd,
   KeyboardShortcutsHelp,
   KeyConcept,
@@ -1131,7 +1131,7 @@ function VideoEmbedPreview() {
 function BlogCardPreview() {
   return (
     <ContentCard
-      href="/blog/getting-started"
+      href="/articles"
       lang="en"
       post={{
         date: "2024-01-15",
@@ -1146,12 +1146,15 @@ function BlogCardPreview() {
 
 function CategoryFilterPreview() {
   return (
-    <CategoryFilter categories={["nextjs", "react", "typescript"]} lang="en" />
+    <CategoryFilter
+      categories={["components", "templates", "themes"]}
+      lang="en"
+    />
   );
 }
 
 function PaginationPreview() {
-  return <Pagination baseUrl="/blog" currentPage={3} totalPages={10} />;
+  return <Pagination baseUrl="/articles" currentPage={3} totalPages={10} />;
 }
 
 function UsageBreakdownPreview() {
@@ -1778,7 +1781,7 @@ function HoverCardPreview() {
         <div className="space-y-1">
           <h4 className="text-sm font-semibold">VLLNT UI</h4>
           <p className="text-sm text-muted-foreground">
-            A component library built with Radix UI and Tailwind CSS.
+            A component library built with ui-sdk and Tailwind CSS.
           </p>
         </div>
       </HoverCardContent>
@@ -2071,13 +2074,13 @@ function ScrollAreaPreview() {
 function ResizablePreview() {
   return (
     <ResizablePanelGroup className="min-h-[100px] max-w-md rounded-lg border">
-      <ResizablePanel defaultSize={50}>
+      <ResizablePanel defaultSize="50%">
         <div className="flex h-full items-center justify-center p-4">
           <span className="text-sm">Panel 1</span>
         </div>
       </ResizablePanel>
       <ResizableHandle />
-      <ResizablePanel defaultSize={50}>
+      <ResizablePanel defaultSize="50%">
         <div className="flex h-full items-center justify-center p-4">
           <span className="text-sm">Panel 2</span>
         </div>
@@ -2112,7 +2115,7 @@ function CollapsiblePreview() {
 
 function CarouselPreview() {
   return (
-    <Carousel className="w-full max-w-xs">
+    <Carousel aria-label="Numbered slides" className="w-full max-w-xs">
       <CarouselContent>
         {Array.from({ length: 3 }).map((_, index) => (
           <CarouselItem key={index}>
@@ -2225,6 +2228,8 @@ function WalletCardPreview() {
       availableLabel="96 credits"
       balanceLabel="128 credits"
       note="Set up auto-refill to keep automations running through the month."
+      onPrimaryAction={noop}
+      onSecondaryAction={noop}
       pendingLabel="32 credits"
       primaryActionLabel="Buy credits"
       renewsLabel="Refreshes on May 1, 2026"
@@ -3618,6 +3623,8 @@ function SubscriptionCardPreview() {
     <div className="w-full max-w-md">
       <SubscriptionCard
         note="Your annual discount is locked in until the next renewal date."
+        onPrimaryAction={noop}
+        onSecondaryAction={noop}
         plan="growth"
         priceLabel="$49/mo"
         primaryActionLabel="Manage plan"
@@ -4435,6 +4442,7 @@ function ChatDockSectionPreview() {
             speaker: "Operator",
           },
         ]}
+        onOpenThread={noop}
         title="Assistant"
       />
     </div>
@@ -5088,9 +5096,9 @@ function FloatingNavbarPreview() {
   );
 }
 
-function JarvisDockPreview() {
+function CommandDockPreview() {
   return (
-    <JarvisDock
+    <CommandDock
       actions={[
         {
           glyph: "+",
@@ -5459,6 +5467,7 @@ const PREVIEWS: Record<string, React.ComponentType> = {
   "color-picker": ColorPickerPreview,
   combobox: ComboboxPreview,
   command: CommandPreview,
+  "command-dock": CommandDockPreview,
   "comment-pin": CommentPinPreview,
   comparison: ComparisonPreview,
   "context-lens": ContextLensPreview,
@@ -5519,7 +5528,6 @@ const PREVIEWS: Record<string, React.ComponentType> = {
   "input-otp": InputOTPPreview,
   "interactive-timeline": InteractiveTimelinePreview,
   item: ItemPreview,
-  "jarvis-dock": JarvisDockPreview,
   kbd: KbdPreview,
   "key-concept": KeyConceptPreview,
   "keyboard-shortcuts-help": KeyboardShortcutsHelpPreview,

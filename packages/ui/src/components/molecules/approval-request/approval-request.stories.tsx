@@ -1,6 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect } from "storybook/test";
 
-import { ApprovalRequest } from "./approval-request";
+import { demoPlay } from "../../../../.storybook/demo";
+
+import { ApprovalRequestHost } from "./__tests__/approval-request-host";
+import {
+  ApprovalRequest,
+  type ApprovalRequestProps,
+  type ApprovalRequestStatus,
+} from "./approval-request";
 
 const meta = {
   args: {
@@ -102,4 +111,99 @@ export const CustomLabels: Story = {
     },
     remember: { label: "Toujours autoriser cette commande" },
   },
+};
+
+export const HostApprove: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Autoriser" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Autorisee");
+  },
+  render: () => <ApprovalRequestHost />,
+};
+
+export const HostDeny: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Refuser" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Refusee");
+  },
+  render: () => <ApprovalRequestHost />,
+};
+
+export const Edit: Story = {
+  render: () => <ApprovalRequestHost editable />,
+};
+
+export const Retry: Story = {
+  render: () => <ApprovalRequestHost initialError="host" />,
+};
+
+export const InFlight: Story = {
+  render: () => <ApprovalRequestHost editable initialDisabled />,
+};
+
+export const HostRejection: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Autoriser" }));
+    await expect(canvas.getByRole("alert")).toHaveTextContent(
+      "Le service a refuse la demande.",
+    );
+  },
+  render: () => (
+    <ApprovalRequestHost editable onDecision={() => Promise.resolve(null)} />
+  ),
+};
+
+export const Settled: Story = {
+  render: () => (
+    <ApprovalRequestHost
+      initialAcknowledgement={{
+        action: "edit",
+        input: { filename: "rapport-valide.csv" },
+      }}
+    />
+  ),
+};
+
+function ApprovalRequestDemo(args: ApprovalRequestProps) {
+  const [status, setStatus] = useState<ApprovalRequestStatus>("pending");
+  const [remember, setRemember] = useState(false);
+  return (
+    <ApprovalRequest
+      {...args}
+      onApprove={() => {
+        setStatus("approved");
+      }}
+      onDeny={() => {
+        setStatus("denied");
+      }}
+      remember={{
+        checked: remember,
+        label: "Always allow this command in this workspace",
+        onCheckedChange: setRemember,
+      }}
+      status={status}
+    />
+  );
+}
+
+/**
+ * Ticks "always allow", considers Deny and approves the command. It ends
+ * approved.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent("Pending");
+    const always = canvas.getByRole("checkbox", { name: /Always allow/ });
+    await demo.click(always);
+    await expect(always).toBeChecked();
+    await demo.hover(canvas.getByRole("button", { name: "Deny" }));
+    await demo.click(canvas.getByRole("button", { name: "Approve" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Approved");
+    await expect(canvas.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+  }),
+  render: (args) => <ApprovalRequestDemo {...args} />,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

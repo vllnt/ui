@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Button } from "../button/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip";
@@ -17,6 +17,6 @@ test.describe("Tooltip Visual", () => {
         </Tooltip>
       </TooltipProvider>,
     );
-    await expect(page).toHaveScreenshot("tooltip-default.png");
+    await expectRendered(page);
   });
 });

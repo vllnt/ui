@@ -25,8 +25,8 @@ import { Flashcard } from '@vllnt/ui'
 
 ```tsx
 <Flashcard
-  front="What does \`pointer-events: none\` do?"
-  back="Lets host gestures pass through the element."
+  question="What does pointer-events: none do?"
+  answer="Lets host gestures pass through the element."
 />
 ```
 
@@ -35,6 +35,22 @@ import { Flashcard } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `FlashcardProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `answer` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `category` | `string` | No | - |
+| `defaultFlipped` | `boolean` | No | `true` or `false` |
+| `hint` | `string` | No | - |
+| `onFlipChange` | `(flipped: boolean) => void` | No | Callback: `(flipped: boolean) => void` |
+| `question` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `title` | `string` | No | - |
+
+{/* api-table:end */}
 
 ## Notes
 

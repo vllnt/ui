@@ -31,15 +31,47 @@ import { Step, StepByStep } from '@vllnt/ui'
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
+## Interactive mode and labels
+
+With `interactive`, each step number becomes a toggle button. Its accessible name is `Step 1, Install` by default, and `aria-pressed` tells screen readers whether the step is completed. A completed step's heading also carries hidden text, so it reads as `Install, completed`. The heading shows a `1/2 completed` counter. Screen readers hear it in full words, `1 of 2 steps completed`, from a polite live region (`role="status"`) that announces each change. Without a `title`, the live region is still there, visually hidden. Set `labels` to localize all four:
+
+```tsx
+<StepByStep
+  interactive
+  labels={{
+    completed: ", terminée",
+    progress: (completed, total) => `${completed} sur ${total} terminées`,
+    progressAnnouncement: (completed, total) =>
+      `${completed} étape sur ${total} terminée`,
+    toggleStep: (title, stepNumber) => `Étape ${stepNumber} : ${title}`,
+  }}
+  title="Guide"
+>
+  <Step title="Installer">…</Step>
+</StepByStep>
+```
+
+The second argument of `toggleStep` is the step number. The native `StepByStep` passes the completed state there instead, so don't share one `labels` object between web and native.
+
+Each label you leave out keeps its default.
+
+Step headings sit one level below the title: `h4` under the default `h3` title, `h3` under `as="h2"`, capped at `h6`.
+
 ## API Reference
 
 ### StepByStep
 
 <Controls />
 
+{/* api-table:start */}
+
+Props: `StepByStepProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `interactive` | `boolean` | No | `true` or `false` |
+| `labels` | [`StepByStepLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/step-by-step/step-by-step.tsx) | No | `StepByStepLabels` object |
 | `title` | `string` | No | - |
 
 ### StepByStep.Step
@@ -49,25 +81,5 @@ import { Step, StepByStep } from '@vllnt/ui'
 | `number` | `number` | No | - |
 | `title` | `string` | Yes | - |
 
-## Type Definitions
-
-### InteractiveStepProps
-
-```tsx
-type InteractiveStepProps = {
-  isCompleted: boolean
-  isLast: boolean
-  onToggle: () => void
-  stepNumber: number
-  title: string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `isCompleted` | `boolean` | Yes | `true` or `false` |
-| `isLast` | `boolean` | Yes | `true` or `false` |
-| `onToggle` | `() =&gt; void` | Yes | Callback function |
-| `stepNumber` | `number` | Yes | - |
-| `title` | `string` | Yes | - |
+{/* api-table:end */}
 

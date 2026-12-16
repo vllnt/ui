@@ -12,6 +12,9 @@ import {
 
 import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
 import { Input } from "../../atoms/input/input";
@@ -392,7 +395,7 @@ function MultipleChoiceOption({
     <div className="flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm hover:bg-accent">
       <input
         checked={value === option.value}
-        className="size-4"
+        className={cn("size-4 rounded-full", FOCUS_RING)}
         id={id}
         name={groupName}
         onChange={onChange}
@@ -729,56 +732,65 @@ function PaneActions({
  *
  * @public
  */
-export const KnowledgeCheck = ({
-  ref,
-  ...props
-}: KnowledgeCheckProps & { ref?: React.Ref<HTMLElement> }) => {
-  const { className, labels, onAnswer, onComplete, questions, title, ...rest } =
-    props;
-  const resolvedLabels = useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labels }),
-    [labels],
-  );
-  const groupName = useId();
-  const inputId = useId();
-  const questionTextId = useId();
-  const controller = useKnowledgeCheckController({
-    onAnswer,
-    onComplete,
-    questions,
-  });
+export const KnowledgeCheck = /* @__PURE__ */ named(
+  "KnowledgeCheck",
+  ({
+    ref,
+    ...props
+  }: KnowledgeCheckProps & { ref?: React.Ref<HTMLElement> }) => {
+    const {
+      className,
+      labels,
+      onAnswer,
+      onComplete,
+      questions,
+      title,
+      ...rest
+    } = props;
+    const resolvedLabels = useMemo(
+      () => resolveLabels(DEFAULT_LABELS, labels),
+      [labels],
+    );
+    const groupName = useId();
+    const inputId = useId();
+    const questionTextId = useId();
+    const controller = useKnowledgeCheckController({
+      onAnswer,
+      onComplete,
+      questions,
+    });
 
-  return (
-    <section
-      className={cn(
-        "flex flex-col gap-4 rounded-2xl border bg-background p-4",
-        className,
-      )}
-      ref={ref}
-      {...rest}
-    >
-      {title ? (
-        <h3 className="text-base font-semibold tracking-tight text-foreground">
-          {title}
-        </h3>
-      ) : null}
-      {controller.isComplete && controller.score ? (
-        <ScoreSummary
-          labels={resolvedLabels}
-          onRetry={controller.handleReset}
-          score={controller.score}
-        />
-      ) : (
-        <QuestionPane
-          controller={controller}
-          groupName={groupName}
-          inputId={inputId}
-          labels={resolvedLabels}
-          questions={questions}
-          questionTextId={questionTextId}
-        />
-      )}
-    </section>
-  );
-};
-KnowledgeCheck.displayName = "KnowledgeCheck";
+    return (
+      <section
+        className={cn(
+          "flex flex-col gap-4 rounded-2xl border bg-background p-4",
+          className,
+        )}
+        ref={ref}
+        {...rest}
+      >
+        {title ? (
+          <h3 className="text-base font-semibold tracking-tight text-foreground">
+            {title}
+          </h3>
+        ) : null}
+        {controller.isComplete && controller.score ? (
+          <ScoreSummary
+            labels={resolvedLabels}
+            onRetry={controller.handleReset}
+            score={controller.score}
+          />
+        ) : (
+          <QuestionPane
+            controller={controller}
+            groupName={groupName}
+            inputId={inputId}
+            labels={resolvedLabels}
+            questions={questions}
+            questionTextId={questionTextId}
+          />
+        )}
+      </section>
+    );
+  },
+);

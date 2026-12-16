@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { WithRouterAdapter } from "../../../__tests__/router-adapter";
+
 import { BlogCard, ContentCard } from "./blog-card";
 
 const post = {
@@ -13,6 +15,26 @@ const post = {
 };
 
 describe("ContentCard", () => {
+  it.each([
+    { Component: ContentCard, name: "ContentCard" },
+    { Component: BlogCard, name: "BlogCard" },
+  ])(
+    "gives $name a keyboard focus ring matching the card radius",
+    ({ Component }) => {
+      render(<Component href="/posts/first-post" post={post} />);
+      expect(screen.getByRole("link")).toHaveClass(
+        "block",
+        "h-full",
+        "rounded-lg",
+        "ring-offset-background",
+        "focus-visible:outline-none",
+        "focus-visible:ring-2",
+        "focus-visible:ring-ring",
+        "focus-visible:ring-offset-2",
+      );
+    },
+  );
+
   it("renders a linked card with title, description, badge, date, and read-more", () => {
     render(
       <ContentCard
@@ -54,5 +76,22 @@ describe("BlogCard", () => {
   it("renders through the backwards-compatible alias", () => {
     render(<BlogCard href="/posts/first-post" post={post} />);
     expect(screen.getByText("First post")).toBeInTheDocument();
+  });
+});
+
+describe("ContentCard links through the adapter", () => {
+  it("renders a plain anchor with no provider", () => {
+    render(<ContentCard href="/posts/first-post" post={post} />);
+    const link = screen.getByRole("link");
+    expect(link).toHaveAttribute("href", "/posts/first-post");
+    expect(link).not.toHaveAttribute("prefetch");
+    expect(link).not.toHaveAttribute("data-router-link");
+  });
+
+  it("renders the provider's router link", () => {
+    render(<ContentCard href="/posts/first-post" post={post} />, {
+      wrapper: WithRouterAdapter,
+    });
+    expect(screen.getByRole("link")).toHaveAttribute("data-router-link");
   });
 });

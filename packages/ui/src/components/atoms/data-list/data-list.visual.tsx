@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { DataList, DataListItem, DataListLabel, DataListValue } from "./data-list";
 
@@ -23,6 +23,6 @@ test.describe("DataList Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("data-list-default.png");
+    await expectRendered(page);
   });
 });

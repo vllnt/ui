@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
-
-import type { TabsProps } from "./tabs";
 
 const meta = {
   args: {
@@ -23,7 +24,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function renderAccountTabs(args: TabsProps): React.ReactNode {
+function renderAccountTabs(args: React.ComponentProps<typeof Tabs>): React.ReactElement {
   return (
     <Tabs {...args} className="w-full max-w-md">
       <TabsList aria-label="Account settings">
@@ -62,4 +63,25 @@ export const VariantPill: Story = {
 export const VariantLink: Story = {
   args: { variant: "link" },
   render: renderAccountTabs,
+};
+
+/**
+ * Moves from Account to Password, then Notifications.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("tab", { name: "Password" }));
+    await demo.click(canvas.getByRole("tab", { name: "Notifications" }));
+    await expect(
+      canvas.getByRole("tab", { name: "Notifications" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(
+      canvas.getByText("Choose which emails you receive."),
+    ).toBeVisible();
+  }),
+  render: Default.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

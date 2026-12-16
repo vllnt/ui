@@ -1,24 +1,12 @@
 name: Storybook
 
+# No `paths` filter: "Visual Diff" must report on every PR so it can be a
+# required check. The `changes` job decides whether the rest runs.
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "packages/ui/src/**"
-      - "packages/ui/.storybook/**"
-      - "packages/ui/scripts/**"
-      - "packages/ui/styles.css"
-      - "packages/ui/themes/**"
-      - ".github/workflows/storybook.yml"
   push:
     branches: [main]
-    paths:
-      - "packages/ui/src/**"
-      - "packages/ui/.storybook/**"
-      - "packages/ui/scripts/**"
-      - "packages/ui/styles.css"
-      - "packages/ui/themes/**"
-      - ".github/workflows/storybook.yml"
 
 permissions:
   contents: read
@@ -28,8 +16,58 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Whether anything that can change rendered pixels changed: the PR's own diff
+  # (its merge commit against the base) or, on main, the pushed range. The path
+  # list lives in packages/ui/scripts/visual-diff/visual-paths.sh, read from
+  # the base commit.
+  changes:
+    name: Visual Changes
+    runs-on: ubuntu-latest
+    outputs:
+      visual: ${{ steps.decide.outputs.visual }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Check changed paths
+        id: decide
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base=HEAD^1
+          else
+            base=$BEFORE
+            git fetch --no-tags --depth=1 origin "$base" || base=
+          fi
+          # The base commit's copy of the list judges the change, so a PR
+          # cannot loosen it. Paths are NUL-separated and renames count as a
+          # delete plus an add, so neither quoting nor a move hides a path.
+          # Anything that cannot be decided runs every visual job.
+          list="$RUNNER_TEMP/changed-files"
+          judge="$RUNNER_TEMP/visual-paths.sh"
+          status=0
+          if [ -z "$base" ]; then
+            echo "::warning::Could not fetch the base commit; running the visual jobs."
+          elif ! git diff --name-only --no-renames -z "$base" HEAD > "$list"; then
+            echo "::warning::Could not list the changed files; running the visual jobs."
+          elif ! git show "$base:packages/ui/scripts/visual-diff/visual-paths.sh" > "$judge"; then
+            echo "::warning::The base commit has no visual-paths.sh; running the visual jobs."
+          else
+            bash "$judge" < "$list" || status=$?
+            # 0 visual, 1 not visual; anything else fails this job, and
+            # Visual Diff fails with it.
+            test "$status" -le 1
+          fi
+          if [ "$status" -eq 0 ]; then visual=true; else visual=false; fi
+          echo "visual=$visual" | tee -a "$GITHUB_OUTPUT"
+
   verify-stories:
     name: Verify Stories
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,6 +89,8 @@ jobs:
 
   build-storybook:
     name: Build Storybook
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,6 +110,27 @@ jobs:
         working-directory: packages/ui
         run: pnpm build-storybook
 
+      # The Cloudflare zone injects its own Web Analytics beacon; a tag from the
+      # build posts to cloudflareinsights.com and is rejected, so none may ship.
+      - name: Guard against a site-side Cloudflare beacon
+        working-directory: packages/ui
+        run: |
+          test -f storybook-static/index.html
+          status=0
+          hits=$(grep -rlE 'cloudflareinsights|data-cf-beacon' --include='*.html' storybook-static) || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "::error::Cloudflare beacon found in the built Storybook HTML:"
+            echo "$hits"
+            exit 1
+          fi
+          # grep exits 1 when nothing matches; anything else is a real error.
+          test "$status" -eq 1
+
+      # Rybbit loads in the production image only (apps/storybook/Dockerfile);
+      # a CI or preview build must carry no tag, or tests would count as visits.
+      - name: Guard against Rybbit in a non-production build
+        run: node scripts/check-rybbit-tag.mjs packages/ui/storybook-static/index.html --none
+
       - name: Upload Storybook artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -77,10 +138,132 @@ jobs:
           path: packages/ui/storybook-static
           retention-days: 7
 
-  test-storybook:
-    name: Storybook Tests
-    needs: build-storybook
+  # The story gate (packages/ui/.storybook/vitest-gate.ts): every story as a
+  # test through @storybook/addon-vitest (Vitest browser mode, Playwright
+  # Chromium), in 3 shards, with console, axe, reduced-motion, focus and
+  # hover-content checks.
+  test-storybook-vitest:
+    name: Storybook Tests (Vitest ${{ matrix.shard }}/3)
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm -F @vllnt/ui exec playwright install --with-deps chromium
+
+      - name: Run Storybook tests with addon-vitest
+        working-directory: packages/ui
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: pnpm test:storybook:vitest --shard="$SHARD/3"
+
+  # The *.visual.tsx Playwright CT files also assert focus, scroll lock, CSS
+  # and layout. Their screenshots are not compared here: CI has no stored
+  # baselines, and the Visual Diff jobs below are the pixel gate.
+  component-tests:
+    name: Playwright CT
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm -F @vllnt/ui exec playwright install --with-deps chromium
+
+      # Behavior tests with the real next-themes (its script and its storage),
+      # which the main config swaps for a stub. They hold no snapshots.
+      - name: Run next-themes browser tests
+        working-directory: packages/ui
+        run: pnpm test:visual:next-themes
+
+      - name: Run Playwright CT assertions
+        working-directory: packages/ui
+        run: pnpm test:visual
+
+      - name: Upload Playwright CT results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-ct-results
+          path: |
+            packages/ui/playwright-report
+            packages/ui/test-results
+          retention-days: 7
+
+  # Visual diff: every story of the PR's Storybook against the base branch's,
+  # screenshotted on the same runner, so any pixel change shows up. It fails
+  # until someone has looked at the changes and added the approval label.
+  build-base-storybook:
+    name: Build Base Storybook
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.visual == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build base Storybook
+        working-directory: packages/ui
+        run: pnpm build-storybook --output-dir storybook-base
+
+      - name: Upload base Storybook artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: storybook-base
+          path: packages/ui/storybook-base
+          retention-days: 7
+
+  visual-diff-shard:
+    name: Visual Diff (${{ matrix.shard }}/8)
+    needs: [changes, build-storybook, build-base-storybook]
+    if: needs.changes.outputs.visual == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,59 +287,254 @@ jobs:
           name: storybook-static
           path: packages/ui/storybook-static
 
-      - name: Run Storybook test-runner
-        working-directory: packages/ui
-        run: |
-          python3 -m http.server 6006 --bind 127.0.0.1 --directory storybook-static > /dev/null 2>&1 &
-          SERVER_PID=$!
-          for i in $(seq 1 30); do
-            if curl -s http://127.0.0.1:6006 > /dev/null 2>&1; then
-              break
-            fi
-            sleep 1
-          done
-          pnpm test-storybook --url http://127.0.0.1:6006 --maxWorkers=2 --testTimeout=60000
-          kill $SERVER_PID 2>/dev/null || true
+      - name: Download base Storybook artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: storybook-base
+          path: packages/ui/storybook-base
 
-  visual-regression:
-    name: Visual Regression
-    needs: build-storybook
+      # Components the PR touches also get open, hover, focus and phone shots.
+      - name: List changed component directories
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          dirs=$(git diff --name-only "$BASE_SHA" HEAD -- packages/ui/src/components \
+            | awk -F/ 'NF > 6 { print $6 }' | sort -u | paste -sd, -)
+          echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
+
+      - name: Compare screenshots with the base build
+        working-directory: packages/ui
+        env:
+          DEEP: ${{ steps.changed.outputs.dirs }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          status=0
+          node scripts/visual-diff/run.mjs --base storybook-base --head storybook-static \
+            --shard "$SHARD/8" --workers 4 --deep "$DEEP" --out .visual-diff || status=$?
+          # 1 (changed), 3 (failed to render) and 4 (unstable base): the
+          # Visual Diff job below decides.
+          test "$status" -le 1 || test "$status" -eq 3 || test "$status" -eq 4
+
+      # Also runs when the shard is cancelled, so Visual Diff can tell a
+      # cancelled shard from a failed one.
+      - name: Record the shard status
+        if: always()
+        working-directory: packages/ui
+        env:
+          SHARD: ${{ matrix.shard }}
+          STATUS: ${{ job.status }}
+        run: |
+          mkdir -p .visual-diff
+          printf '{"shard":%s,"status":"%s"}\n' "$SHARD" "$STATUS" > .visual-diff/shard.json
+
+      - name: Upload visual diff
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-diff-${{ matrix.shard }}
+          path: |
+            packages/ui/.visual-diff/summary.*
+            packages/ui/.visual-diff/shard.json
+            packages/ui/.visual-diff/sheet
+            packages/ui/.visual-diff/html
+          include-hidden-files: true
+          retention-days: 14
+
+  # Always reports on a PR, so it can be the required check. With no visual
+  # path changed it passes at once; otherwise every shard must have finished.
+  # It reads the PR only; the job after it writes the comment.
+  visual-diff:
+    name: Visual Diff
+    needs: [changes, visual-diff-shard, test-storybook-vitest, component-tests]
+    if: always() && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      comment: ${{ steps.browser-tests.outputs.comment || steps.report.outputs.comment || steps.skip.outputs.comment }}
+      comment-mode: ${{ steps.browser-tests.outputs.comment-mode || steps.report.outputs.comment-mode || steps.skip.outputs.comment-mode }}
     steps:
+      # With nothing visual changed, an earlier run's comment is updated (never
+      # created), so it cannot keep listing changes the PR no longer has.
+      - name: Skip when nothing visual changed
+        id: skip
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          VISUAL: ${{ needs.changes.outputs.visual }}
+        run: |
+          if [ "$CHANGES" != "success" ]; then
+            echo "::error::The Visual Changes job did not finish ($CHANGES)."
+            exit 1
+          fi
+          if [ "$VISUAL" != "true" ]; then
+            echo "::notice::No file that can change rendered pixels changed (packages/ui/scripts/visual-diff/visual-paths.sh); no screenshots taken."
+            {
+              echo "comment-mode=update"
+              echo "comment<<EOF_VISUAL_DIFF"
+              echo "<!-- visual-diff-report -->"
+              echo "## Visual diff"
+              echo
+              echo "No visual files changed: this PR no longer touches a file that can change rendered pixels, so no screenshots were taken."
+              echo "EOF_VISUAL_DIFF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.visual == 'true'
         with:
           persist-credentials: false
-
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+          sparse-checkout: packages/ui/scripts/visual-diff
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: needs.changes.outputs.visual == 'true'
         with:
           node-version-file: .node-version
-          cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - name: Test the result and report rendering
+        if: needs.changes.outputs.visual == 'true'
+        run: node --test packages/ui/scripts/visual-diff/report.test.mjs
 
-      - name: Install Playwright browsers
-        run: pnpm -F @vllnt/ui exec playwright install --with-deps chromium
+      # A shard that never started uploads nothing; the merge below reports it
+      # as cancelled or missing, so a failed download cannot pass the job.
+      - name: Download shard summaries
+        if: needs.changes.outputs.visual == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: visual-diff-*
+          path: shards
 
-      - name: Run Playwright CT visual tests
-        working-directory: packages/ui
-        run: pnpm test:visual --update-snapshots
+      - name: Merge the shards
+        if: needs.changes.outputs.visual == 'true'
+        env:
+          SHARDS: ${{ needs.visual-diff-shard.result }}
+        run: |
+          node packages/ui/scripts/visual-diff/run.mjs --merge --out merged \
+            --shards 8 --matrix-result "$SHARDS" shards/visual-diff-*
 
-      - name: Upload visual snapshots
-        if: always()
+      # The label is read when the job runs, so after adding it, re-run this
+      # job alone: the shards' screenshots are kept. Only changed or removed
+      # shots can be approved, so the label is read only then.
+      - name: Read the approval label
+        id: label
+        if: needs.changes.outputs.visual == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          jq -e '(.changed | length) + (.removed | length) > 0' merged/summary.json > /dev/null || exit 0
+          # A failed read counts as not approved.
+          labels=$(gh api "repos/$REPO/issues/$PR/labels" --jq '.[].name') || labels=
+          if grep -qx 'visual-change-approved' <<< "$labels"; then
+            echo "approved=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload the contact sheet
+        id: sheet
+        if: needs.changes.outputs.visual == 'true' && hashFiles('merged/contact-sheet/index.html') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: visual-snapshots
-          path: packages/ui/.snapshots
-          retention-days: 30
+          name: visual-contact-sheet
+          path: merged/contact-sheet
+          overwrite: true
+          retention-days: 14
 
-      - name: Upload visual test results
+      - name: Summarize
+        id: report
+        if: needs.changes.outputs.visual == 'true'
+        env:
+          APPROVED: ${{ steps.label.outputs.approved }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+          SHEET_URL: ${{ steps.sheet.outputs.artifact-url }}
+        run: |
+          status=0
+          node packages/ui/scripts/visual-diff/run.mjs --report merged ${APPROVED:+--approved} \
+            --sheet-url "$SHEET_URL" --run-url "$RUN_URL" || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      # The errors above name each story. Only changed shots can pass with the
+      # visual-change-approved label; failed, unstable or unfinished ones cannot.
+      - name: Pass when there is no change or the change is approved
+        if: needs.changes.outputs.visual == 'true'
+        env:
+          STATUS: ${{ steps.report.outputs.status }}
+        run: test "$STATUS" = 0
+
+      # Preserve the pixel verdict and report browser failures even on a clean diff.
+      - name: Require Storybook tests and Playwright CT
+        id: browser-tests
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: visual-test-results
-          path: |
-            packages/ui/playwright-report
-            packages/ui/test-results
-          retention-days: 7
+        env:
+          STORYBOOK: ${{ needs.test-storybook-vitest.result }}
+          COMPONENT_TESTS: ${{ needs.component-tests.result }}
+          COMMENT: ${{ steps.report.outputs.comment || steps.skip.outputs.comment }}
+        run: |
+          status=0
+          failures=
+          for check in "test-storybook-vitest:$STORYBOOK" "component-tests:$COMPONENT_TESTS"; do
+            job=${check%:*}
+            result=${check#*:}
+            if [ "$result" = failure ] || [ "$result" = cancelled ]; then
+              echo "::error::Required browser test job $job ended with $result."
+              echo "Required browser test job \`$job\` ended with **$result**; this is separate from the visual diff result above." >> "$GITHUB_STEP_SUMMARY"
+              if [ "$job" = test-storybook-vitest ]; then name="Storybook Vitest"; else name="Playwright CT"; fi
+              failures="$failures"$'\n'"- **$name** (\`$job\`): **$result**."
+              status=1
+            fi
+          done
+          if [ "$status" -ne 0 ]; then
+            delimiter="EOF_BROWSER_TESTS_$RANDOM$RANDOM"
+            {
+              echo "comment-mode=create"
+              echo "comment<<$delimiter"
+              printf '%s\n' "${COMMENT:-<!-- visual-diff-report -->}"
+              printf '\n## Required browser tests\n%s\n' "$failures"
+              echo "These browser test results are separate from the pixel verdict; the visual-change-approved label cannot approve them."
+              echo "$delimiter"
+            } >> "$GITHUB_OUTPUT"
+          fi
+          exit "$status"
+
+  # Writes the Visual Diff result as one PR comment, edited in place on every
+  # run. The only job that can write to the PR; it checks out no code. Fork PRs
+  # get no write token, so they keep the job summary only.
+  visual-diff-comment:
+    name: Visual Diff Comment
+    needs: visual-diff
+    if: >-
+      always() && github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && contains(fromJSON('["create", "update"]'), needs.visual-diff.outputs.comment-mode)
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Create or update the comment
+        env:
+          BODY: ${{ needs.visual-diff.outputs.comment }}
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ needs.visual-diff.outputs.comment-mode }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          skip() {
+            echo "::warning::The Visual Diff comment was not written ($1). The Visual Diff job summary has the result."
+            exit 0
+          }
+          if [ -z "$GH_TOKEN" ]; then skip "no token"; fi
+          # Only this job's own comment: the first one that starts with the marker.
+          ids=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- visual-diff-report -->"))) | .id') \
+            || skip "could not list comments"
+          id=$(printf '%s\n' "$ids" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$BODY" > /dev/null \
+              || skip "could not update comment $id"
+          elif [ "$MODE" = create ]; then
+            gh api "repos/$REPO/issues/$PR/comments" -f body="$BODY" > /dev/null \
+              || skip "could not create it"
+          fi

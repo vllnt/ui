@@ -1,10 +1,15 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { TutorialIntroContent } from "./tutorial-intro-content";
 
 test.describe("TutorialIntroContent Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<TutorialIntroContent />);
-    await expect(page).toHaveScreenshot("tutorial-intro-content-default.png");
+    await mount(
+      <TutorialIntroContent
+        content="This tutorial covers the fundamentals of building React applications."
+        title="React Fundamentals"
+      />,
+    );
+    await expectRendered(page);
   });
 });

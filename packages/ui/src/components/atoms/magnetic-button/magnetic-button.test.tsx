@@ -8,6 +8,13 @@ import { stubMatchMedia } from "../../../__tests__/stub-match-media";
 
 import { MagneticButton } from "./magnetic-button";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 function bounds(left: number, top: number, size: number): DOMRect {
   return {
     bottom: top + size,
@@ -192,4 +199,12 @@ describe("MagneticButton lifecycle", () => {
     expect(cleanup).toHaveBeenCalledTimes(1);
     expect(ref).toHaveBeenCalledTimes(1);
   });
+});
+
+it("MagneticButton shows the --ring focus ring", () => {
+  stubMatchMedia();
+  render(<MagneticButton>Hover me</MagneticButton>);
+  expect(screen.getByRole("button", { name: "Hover me" })).toHaveClass(
+    ...FOCUS_RING_CLASSES,
+  );
 });

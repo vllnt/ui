@@ -1,15 +1,15 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { RoleBadge } from "./role-badge";
 
 test.describe("RoleBadge Visual", () => {
   test("owner", async ({ mount }) => {
     const component = await mount(<RoleBadge accountRole="owner" />);
-    await expect(component).toHaveScreenshot("role-badge-owner.png");
+    await expectRendered(component);
   });
 
   test("billing", async ({ mount }) => {
     const component = await mount(<RoleBadge accountRole="billing" />);
-    await expect(component).toHaveScreenshot("role-badge-billing.png");
+    await expectRendered(component);
   });
 });

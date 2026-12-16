@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   NavigationMenu,
@@ -11,8 +12,25 @@ import {
 
 test.describe("NavigationMenu Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<NavigationMenu />);
-    await expect(page).toHaveScreenshot("navigation-menu-default.png");
+    await mount(
+      <NavigationMenu aria-label="Main">
+        <NavigationMenuList>
+          <NavigationMenuItem>
+            <NavigationMenuTrigger>Guides</NavigationMenuTrigger>
+            <NavigationMenuContent>
+              <NavigationMenuLink href="#install">Installation</NavigationMenuLink>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+        </NavigationMenuList>
+      </NavigationMenu>,
+    );
+    await expectRendered(page);
+
+    const trigger = page.getByRole("button", { name: "Guides" });
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("link", { name: "Installation" })).toBeVisible();
   });
 });
 

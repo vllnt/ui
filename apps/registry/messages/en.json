@@ -8,7 +8,6 @@
     "github": "GitHub",
     "home": "Home",
     "locale": "Language",
-    "philosophy": "Philosophy",
     "platformAll": "All",
     "platformNative": "Native",
     "platformSelectorLabel": "Filter by implementation",
@@ -18,10 +17,9 @@
     "requestComponent": "Request a component"
   },
   "footer": {
-    "builtWith": "VLLNT UI · MIT licensed · Built with Radix UI, Tailwind CSS, and CVA",
+    "builtWith": "VLLNT UI · MIT licensed · Built with ui-sdk, Tailwind CSS, and CVA",
     "changelog": "Changelog",
     "codeOfConduct": "Code of Conduct",
-    "community": "Community",
     "components": "Components",
     "design": "Design",
     "designTokens": "Design tokens",
@@ -33,7 +31,6 @@
     "llmsTxt": "llms.txt",
     "maintainedBy": "Maintained by",
     "mcp": "MCP",
-    "philosophy": "Philosophy",
     "registryJson": "Registry JSON",
     "releases": "Releases",
     "reportBug": "Report a bug",
@@ -42,8 +39,26 @@
     "rssFeed": "RSS feed",
     "sponsor": "Sponsor",
     "storybook": "Storybook",
+    "vision": "Vision",
     "native": "React Native",
-    "nativeRegistryJson": "Native registry JSON"
+    "nativeRegistryJson": "Native registry JSON",
+    "navLabel": "Footer",
+    "networkHeadings": {
+      "company": "vllnt",
+      "learnBuild": "Learn and build",
+      "platforms": "Platforms"
+    },
+    "otherSite": "other site",
+    "pages": {
+      "company": "Company",
+      "contact": "Contact",
+      "journal": "Journal",
+      "legal": "Legal notice",
+      "privacy": "Privacy",
+      "services": "Services",
+      "terms": "Terms"
+    },
+    "tagline": "The accessible design system for AI agents."
   },
   "forms": {
     "report": {
@@ -77,17 +92,34 @@
   },
   "header": {
     "changelog": "Changelog",
+    "closeMenu": "Close menu",
     "closeNavigation": "Close navigation",
+    "externalLink": "opens in a new tab",
     "githubLabel": "VLLNT UI on GitHub",
+    "homeLabel": "VLLNT UI home",
+    "languages": {
+      "en": "English",
+      "fr": "French"
+    },
+    "localeAria": "{code}, read this page in {language}",
+    "menu": "Menu",
     "navComponents": "Components",
     "navDesign": "Design",
     "navDocs": "Docs",
     "navGetStarted": "Get Started",
-    "navPhilosophy": "Philosophy",
     "navRequest": "Request",
     "navTemplates": "Templates",
     "navThemes": "Themes",
+    "navVision": "Vision",
+    "networkGroups": {
+      "directory": "Directory",
+      "learnBuild": "Learn and build",
+      "platforms": "Platforms"
+    },
+    "networkLabel": "VLLNT network",
+    "openMenu": "Open menu",
     "openNavigation": "Open navigation",
+    "primaryNavigation": "Primary",
     "releases": "Releases",
     "rssFeed": "RSS feed",
     "searchButton": "Search...",
@@ -96,11 +128,16 @@
     "searchEmpty": "No results found.",
     "searchGroup": "Components",
     "searchPlaceholder": "Search docs and components...",
+    "skipToContent": "Skip to content",
+    "themeDark": "Dark",
+    "themeLabel": "Theme",
+    "themeLight": "Light",
+    "themeSystem": "System",
     "whatsNew": "What's new"
   },
   "landing": {
     "agent": {
-      "description": "Every component ships as a machine-readable JSON descriptor with name, version, stability, accessibility schema, usage examples, and prop definitions. Agents discover the registry through three surfaces.",
+      "description": "Every component ships as a machine-readable JSON descriptor with its name, version, stability, platforms, files and dependencies. Accessibility notes, usage examples and prop definitions are being added component by component. Agents discover the registry through three surfaces.",
       "eyebrow": "Agent-first",
       "llmsDescription": "Concise index per the llmstxt.org spec - sections, links, descriptions.",
       "llmsFullDescription": "Full registry context in one fetch - docs + per-component descriptors.",
@@ -173,9 +210,43 @@
       "rsc": "Works in Next.js App Router",
       "tailwind": "Tailwind CSS 3.4",
       "typescript": "TypeScript"
+    },
+    "vision": {
+      "eyebrow": "Vision",
+      "title": "The UI layer for generative, voice-first, spatial and holographic interfaces.",
+      "description": "Today one shared core renders VLLNT UI on the web and in React Native. Next, the same components and tokens are planned to render in AR and spatial apps, and to be composed by AI at runtime: streamed to the screen, fitted to each user, and updated without a rebuild.",
+      "spatialTitle": "Spatial",
+      "spatialDescription": "Depth, hand and gaze input, and larger targets, on the same components. Proposed for 0.5.0 in an open RFC; nothing spatial ships yet.",
+      "dynamicTitle": "Generative UI",
+      "dynamicDescription": "Machine-readable descriptors, the MCP server, themes as data and streaming states ship today. A full props schema and per-user themes are on the roadmap. Integration with Vercel json-render and the AI SDK is on the roadmap too.",
+      "roadmap": "Roadmap",
+      "partlyShipped": "Partly shipped",
+      "readVision": "Read the vision",
+      "voiceTitle": "Voice-first",
+      "voiceDescription": "The UI follows the voice: live transcript, listening and push-to-talk states, waveform, and spoken answers that always have a text equivalent. Nothing voice-specific ships yet."
     }
   },
   "pages": {
+    "articles": {
+      "atom": "Atom",
+      "empty": "No articles yet. New ones will appear here.",
+      "feedDescription": "How-tos, comparisons and roadmap notes for building agent-ready interfaces with VLLNT UI.",
+      "feedTitle": "VLLNT UI Articles",
+      "intro": "How-tos, comparisons and roadmap notes for building agent-ready interfaces.",
+      "metaDescription": "Practical how-tos, honest comparisons and roadmap notes for building agent-ready interfaces with the VLLNT UI component registry. Follow along by RSS or Atom.",
+      "metaTitle": "Articles - how-tos and comparisons | VLLNT UI",
+      "published": "Published",
+      "relatedComponents": "Related components",
+      "rss": "RSS",
+      "status": {
+        "mixed": "Shipped and planned",
+        "roadmap": "Roadmap",
+        "shipped": "Shipped"
+      },
+      "subscribe": "Subscribe",
+      "title": "Articles",
+      "updated": "Updated"
+    },
     "build": {
       "breadcrumb": "UI for AI agents",
       "browseAll": "Browse all AI agent components",
@@ -215,6 +286,7 @@
       "nativeMetaDescription": "{description} React Native source for {title} is included in VLLNT UI 0.4.0 for iOS and Android. It is source-only; npm publication is pending.",
       "nativeMetaTitle": "{title} for React and React Native",
       "notAvailable": "Not available",
+      "ogImageAlt": "{title} component, VLLNT UI v{version}",
       "platform": "Platform",
       "platformComparison": "Platform comparison",
       "platformNative": "Native",
@@ -241,8 +313,10 @@
       "ctaDescription": "Request a new component and we'll open a prefilled GitHub issue with the right labels and template.",
       "ctaTitle": "Don't see what you need?",
       "description": "Explore all {count} components available in the library.",
+      "nativeIntro": "Explore the {count} components that have a React Native version for iOS and Android. Each page shows the native source, its capabilities and how it compares with the web component.",
       "nativeMetaDescription": "Explore React Native components in VLLNT UI 0.4.0 for iOS and Android. Compare React and native source and capabilities. Source-only pending canary publication.",
       "nativeMetaTitle": "React Native components for iOS and Android",
+      "nativeTitle": "React Native components",
       "noPlatformResults": "No components support this platform yet.",
       "platformAll": "All",
       "platformFilterLabel": "Filter by platform",
@@ -271,6 +345,12 @@
       "nav": "Documentation pages",
       "title": "Documentation"
     },
+    "error": {
+      "title": "Something went wrong",
+      "description": "This page failed to load. Reloading usually fixes it, for example right after a new version of the site goes live.",
+      "retry": "Try again",
+      "reload": "Reload the page"
+    },
     "families": {
       "agentDescription": "The registry is exposed as structured data, so coding agents pick the right component without scraping HTML.",
       "agentEyebrow": "Readable by agents",
@@ -290,20 +370,17 @@
       "nativeFamilyDescription": "Browse the {label} components currently implemented for the Native renderer.",
       "noPlatformResults": "No components in this family support the selected renderer.",
       "registryJsonDescription": "Per-component descriptor: props, accessibility schema, and usage examples.",
+      "siteShellsBlurb": "Page landmarks, navigation, and theme controls for assembling a site, plus complete shells that put them in order.",
       "title": "Component families"
     },
     "home": {
-      "description": "Install any of {count} accessible React components with the shadcn CLI. Built on Radix UI, Tailwind CSS, and CVA. Every component is a machine-readable JSON descriptor agents can consume directly. v{version}, MIT licensed.",
+      "description": "Install any of {count} accessible React components with the shadcn CLI. Built on ui-sdk, Tailwind CSS, and CVA. Every component is a machine-readable JSON descriptor agents can consume directly. v{version}, MIT licensed.",
       "title": "VLLNT UI - {count} agent-first React components"
     },
     "notFound": {
       "description": "That route does not exist. Try one of the popular components below, or jump back to the index.",
       "popular": "Popular components",
       "title": "Page not found"
-    },
-    "philosophy": {
-      "description": "The principles that guide VLLNT UI design and development.",
-      "title": "Philosophy"
     },
     "playground": {
       "backToComponent": "Back to component",
@@ -427,7 +504,7 @@
         "taglines": {
           "headlessUi": "Tailwind Labs primitives — different ecosystem.",
           "nextui": "Component library with its own design language.",
-          "radix": "Accessible primitives — VLLNT UI is built on top of these.",
+          "radix": "Accessible primitives. VLLNT UI used them through 0.3; it is now built on ui-sdk.",
           "shadcn": "Closest sibling. Same registry format. Different component count and agent surface."
         },
         "title": "VLLNT UI vs the rest"
@@ -441,7 +518,7 @@
           "a11yPrimitives": {
             "attribute": "Accessibility primitives",
             "shadcn": "Radix UI",
-            "vllnt": "Radix UI"
+            "vllnt": "ui-sdk (Vercel)"
           },
           "a11ySchema": {
             "attribute": "Per-component a11y schema in JSON",
@@ -521,7 +598,7 @@
           "variantSystem": {
             "attribute": "Variant system",
             "shadcn": "CVA",
-            "vllnt": "CVA"
+            "vllnt": "Built-in cva helper (CVA API, no dependency)"
           },
           "versionStability": {
             "attribute": "version + stability per component",
@@ -592,6 +669,14 @@
     },
     "code": "Code",
     "onThisPage": "On This Page",
+    "ogCard": {
+      "eyebrow": {
+        "component": "COMPONENT",
+        "docs": "DOCS",
+        "home": "DESIGN SYSTEM",
+        "page": "VLLNT UI"
+      }
+    },
     "preview": "Preview",
     "quickAdd": {
       "addToV0": "Add to v0.dev",
@@ -604,12 +689,22 @@
       "copyEmbedCode": "Copy embed code",
       "copyLink": "Copy link",
       "embed": "Embed",
+      "embedCodeLabel": "Embed code",
       "embedDescription": "Paste this into any blog or docs page to embed a live preview with a link back to VLLNT UI.",
       "embedTitle": "Embed {title}",
       "linkCopied": "Link copied!",
       "share": "Share",
       "shareDescription": "Share the {title} component",
-      "shareTitle": "Share {title}"
+      "shareTitle": "Share {title}",
+      "image": "Image",
+      "imageTitle": "Share image of {title}",
+      "imageDescription": "The card that social apps show for this page. Copy it, download it, or copy its link.",
+      "copyImage": "Copy image",
+      "imageCopied": "Image copied!",
+      "downloadImage": "Download PNG",
+      "copyImageLink": "Copy image link",
+      "copyImageUnsupported": "Could not copy the image, so it was downloaded instead.",
+      "copyImageLinkFailed": "Could not copy the image link."
     },
     "storybookEmbed": {
       "dark": "Dark",
@@ -620,6 +715,37 @@
       "loading": "Loading preview…",
       "preview": "Preview",
       "themeLabel": "Preview theme"
+    },
+    "copyPrompts": {
+      "copied": "Copied",
+      "copy": "Copy prompt",
+      "description": "Copy a prompt into your coding agent. It points the agent at this page, so the answer comes from the same content you are reading.",
+      "explain": {
+        "prompt": "{source} Summarise it in a few lines. Use only that page, and say when something is not covered there.",
+        "summary": "Summarise this page in a few lines.",
+        "title": "Explain"
+      },
+      "repo": {
+        "componentPrompt": "{readOnly} {source} Then read the {title} registry item at {registryUrl}. Find where {title} would replace hand-written UI in the current project, list the files, and sketch the smallest change. If nothing fits, say so.",
+        "componentSummary": "Find where this component would replace hand-written UI in your project. Read-only, no edits.",
+        "docsPrompt": "{readOnly} {source} Then find where this page applies to the current project, list the files involved, and sketch the smallest change. If nothing fits, say so.",
+        "docsSummary": "Find where this page applies to your project. Read-only, no edits.",
+        "nativeComponentPrompt": "{readOnly} {source} The page shows the React Native source of {title} from @vllnt/ui-native. Find where {title} would replace hand-written React Native UI in the current project, list the files, and sketch the smallest change. If nothing fits, say so.",
+        "readOnly": "Read-only task: do not edit, create or delete files, and do not run install or `shadcn add` commands.",
+        "title": "In my repo"
+      },
+      "showPrompt": "Show prompt",
+      "source": {
+        "markdown": "Fetch {url} with the request header `Accept: text/markdown` to read this page as markdown. If you cannot set the header, fetch the page as is.",
+        "page": "Read the page at {url}."
+      },
+      "title": "Ask your agent about this page"
+    },
+    "setupPrompt": {
+      "description": "Paste this prompt into the coding agent of your app. It installs @vllnt/ui with your package manager, adds a note to the app's AGENTS.md so every later session reads the docs shipped in the package first, and installs the agent skill.",
+      "note": "## @vllnt/ui\n\n- Before you use a @vllnt/ui component, read `{docsIndex}`, or `{legacyIndex}` if it does not exist, then the component's page, `{componentPage}`. These files document the installed version.\n- Import each component from its subpath, for example `{subpathImport}`, not from the root `@vllnt/ui`.\n- After upgrading @vllnt/ui, recopy the skill folder `{skillFolder}` into the project skills folder, if this repository has one.",
+      "prompt": "Set up @vllnt/ui in this repository. Do the three steps in order, then tell me what you did.\n\n1. Install. Find the package manager from the lockfile (pnpm-lock.yaml: pnpm, package-lock.json: npm, yarn.lock: yarn, bun.lock or bun.lockb: bun; no lockfile: the packageManager field of package.json, else npm) and add @vllnt/ui with it, for example `pnpm add @vllnt/ui`. If this repository holds several apps, ask me which one, then add it there (for example `{filterExample}`). If a supply-chain policy blocks the install (a minimum release age, an allow-list, a blocked or unapproved package), stop and ask me what to do. Never change, loosen or bypass that policy.\n\n2. Agent note. Use AGENTS.md at the root of the app you installed into, and create it if it does not exist. If AGENTS.md or CLAUDE.md only points to the other file (an alias or a symlink), use the file that holds the instructions and leave the alias as it is. Add the note at the end of that file and keep everything else in it. If a `## @vllnt/ui` section already exists and is identical, leave it. If it differs, show me the difference and ask before replacing it. The note, word for word:\n\n{note}\n\n3. Skill. If you load project skills from a folder (Claude Code: .claude/skills/), copy the folder `{skillFolder}` there as vllnt-ui/. If you cannot load skills, skip this step and say so.",
+      "title": "Set up VLLNT UI with your coding agent"
     }
   },
   "sidebar": {
@@ -629,9 +755,9 @@
     "getStarted": "Get Started",
     "navigationLabel": "Site navigation",
     "overview": "Overview",
-    "philosophy": "Philosophy",
     "requestComponent": "Request a component",
     "templates": "Templates",
-    "themes": "Themes"
+    "themes": "Themes",
+    "vision": "Vision"
   }
 }

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Spinner } from "./spinner";
 
@@ -9,6 +9,6 @@ test.describe("Spinner Visual", () => {
         "*, *::before, *::after { animation: none !important; transition: none !important; }",
     });
     const component = await mount(<Spinner />);
-    await expect(component).toHaveScreenshot("spinner-default.png");
+    await expectRendered(component);
   });
 });

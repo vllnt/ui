@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { Avatar, AvatarFallback } from "../../atoms/avatar/avatar";
 import { Switch } from "../../atoms/switch/switch";
@@ -65,4 +68,25 @@ export const WithoutHeader: Story = {
 
 export const Empty: Story = {
   render: (args) => <SettingsList {...args} className="max-w-md" />,
+};
+
+/**
+ * Turns sounds on, notifications off and notifications on again. It ends
+ * with both switches on.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const sounds = canvas.getByRole("switch", { name: "Sounds" });
+    const notifications = canvas.getByRole("switch", { name: "Notifications" });
+    await demo.click(sounds);
+    await expect(sounds).toBeChecked();
+    await demo.click(notifications);
+    await expect(notifications).not.toBeChecked();
+    await demo.click(notifications);
+    await expect(notifications).toBeChecked();
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

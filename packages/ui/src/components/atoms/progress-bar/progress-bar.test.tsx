@@ -201,7 +201,8 @@ describe("ProgressBar blocks", () => {
     const cells = getCells();
     expect(cells).toHaveLength(10);
     expect(countFilled(cells, "bg-primary")).toBe(filled);
-    expect(countFilled(cells, "bg-muted")).toBe(10 - filled);
+    expect(countFilled(cells, "bg-secondary")).toBe(10 - filled);
+    expect(countFilled(cells, "bg-muted")).toBe(0);
   });
 
   it.each([

@@ -5,7 +5,7 @@ import { useEffect } from "react";
 type UseEscapeKeyOptions = {
   /**
    * Listen in the capture phase so the handler runs before listeners on
-   * descendants (e.g. a Radix dialog's document listener). Defaults to false.
+   * descendants (e.g. a dialog's document listener). Defaults to false.
    */
   capture?: boolean;
   /** Skip the listener while false. Defaults to true. */

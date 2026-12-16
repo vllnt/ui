@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { SelectionPresence } from "./selection-presence";
 
@@ -27,8 +27,6 @@ test.describe("SelectionPresence Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "selection-presence-default.png",
-    );
+    await expectRendered(component);
   });
 });

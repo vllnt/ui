@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -6,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   COMPONENT_LEVELS,
   findComponentDirectory,
+  findComponentSourceFile,
   listComponentDirectories,
 } from "./component-directory";
 import { registry } from "./registry";
@@ -19,7 +19,6 @@ const componentsRoot = path.join(
   "src",
   "components",
 );
-const CHART_ITEMS = new Set(["area-chart", "bar-chart", "line-chart"]);
 
 describe("component directory lookup", () => {
   it("finds a component in its atomic level folder", () => {
@@ -36,16 +35,13 @@ describe("component directory lookup", () => {
 
   it("resolves the source file of every registry item", () => {
     const unresolved = registry.items
-      .filter((item) => !CHART_ITEMS.has(item.name))
-      .filter((item) => {
-        const directory = findComponentDirectory(componentsRoot, item.name);
-        return (
-          !directory || !existsSync(path.join(directory, `${item.name}.tsx`))
-        );
-      })
+      .filter((item) => !findComponentSourceFile(componentsRoot, item.name))
       .map((item) => item.name);
 
     expect(unresolved).toEqual([]);
+    expect(findComponentSourceFile(componentsRoot, "bar-chart")).toBe(
+      path.join(componentsRoot, "organisms", "chart", "bar-chart.tsx"),
+    );
   });
 
   it("lists every component once, sorted, inside a level folder", () => {

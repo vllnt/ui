@@ -11,7 +11,9 @@
  *
  *   1. BROKEN — every metadata story ID exists as a real `story` entry, and
  *   2. MISSING — every component that has a real story also has a non-empty
- *      `defaultStoryId` (otherwise its preview is silently hidden).
+ *      `defaultStoryId` (otherwise its preview is silently hidden), and
+ *   3. DEMO — apps/registry/lib/component-demos.json lists exactly the built
+ *      stories tagged `demo` (the site embeds those as animated previews).
  *
  * Exits non-zero on any mismatch. This is the authoritative guard: it holds
  * regardless of how the metadata is generated, so it catches the args.title
@@ -38,6 +40,13 @@ const metadataPath = join(
   "lib",
   "component-metadata.json",
 );
+const demosPath = join(
+  repoRoot,
+  "apps",
+  "registry",
+  "lib",
+  "component-demos.json",
+);
 const storybookIndexPath = join(uiPackageRoot, "storybook-static", "index.json");
 
 type ComponentMetadata = {
@@ -48,6 +57,7 @@ type ComponentMetadata = {
 
 type StorybookIndexEntry = {
   importPath: string;
+  tags?: string[];
   type: string;
 };
 
@@ -58,7 +68,7 @@ type StorybookIndex = {
 type Failure = {
   component: string;
   detail: string;
-  kind: "broken" | "missing";
+  kind: "broken" | "demo" | "missing";
 };
 
 function fail(message: string): never {
@@ -133,21 +143,50 @@ for (const component of Object.values(metadata)) {
   }
 }
 
+const listedDemos = new Set(
+  (JSON.parse(readFileSync(demosPath, "utf8")) as { id: string }[]).map(
+    (demo) => demo.id,
+  ),
+);
+const builtDemos = new Set(
+  storyEntries
+    .filter(([, entry]) => entry.tags?.includes("demo"))
+    .map(([id]) => id),
+);
+for (const id of builtDemos) {
+  if (!listedDemos.has(id)) {
+    failures.push({
+      component: id,
+      detail: "is tagged demo in Storybook but missing from component-demos.json",
+      kind: "demo",
+    });
+  }
+}
+for (const id of listedDemos) {
+  if (!builtDemos.has(id)) {
+    failures.push({
+      component: id,
+      detail: "is listed in component-demos.json but is not a built story tagged demo",
+      kind: "demo",
+    });
+  }
+}
+
 const componentCount = Object.keys(metadata).length;
 
 if (failures.length === 0) {
   console.info(
     `✓ All ${componentCount} component previews resolve to real Storybook stories ` +
-      `(${validStoryIds.size} stories indexed).`,
+      `(${validStoryIds.size} stories indexed, ${builtDemos.size} demos listed).`,
   );
   process.exit(0);
 }
 
 console.error(
-  `✗ ${failures.length} component preview(s) reference stories that do not exist:\n`,
+  `✗ ${failures.length} component preview(s) or demo(s) do not match the Storybook build:\n`,
 );
 for (const failure of failures) {
-  const label = failure.kind === "broken" ? "BROKEN" : "MISSING";
+  const label = failure.kind.toUpperCase();
   console.error(`  [${label}] ${failure.component}: ${failure.detail}`);
 }
 console.error(

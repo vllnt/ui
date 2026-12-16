@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { SelectionHalo } from "./selection-halo";
 
 const SQUARE = { height: 100, width: 100, x: 0, y: 0 };
@@ -59,4 +61,16 @@ describe("SelectionHalo pulse", () => {
     expect(pulse).toHaveClass("motion-reduce:animate-none");
     expect(pulse).toHaveAttribute("aria-hidden", "true");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <SelectionHalo
+        bounds={{ height: 120, width: 200, x: 80, y: 60 }}
+        labels={labels}
+      />
+    ),
+    { region: undefined },
+  );
 });

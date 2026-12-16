@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { MultiSelectLasso } from "./multi-select-lasso";
 
 describe("MultiSelectLasso", () => {
@@ -42,4 +44,17 @@ describe("MultiSelectLasso", () => {
     );
     expect(screen.getByText(text)).toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <MultiSelectLasso
+        count={2}
+        labels={labels}
+        rect={{ height: 40, width: 100, x: 0, y: 0 }}
+      />
+    ),
+    { plural: undefined, region: undefined, singular: undefined },
+  );
 });

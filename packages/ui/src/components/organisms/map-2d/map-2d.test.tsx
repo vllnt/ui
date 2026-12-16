@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   type GeoJSONPolygon,
   Map2D,
@@ -58,6 +60,75 @@ describe("Map2D", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
+  it("renders markers passed as a mapped array next to other children", () => {
+    const cities = [
+      { name: "Paris", position: [2.35, 48.85] },
+      { name: "London", position: [-0.13, 51.5] },
+      { name: "Berlin", position: [13.4, 52.52] },
+    ] as const;
+    render(
+      <Map2D center={[0, 0]}>
+        {cities.map((city) => (
+          <MapMarker
+            key={city.name}
+            position={[...city.position]}
+            title={city.name}
+          />
+        ))}
+        <MapControls>
+          <MapZoomIn />
+        </MapControls>
+      </Map2D>,
+    );
+    expect(
+      screen.getAllByRole("button").map((button) => button.ariaLabel),
+    ).toEqual(["Paris", "London", "Berlin", "Zoom in"]);
+  });
+
+  it("shows a marker popup on focus or a pointer enter, not only on CSS hover", () => {
+    render(
+      <Map2D center={[0, 0]}>
+        <MapMarker popup="Paris" position={[2.35, 48.85]} />
+      </Map2D>,
+    );
+    const marker = screen.getByRole("button", { name: "Paris" });
+    const popup = screen.getByRole("tooltip", { hidden: true });
+    expect(popup).toHaveClass("hidden");
+    fireEvent.focus(marker);
+    expect(popup).toHaveClass("block");
+    expect(popup).not.toHaveClass("hidden");
+    fireEvent.blur(marker);
+    expect(popup).toHaveClass("hidden");
+    fireEvent.pointerEnter(marker);
+    expect(popup).toHaveClass("block");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(popup).toHaveClass("hidden");
+  });
+
+  it("hides a marker popup on Escape until the pointer comes back (WCAG 1.4.13)", () => {
+    const onPointerEnter = vi.fn();
+    render(
+      <Map2D center={[0, 0]}>
+        <MapMarker
+          onPointerEnter={onPointerEnter}
+          popup="Paris"
+          position={[2.35, 48.85]}
+        />
+      </Map2D>,
+    );
+    const marker = screen.getByRole("button", { name: "Paris" });
+    const popup = screen.getByRole("tooltip", { hidden: true });
+    fireEvent.pointerEnter(marker);
+    expect(onPointerEnter).toHaveBeenCalledTimes(1);
+    expect(popup).toHaveClass("group-hover:block");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(popup).not.toHaveClass("group-hover:block");
+    expect(popup).not.toHaveClass("group-focus-visible:block");
+    fireEvent.pointerLeave(marker);
+    fireEvent.pointerEnter(marker);
+    expect(popup).toHaveClass("group-hover:block");
+  });
+
   it("renders a standalone popup and polygon points for each GeoJSON polygon", () => {
     const { container } = render(
       <Map2D center={[0, 0]}>
@@ -102,4 +173,18 @@ describe("Map2D", () => {
   it("throws when subcomponents render outside the root", () => {
     expect(() => render(<MapZoomIn />)).toThrow(/Map2D subcomponent/);
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <Map2D
+        backdrop="/world.svg"
+        backdropAlt="World map"
+        center={[0, 0]}
+        labels={labels}
+      />
+    ),
+    { region: undefined, zoomIn: undefined, zoomOut: undefined },
+  );
 });

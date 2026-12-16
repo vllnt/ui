@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   ParallelTimeline,
   type ParallelTimelineTrack,
@@ -117,4 +119,18 @@ describe("ParallelTimeline keyboard access", () => {
     render(<ParallelTimeline endYear={500} startYear={-500} tracks={TRACKS} />);
     expect(screen.getByRole("region")).toHaveAttribute("tabindex", "0");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <ParallelTimeline
+        endYear={500}
+        labels={labels}
+        startYear={-500}
+        tracks={TRACKS}
+      />
+    ),
+    { region: undefined },
+  );
 });

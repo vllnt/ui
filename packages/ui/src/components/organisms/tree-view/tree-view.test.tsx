@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { type TreeNode, TreeView } from "./tree-view";
 
 const NODES: TreeNode[] = [
@@ -198,4 +200,11 @@ describe("TreeView APG navigation", () => {
     fireEvent.keyDown(tree, { key: "ArrowDown" });
     expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "nearest" });
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <TreeView labels={labels} nodes={NODES} />,
+    { region: undefined },
+  );
 });

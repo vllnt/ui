@@ -28,7 +28,7 @@ import { AIChatInput } from '@vllnt/ui'
   value={draft}
   onValueChange={setDraft}
   onSubmit={post}
-  placeholder="Ask anything…"
+  textareaProps={{ placeholder: "Ask anything…" }}
 />
 ```
 
@@ -37,6 +37,27 @@ import { AIChatInput } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `AIChatInputProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `disabled` | `boolean` | No | `true` or `false` |
+| `helperText` | `string` | No | - |
+| `inputLabel` | `string` | No | - |
+| `isSubmitting` | `boolean` | No | `true` or `false` |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `status` | `string` | No | - |
+| `submitLabel` | `string` | No | - |
+| `textareaProps` | `React.TextareaHTMLAttributes<HTMLTextAreaElement>` | No | - |
+| `toolbar` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `value` | `string` | No | - |
+
+Also accepts all native `<form>` element props.
+
+{/* api-table:end */}
 
 ## Notes
 

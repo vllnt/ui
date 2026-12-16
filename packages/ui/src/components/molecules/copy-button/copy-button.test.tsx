@@ -67,6 +67,16 @@ describe("CopyButton", () => {
     await screen.findByRole("button", { name: "Done!" });
   });
 
+  it("puts the copied text in the page once, in the status region", async () => {
+    render(<CopyButton value="x" />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    await screen.findByRole("button", { name: "Copied!" });
+
+    expect(screen.getAllByText("Copied!")).toEqual([
+      screen.getByRole("status"),
+    ]);
+  });
+
   it("resets the copied state after the timeout elapses", async () => {
     render(<CopyButton timeout={500} value="x" />);
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));

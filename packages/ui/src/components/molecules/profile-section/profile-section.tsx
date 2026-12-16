@@ -1,17 +1,15 @@
-import Image from "next/image";
-import Link from "next/link";
-
 import type { HeadingTag } from "../../../lib/types";
-import { Button } from "../../atoms/button/button";
+import { AdapterImage, AdapterLink } from "../../../lib/ui-adapter";
+import { buttonVariants } from "../../atoms/button/button";
 
-type ProfileDict = {
+export type ProfileDict = {
   profile: {
     name: string;
     tagline: string;
   };
 };
 
-type SocialLink = {
+export type SocialLink = {
   href: string;
   label: string;
 };
@@ -43,7 +41,7 @@ export function ProfileSection({
     <div className="text-center space-y-4">
       {showImage ? (
         <div className="relative size-24 mx-auto overflow-hidden rounded-md">
-          <Image
+          <AdapterImage
             alt={displayImageAlt}
             className="w-full h-full object-cover rounded-md"
             height={96}
@@ -66,16 +64,19 @@ export function ProfileSection({
       {showSocialLinks ? (
         <div className="flex flex-wrap justify-center items-center gap-2">
           {socialLinks?.map((link) => (
-            <Link
+            <AdapterLink
+              className={buttonVariants({
+                className: "w-32",
+                size: "sm",
+                variant: "outline",
+              })}
               href={link.href}
               key={link.href}
               rel="noopener noreferrer"
               target="_blank"
             >
-              <Button className="w-32" size="sm" variant="outline">
-                {link.label}
-              </Button>
-            </Link>
+              {link.label}
+            </AdapterLink>
           ))}
         </div>
       ) : null}

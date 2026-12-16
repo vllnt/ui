@@ -1,5 +1,7 @@
 import * as React from "react";
 
+import { named } from "../../../lib/named";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
 
@@ -42,6 +44,45 @@ function formatNumber(value: number, precision = 2): string {
   return formatter.format(value);
 }
 
+type BookLevelRowProps = {
+  readonly barClassName: string;
+  readonly level: OrderBookLevel;
+  readonly precision: number;
+  readonly priceClassName: string;
+  readonly width: string;
+};
+
+function BookLevelRow({
+  barClassName,
+  level,
+  precision,
+  priceClassName,
+  width,
+}: BookLevelRowProps) {
+  return (
+    <div className="relative overflow-hidden rounded-xl border border-transparent px-3 py-2">
+      <div
+        className={cn(
+          "absolute inset-y-0 right-0 rounded-xl border",
+          barClassName,
+        )}
+        style={{ width }}
+      />
+      <div className="relative grid grid-cols-[1.2fr_1fr_1fr] gap-3 text-sm tabular-nums">
+        <span className={cn("font-medium", priceClassName)}>
+          {formatNumber(level.price, precision)}
+        </span>
+        <span className="text-right text-foreground">
+          {formatNumber(level.size, 3)}
+        </span>
+        <span className="text-right text-muted-foreground">
+          {formatNumber(level.total ?? 0, 3)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function BookSide({
   accent,
   levels,
@@ -80,98 +121,83 @@ function BookSide({
           <span className="text-right">Total</span>
         </div>
         <div className="space-y-1">
-          {levels.map((level, index) => {
-            const width = `${((level.total ?? 0) / maxTotal) * 100}%`;
-            return (
-              <div
-                className="relative overflow-hidden rounded-xl border border-transparent px-3 py-2"
-                key={`${accent}-${level.price}-${index.toString()}`}
-              >
-                <div
-                  className={cn(
-                    "absolute inset-y-0 right-0 rounded-xl border",
-                    barClassName,
-                  )}
-                  style={{ width }}
-                />
-                <div className="relative grid grid-cols-[1.2fr_1fr_1fr] gap-3 text-sm tabular-nums">
-                  <span className={cn("font-medium", priceClassName)}>
-                    {formatNumber(level.price, precision)}
-                  </span>
-                  <span className="text-right text-foreground">
-                    {formatNumber(level.size, 3)}
-                  </span>
-                  <span className="text-right text-muted-foreground">
-                    {formatNumber(level.total ?? 0, 3)}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+          {keyByOccurrence(levels, (level) => String(level.price)).map(
+            ({ item: level, key }) => (
+              <BookLevelRow
+                barClassName={barClassName}
+                key={key}
+                level={level}
+                precision={precision}
+                priceClassName={priceClassName}
+                width={`${((level.total ?? 0) / maxTotal) * 100}%`}
+              />
+            ),
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-export const OrderBook = ({
-  as: Heading = "h2",
-  asks,
-  bids,
-  className,
-  precision = 2,
-  ref: reference,
-  ...props
-}: OrderBookProps & { ref?: React.Ref<HTMLDivElement> }) => {
-  if (asks.length === 0 && bids.length === 0) {
-    return null;
-  }
+export const OrderBook = /* @__PURE__ */ named(
+  "OrderBook",
+  ({
+    as: Heading = "h2",
+    asks,
+    bids,
+    className,
+    precision = 2,
+    ref: reference,
+    ...props
+  }: OrderBookProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    if (asks.length === 0 && bids.length === 0) {
+      return null;
+    }
 
-  const askLevels = withCumulativeTotal(asks);
-  const bidLevels = withCumulativeTotal(bids);
-  const bestAsk = askLevels[0];
-  const bestBid = bidLevels[0];
-  const spread =
-    bestAsk && bestBid ? Math.max(bestAsk.price - bestBid.price, 0) : 0;
+    const askLevels = withCumulativeTotal(asks);
+    const bidLevels = withCumulativeTotal(bids);
+    const bestAsk = askLevels[0];
+    const bestBid = bidLevels[0];
+    const spread =
+      bestAsk && bestBid ? Math.max(bestAsk.price - bestBid.price, 0) : 0;
 
-  return (
-    <div
-      className={cn(
-        "rounded-2xl border border-border bg-card/80 p-4 shadow-sm",
-        className,
-      )}
-      ref={reference}
-      {...props}
-    >
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.28em] text-muted-foreground">
-            Level II
-          </p>
-          <Heading className="text-lg font-semibold text-foreground">
-            Order book
-          </Heading>
+    return (
+      <div
+        className={cn(
+          "rounded-2xl border border-border bg-card/80 p-4 shadow-sm",
+          className,
+        )}
+        ref={reference}
+        {...props}
+      >
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.28em] text-muted-foreground">
+              Level II
+            </p>
+            <Heading className="text-lg font-semibold text-foreground">
+              Order book
+            </Heading>
+          </div>
+          <div className="rounded-full border border-border bg-background/70 px-3 py-1 text-sm text-muted-foreground tabular-nums">
+            Spread {formatNumber(spread, precision)}
+          </div>
         </div>
-        <div className="rounded-full border border-border bg-background/70 px-3 py-1 text-sm text-muted-foreground tabular-nums">
-          Spread {formatNumber(spread, precision)}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <BookSide
+            accent="ask"
+            levels={askLevels}
+            precision={precision}
+            title="Asks"
+          />
+          <BookSide
+            accent="bid"
+            levels={bidLevels}
+            precision={precision}
+            title="Bids"
+          />
         </div>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <BookSide
-          accent="ask"
-          levels={askLevels}
-          precision={precision}
-          title="Asks"
-        />
-        <BookSide
-          accent="bid"
-          levels={bidLevels}
-          precision={precision}
-          title="Bids"
-        />
-      </div>
-    </div>
-  );
-};
-
-OrderBook.displayName = "OrderBook";
+    );
+  },
+);

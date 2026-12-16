@@ -1,10 +1,21 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ThemeToggle } from "./theme-toggle";
 
 test.describe("ThemeToggle Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<ThemeToggle />);
-    await expect(page).toHaveScreenshot("theme-toggle-default.png");
+    await mount(
+      <ThemeToggle
+        dict={{
+          theme: {
+            dark: "Dark",
+            light: "Light",
+            system: "System",
+            toggle_theme: "Toggle theme",
+          },
+        }}
+      />,
+    );
+    await expectRendered(page);
   });
 });

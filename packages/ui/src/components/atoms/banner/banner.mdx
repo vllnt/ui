@@ -36,6 +36,23 @@ import { Banner, BannerAction } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+Props: `BannerProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `dismissible` | `boolean` | No | `true` or `false` |
+| `dismissLabel` | `string` | No | - |
+| `icon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `id` | `string` | No | - |
+| `onDismiss` | `() => void` | No | Callback function |
+| `persistDismissal` | `boolean` | No | `true` or `false` |
+
+Also accepts all native `<div>` element props and the variant prop `variant`.
+
+{/* api-table:end */}
+
 ## Variants
 
 ### variant

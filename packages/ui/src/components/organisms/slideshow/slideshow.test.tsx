@@ -1,5 +1,8 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+import { FOCUS_RING } from "../../../lib/focus-ring";
 
 import { Slideshow, type SlideshowProps } from "./slideshow";
 
@@ -55,13 +58,54 @@ describe("Slideshow", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
+  it("gives the header, navigation and contents controls a focus ring", () => {
+    const { props, view } = renderSlideshow({
+      completedSections: new Set(["intro"]),
+      currentIndex: 1,
+    });
+
+    ["Open table of contents", "Exit", "Prev", "Next"].forEach((name) => {
+      expect(screen.getByRole("button", { name })).toHaveClass(
+        ...FOCUS_RING.split(" "),
+      );
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open table of contents" }),
+    );
+    const toc = within(screen.getByRole("dialog"));
+    [/^close$/i, /intro/i, /setup/i, /finish/i].forEach((name) => {
+      expect(toc.getByRole("button", { name })).toHaveClass(
+        ...FOCUS_RING.split(" "),
+      );
+    });
+    expect(
+      screen.getByRole("button", { name: "Close table of contents" }),
+    ).toHaveClass(...FOCUS_RING.split(" "));
+    fireEvent.click(toc.getByRole("button", { name: "Close" }));
+
+    view.rerender(<Slideshow {...props} currentIndex={2} />);
+    expect(screen.getByRole("button", { name: "Finish" })).toHaveClass(
+      ...FOCUS_RING.split(" "),
+    );
+  });
+
   it("opens the completion dialog before navigating an incomplete section", () => {
     const { props } = renderSlideshow();
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
     expect(
       screen.getByRole("dialog", { name: "Mark section as complete?" }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^done/i }));
+    const done = screen.getByRole("button", { name: /^done/i });
+    expect(done).toHaveClass(...FOCUS_RING.split(" "));
+    expect(screen.getByRole("button", { name: /^skip/i })).toHaveClass(
+      ...FOCUS_RING.split(" "),
+    );
+    expect(screen.getByRole("button", { name: "Close" })).toHaveClass(
+      "focus-visible:ring-2",
+      "focus-visible:ring-ring",
+    );
+    fireEvent.click(done);
     advanceNavigationTimer();
     expect(props.onToggleSection).toHaveBeenCalledWith("intro");
     expect(props.onNavigate).toHaveBeenCalledWith(1);
@@ -154,4 +198,48 @@ describe("Slideshow navigation timer", () => {
     fireEvent.click(close);
     expect(opener).toHaveFocus();
   });
+
+  it("closes the table of contents when the backdrop is clicked", () => {
+    renderSlideshow();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open table of contents" }),
+    );
+
+    const backdrop = screen.getByRole("dialog").previousElementSibling;
+    expect(backdrop).toHaveAttribute("aria-hidden", "true");
+    if (backdrop) fireEvent.click(backdrop);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <Slideshow
+        completedSections={new Set<string>()}
+        currentIndex={0}
+        labels={labels}
+        onComplete={vi.fn()}
+        onExit={vi.fn()}
+        onNavigate={vi.fn()}
+        onToggleSection={vi.fn()}
+        renderContent={(section: { title: string }) => (
+          <article>{section.title} body</article>
+        )}
+        sections={sections}
+        title="Tutorial"
+      />
+    ),
+    {
+      closeLabel: undefined,
+      closeTocLabel: undefined,
+      exitLabel: undefined,
+      finishLabel: undefined,
+      nextLabel: undefined,
+      openTocLabel: undefined,
+      prevLabel: undefined,
+      sectionsLabel: undefined,
+    },
+  );
 });

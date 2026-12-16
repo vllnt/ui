@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { StickyMetric } from "./sticky-metric";
 
 describe("StickyMetric", () => {
@@ -42,4 +44,19 @@ describe("StickyMetric", () => {
       "danger",
     );
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <StickyMetric
+        label="errs / min"
+        labels={labels}
+        value="14"
+        x={100}
+        y={50}
+      />
+    ),
+    { region: undefined },
+  );
 });

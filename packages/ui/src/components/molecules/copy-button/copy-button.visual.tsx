@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/experimental-ct-react";
-import type { Page } from "@playwright/test";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
+import type { Page } from "playwright/test";
 
 import {
   Dialog,
@@ -77,21 +78,25 @@ async function copyThenExpectPasted(page: Page, value: string): Promise<void> {
 test.describe("CopyButton Visual", () => {
   test("default", async ({ mount }) => {
     const component = await mount(<CopyButton value="EXAMPLE_API_KEY" />);
-    await expect(component).toHaveScreenshot("copy-button-default.png");
+    await expectRendered(component);
   });
 
   test("variant-inline", async ({ mount }) => {
     const component = await mount(
       <CopyButton value="usr_42" variant="inline" />,
     );
-    await expect(component).toHaveScreenshot("copy-button-variant-inline.png");
+    await expectRendered(component);
   });
 
   test("variant-button", async ({ mount }) => {
     const component = await mount(
-      <CopyButton label="Copy link" value="https://ui.vllnt.com" variant="button" />,
+      <CopyButton
+        label="Copy link"
+        value="https://ui.vllnt.com"
+        variant="button"
+      />,
     );
-    await expect(component).toHaveScreenshot("copy-button-variant-button.png");
+    await expectRendered(component);
   });
 
   test.describe("without the Clipboard API (plain http)", () => {
@@ -218,12 +223,14 @@ test.describe("CopyButton Visual", () => {
       const button = page.getByRole("button", { name: "Copy" });
 
       await button.hover();
-      await expect(tooltip).toHaveCount(1);
+      await expect(tooltip).toBeVisible();
       await button.click();
       await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
+      // Still over the button: the press keeps the tooltip closed until the
+      // pointer leaves. A closed tooltip is not in the page.
       await page.mouse.move(5, 5);
 
-      await expect(tooltip).toHaveCount(0);
+      await expect(tooltip).toBeHidden();
     });
 
     test("keeps the text the user selected on the page", async ({
@@ -282,14 +289,14 @@ test.describe("CopyButton Visual", () => {
       const button = page.getByRole("button", { name: "Copy" });
 
       await button.hover();
-      await expect(tooltip).toHaveCount(1);
+      await expect(tooltip).toBeVisible();
       await button.click();
       await page.mouse.move(5, 5);
-      await expect(tooltip).toHaveCount(0);
+      await expect(tooltip).toBeHidden();
       await expect(page.getByRole("button", { name: "Copy" })).toBeVisible();
 
       await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
-      await expect(tooltip).toHaveCount(0);
+      await expect(tooltip).toBeHidden();
     });
 
     test("gives keyboard focus back to the button after copying", async ({

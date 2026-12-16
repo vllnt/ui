@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { MultiSelectLasso } from "./multi-select-lasso";
 
@@ -16,8 +16,6 @@ test.describe("MultiSelectLasso Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "multi-select-lasso-default.png",
-    );
+    await expectRendered(component);
   });
 });

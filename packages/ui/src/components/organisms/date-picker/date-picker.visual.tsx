@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { DatePicker } from "./date-picker";
 
@@ -12,6 +12,6 @@ test.describe("DatePicker Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("date-picker-default.png");
+    await expectRendered(page);
   });
 });

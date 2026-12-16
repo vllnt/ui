@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Scrim, type ScrimLevel } from "./scrim";
 
@@ -17,12 +18,12 @@ function surface(level: ScrimLevel): React.JSX.Element {
 test.describe("Scrim Visual", () => {
   test("dim", async ({ mount, page }) => {
     await mount(surface("dim"));
-    await expect(page).toHaveScreenshot("scrim-dim.png");
+    await expectRendered(page);
   });
 
   test("strong", async ({ mount, page }) => {
     await mount(surface("strong"));
-    await expect(page).toHaveScreenshot("scrim-strong.png");
+    await expectRendered(page);
   });
 
   test("mobile 390", async ({ mount, page }) => {
@@ -38,7 +39,7 @@ test.describe("Scrim Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("scrim-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Tour } from "./tour";
 
@@ -16,6 +16,6 @@ test.describe("Tour Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("tour-default.png");
+    await expectRendered(page);
   });
 });

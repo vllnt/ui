@@ -44,10 +44,16 @@ const sections = [
 
 <Controls />
 
+{/* api-props:start */}
+
+Props: `SidebarProps`
+
+{/* api-props:end */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `sections` | `SidebarSection[]` | Yes | Array of `SidebarSection` objects |
-| `pathname` | `string` | No | Page marked as current. Defaults to the router pathname (`usePathname()`). Pass it when the visitor's URL differs from the route that renders, for example a prerendered locale or variant route. |
+| `pathname` | `string` | No | Page marked as current. Defaults to the adapter's `usePathname()`: the router's pathname under `UIProvider` (in Next.js, `NextAdapter`), or the browser URL after hydration with no provider. Pass it when the visitor's URL differs from the route that renders, for example a prerendered locale or variant route. |
 | `prefetch` | `boolean` | No | Set to `false` to stop the links from prefetching their pages. Left unset, each link keeps the router's default prefetching. |
 
 ## Type Definitions
@@ -56,6 +62,7 @@ const sections = [
 
 ```tsx
 type SidebarItem = {
+  current?: boolean
   href: string
   title: string
 }
@@ -63,6 +70,7 @@ type SidebarItem = {
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
+| `current` | `boolean` | No | `true` or `false` |
 | `href` | `string` | Yes | - |
 | `title` | `string` | Yes | - |
 
@@ -72,6 +80,8 @@ type SidebarItem = {
 type SidebarSection = {
   collapsible?: boolean
   defaultOpen?: boolean
+  family?: boolean
+  href?: string
   items: SidebarItem[]
   title?: string
 }
@@ -81,24 +91,8 @@ type SidebarSection = {
 | ----- | ---- | -------- | ----------- |
 | `collapsible` | `boolean` | No | `true` or `false` |
 | `defaultOpen` | `boolean` | No | `true` or `false` |
-| `items` | `SidebarItem[]` | Yes | Array of `SidebarItem` objects |
+| `family` | `boolean` | No | `true` or `false` |
+| `href` | `string` | No | - |
+| `items` | [`SidebarItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/sidebar/sidebar.tsx)`[]` | Yes | Array of `SidebarItem` objects |
 | `title` | `string` | No | - |
-
-### CollapsibleSectionProps
-
-```tsx
-type CollapsibleSectionProps = {
-  children: React.ReactNode
-  collapsible?: boolean
-  defaultOpen?: boolean
-  title: string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
-| `collapsible` | `boolean` | No | `true` or `false` |
-| `defaultOpen` | `boolean` | No | `true` or `false` |
-| `title` | `string` | Yes | - |
 

@@ -1,13 +1,8 @@
-import { resolve } from "node:path";
+import { availableParallelism } from "node:os";
 
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  resolve: {
-    alias: {
-      "@": resolve(__dirname, "./src"),
-    },
-  },
   test: {
     coverage: {
       exclude: [
@@ -26,8 +21,14 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     include: ["src/**/*.test.{ts,tsx}", "eslint-rules/**/*.test.js"],
-    // Shared dev hosts: keep test parallelism low.
-    maxWorkers: 2,
+    // Shared dev hosts: keep test parallelism low. CI runners are not
+    // shared, so use every core there.
+    maxWorkers: process.env.CI ? availableParallelism() : 2,
     setupFiles: ["./src/test-setup.ts"],
+    typecheck: {
+      enabled: true,
+      include: ["src/**/*.test-d.{ts,tsx}"],
+      tsconfig: "./tsconfig.typecheck.json",
+    },
   },
 });

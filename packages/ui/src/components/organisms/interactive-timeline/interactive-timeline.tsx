@@ -15,13 +15,33 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { clamp } from "../../../lib/clamp";
+import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
+import { useHoverDismiss } from "../../../lib/use-hover-dismiss";
+import { useMounted } from "../../../lib/use-mounted";
 import { cn } from "../../../lib/utils";
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 32;
 const ZOOM_STEP = 2;
 const MS_PER_DAY = 86_400_000;
+const MS_PER_HOUR = 3_600_000;
 const TICK_TARGET_PX = 120;
+/**
+ * Caps the regular ticks the axis aims for, so a wide, zoomed axis draws at
+ * most ~770 labels once a rounded-down step adds ticks (#1020).
+ */
+const MAX_TICK_TARGET = 512;
+/** Closest two centred labels may sit: `JAN 01, 2024` is ~75 px. */
+const MIN_TICK_GAP_PX = 80;
+/** Characters in an en-US label, `JAN 01, 2024`, which needs {@link MIN_TICK_GAP_PX}. */
+const EN_US_LABEL_CHARS = 12;
+/** One date per month: month names set how long a label gets. */
+const SAMPLE_LABEL_DATES = Array.from(
+  { length: 12 },
+  (_, month) => new Date(2024, month, 28),
+);
 
 /**
  * Color theme for tracks and event categories.
@@ -194,7 +214,7 @@ type TimelineCtx = {
   zoomOut: () => void;
 };
 
-const TimelineContext = createContext<null | TimelineCtx>(null);
+const TimelineContext = /* @__PURE__ */ createContext<null | TimelineCtx>(null);
 
 function useTimelineContext(): TimelineCtx {
   const ctx = use(TimelineContext);
@@ -204,47 +224,140 @@ function useTimelineContext(): TimelineCtx {
   return ctx;
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
-
 function dateToOffset(date: Date, start: number, span: number): number {
   if (span <= 0) return 0;
   return (date.getTime() - start) / span;
 }
 
-function formatDate(date: Date): string {
-  return date.toLocaleDateString(undefined, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+};
+
+/**
+ * Fixed en-US locale in the runtime's own time zone: it prints the same text
+ * on the server and during hydration, so the axis never mismatches. A fixed
+ * UTC zone would shift dates built as `new Date(y, m, d)` by a day east of UTC.
+ */
+const HYDRATION_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", DATE_OPTIONS);
+
+function formatViewerDate(date: Date): string {
+  return date.toLocaleDateString(undefined, DATE_OPTIONS);
+}
+
+function formatHydrationDate(date: Date): string {
+  // react-doctor-disable-next-line react-doctor/no-locale-format-in-render -- explicit en-US locale; the time zone stays the runtime's on purpose (see HYDRATION_DATE_FORMATTER)
+  return HYDRATION_DATE_FORMATTER.format(date);
+}
+
+/** en-US until mount, then the viewer's own locale. */
+function useDateFormatter(): (date: Date) => string {
+  return useMounted() ? formatViewerDate : formatHydrationDate;
+}
+
+/** Hangul and CJK characters, which render about twice as wide as Latin ones. */
+const WIDE_CHARACTERS = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿＀-｠]/gu;
+
+/** A label's length in Latin-width characters: wide characters count twice. */
+function labelWidthChars(label: string): number {
+  return label.length + (label.match(WIDE_CHARACTERS)?.length ?? 0);
+}
+
+/**
+ * Space one axis label needs, from its longest month: ~6.3 px per character
+ * plus a margin, and never under {@link MIN_TICK_GAP_PX}. A pt-BR label,
+ * `01 DE JAN. DE 2024`, gets 120 px; a ko-KR one, `2024년 12월 28일`, gets
+ * 107 px (#1020).
+ */
+function labelGapPx(formatDate: (date: Date) => string): number {
+  const chars = Math.max(
+    ...SAMPLE_LABEL_DATES.map((date) => labelWidthChars(formatDate(date))),
+  );
+  return Math.max(
+    MIN_TICK_GAP_PX,
+    Math.ceil((chars * MIN_TICK_GAP_PX) / EN_US_LABEL_CHARS),
+  );
 }
 
 function dayCount(start: number, end: number): number {
   return Math.max(1, Math.round((end - start) / MS_PER_DAY));
 }
 
+/**
+ * Adds calendar days in local time, so a tick keeps its clock time across a
+ * DST change instead of landing at 23:00 the day before (#1014).
+ */
+function addLocalDays(time: number, days: number): number {
+  const date = new Date(time);
+  date.setDate(date.getDate() + days);
+  return date.getTime();
+}
+
+/**
+ * Ends the ticks, which begin at the start, with `end`. The start and end
+ * labels align their outer edge to the axis edge and take a whole label
+ * width, so it drops the ticks closer than 1.5 label gaps to either one, or
+ * on the same day as `end`. When `end` sits under two label gaps from the
+ * start, the axis shows the start alone (#1014, #1020).
+ */
+function withEdgeTicks(
+  steps: number[],
+  end: number,
+  labelGapMs: number,
+): number[] {
+  const [start = end, ...rest] = steps;
+  const endDay = new Date(end).toDateString();
+  if (
+    end - start < 2 * labelGapMs ||
+    new Date(start).toDateString() === endDay
+  ) {
+    return [start];
+  }
+  const edgeGap = 1.5 * labelGapMs;
+  const inner = rest.filter(
+    (time) =>
+      time - start >= edgeGap &&
+      end - time >= edgeGap &&
+      new Date(time).toDateString() !== endDay,
+  );
+  return [start, ...inner, end];
+}
+
+/**
+ * Axis ticks a whole number of calendar days apart, at least `labelPx` even
+ * over a 23-hour DST day. Steps on until a tick reaches `end`: the count
+ * allows for a rounded-down step and for an `end` up to a day past the
+ * rounded day count (#1020). Stops there: later steps would repeat the same
+ * date and React key (#991).
+ */
 function buildTicks(
   start: number,
   end: number,
-  containerWidth: number,
+  { containerWidth, labelPx }: { containerWidth: number; labelPx: number },
 ): { date: Date; offset: number }[] {
-  if (containerWidth <= 0) return [];
-  const targetCount = Math.max(2, Math.floor(containerWidth / TICK_TARGET_PX));
   const span = end - start;
-  if (span <= 0) return [];
+  if (containerWidth <= 0 || span <= 0) return [];
+  const targetCount = Math.min(
+    MAX_TICK_TARGET,
+    Math.max(2, Math.floor(containerWidth / TICK_TARGET_PX)),
+  );
   const totalDays = dayCount(start, end);
-  const stepDays = Math.max(1, Math.round(totalDays / (targetCount - 1)));
-  const stepMs = stepDays * MS_PER_DAY;
-  return Array.from({ length: targetCount }).map((_, index) => {
-    const time = start + stepMs * index;
-    const clamped = Math.min(time, end);
-    return {
-      date: new Date(clamped),
-      offset: (clamped - start) / span,
-    };
-  });
+  const labelGapMs = labelPx * (span / containerWidth);
+  const stepDays = Math.max(
+    Math.round(totalDays / (targetCount - 1)),
+    Math.ceil((labelGapMs + MS_PER_HOUR) / MS_PER_DAY),
+  );
+  const steps = Array.from(
+    { length: Math.ceil(totalDays / stepDays) + 2 },
+    (_, index) => addLocalDays(start, stepDays * index),
+  );
+  const endIndex = steps.findIndex((time) => time >= end);
+  const times = withEdgeTicks(steps.slice(0, endIndex), end, labelGapMs);
+  return times.map((time) => ({
+    date: new Date(time),
+    offset: (time - start) / span,
+  }));
 }
 
 function resolveEventColor(
@@ -271,6 +384,8 @@ type AxisProps = {
 };
 
 function Axis({ endTime, startTime, ticks }: AxisProps): ReactNode {
+  const formatDate = useDateFormatter();
+
   return (
     <div
       aria-hidden="true"
@@ -278,9 +393,13 @@ function Axis({ endTime, startTime, ticks }: AxisProps): ReactNode {
       data-end={endTime}
       data-start={startTime}
     >
-      {ticks.map((tick) => (
+      {ticks.map((tick, index) => (
         <span
-          className="absolute top-1 -translate-x-1/2 whitespace-nowrap"
+          className={cn(
+            "absolute top-1 -translate-x-1/2 whitespace-nowrap",
+            index === 0 && "translate-x-0",
+            index > 0 && index === ticks.length - 1 && "-translate-x-full",
+          )}
           key={tick.date.getTime()}
           style={{ left: `${(tick.offset * 100).toString()}%` }}
         >
@@ -296,25 +415,58 @@ type TodayMarkerProps = {
   startTime: number;
 };
 
+/** How often a mounted today marker re-reads the clock. */
+const NOW_TICK_MS = 60_000;
+
+/**
+ * The clock for `useSyncExternalStore`. React calls `getSnapshot` more than
+ * once per render and needs the same value, so `getNow` caches one reading.
+ * A timer refreshes it while any marker listens, and the last unsubscribe
+ * clears it, so the next mount reads the clock again.
+ */
+let clientNow: number | undefined;
+let nowTimer: ReturnType<typeof setInterval> | undefined;
+const nowListeners = new Set<() => void>();
+
 function getNow(): number {
-  return Date.now();
+  clientNow ??= Date.now();
+  return clientNow;
 }
 
-function noopUnsubscribe(): void {
-  return;
+function getServerNow(): null {
+  return null;
 }
 
-function emptySubscribe(): () => void {
-  return noopUnsubscribe;
+function tickNow(): void {
+  clientNow = Date.now();
+  nowListeners.forEach((listener) => {
+    listener();
+  });
 }
 
-function useNow(): number {
-  return useSyncExternalStore(emptySubscribe, getNow, getNow);
+function subscribeNow(listener: () => void): () => void {
+  nowListeners.add(listener);
+  nowTimer ??= setInterval(tickNow, NOW_TICK_MS);
+  return () => {
+    nowListeners.delete(listener);
+    if (nowListeners.size > 0) return;
+    clearInterval(nowTimer);
+    nowTimer = undefined;
+    clientNow = undefined;
+  };
+}
+
+/**
+ * The current time on the client, or `null` during SSR and hydration so the
+ * server HTML never carries a clock value the client would disagree with.
+ */
+function useNow(): null | number {
+  return useSyncExternalStore(subscribeNow, getNow, getServerNow);
 }
 
 function TodayMarker({ endTime, startTime }: TodayMarkerProps): ReactNode {
   const now = useNow();
-  if (now < startTime || now > endTime) return null;
+  if (now === null || now < startTime || now > endTime) return null;
   const offset = (now - startTime) / (endTime - startTime);
   return (
     <div
@@ -370,14 +522,25 @@ function eventGeometry(
 }
 
 type EventTooltipProps = {
+  /** Escape hid it: it waits for the pointer or focus to come back. */
+  dismissed: boolean;
   event: InteractiveTimelineEvent;
   tooltipId: string;
 };
 
-function EventTooltip({ event, tooltipId }: EventTooltipProps): ReactNode {
+function EventTooltip({
+  dismissed,
+  event,
+  tooltipId,
+}: EventTooltipProps): ReactNode {
+  const formatDate = useDateFormatter();
+
   return (
     <span
-      className="pointer-events-none absolute left-1/2 top-5 hidden -translate-x-1/2 whitespace-nowrap rounded border bg-popover px-2 py-1 text-[11px] font-medium text-popover-foreground shadow-md group-hover:block group-focus-visible:block"
+      className={cn(
+        "pointer-events-none absolute left-1/2 top-5 hidden -translate-x-1/2 whitespace-nowrap rounded border bg-popover px-2 py-1 text-[11px] font-medium text-popover-foreground shadow-md",
+        !dismissed && "group-hover:block group-focus-visible:block",
+      )}
       id={tooltipId}
       role="tooltip"
     >
@@ -404,6 +567,7 @@ function EventNode({
   startTime,
   tracks,
 }: EventNodeProps): ReactNode {
+  const { dismissed, triggerProps } = useHoverDismiss<HTMLButtonElement>();
   const color = resolveEventColor(event, tracks, categories);
   const palette = COLOR_PALETTE[color];
   const { isDuration, left, visible, width } = eventGeometry(
@@ -440,6 +604,7 @@ function EventNode({
         width: isDuration ? `${(width * 100).toString()}%` : undefined,
       }}
       type="button"
+      {...triggerProps}
     >
       {isDuration ? (
         <span
@@ -458,7 +623,7 @@ function EventNode({
           )}
         />
       )}
-      <EventTooltip event={event} tooltipId={tooltipId} />
+      <EventTooltip dismissed={dismissed} event={event} tooltipId={tooltipId} />
     </button>
   );
 }
@@ -618,9 +783,15 @@ function ScrollArea({
   const { containerWidth, handleRef, ref } = useMeasuredScrollArea();
   const dragHandlers = useScrollDrag(ref);
   const innerWidth = `${(zoom * 100).toString()}%`;
+  const formatDate = useDateFormatter();
+  const labelPx = useMemo(() => labelGapPx(formatDate), [formatDate]);
   const ticks = useMemo(
-    () => buildTicks(startTime, endTime, containerWidth * zoom),
-    [containerWidth, endTime, startTime, zoom],
+    () =>
+      buildTicks(startTime, endTime, {
+        containerWidth: containerWidth * zoom,
+        labelPx,
+      }),
+    [containerWidth, endTime, labelPx, startTime, zoom],
   );
 
   return (
@@ -665,87 +836,93 @@ function ScrollArea({
  *
  * @public
  */
-export const InteractiveTimelineToolbar = ({
-  children,
-  className,
-  ref,
-  ...rest
-}: ComponentPropsWithoutRef<"div"> & { ref?: React.Ref<HTMLDivElement> }) => (
-  <div
-    className={cn(
-      "flex flex-wrap items-center gap-2 border-b border-border bg-muted/30 px-3 py-2",
-      className,
-    )}
-    ref={ref}
-    role="toolbar"
-    {...rest}
-  >
-    {children}
-  </div>
+export const InteractiveTimelineToolbar = /* @__PURE__ */ named(
+  "InteractiveTimelineToolbar",
+  ({
+    children,
+    className,
+    ref,
+    ...rest
+  }: ComponentPropsWithoutRef<"div"> & { ref?: React.Ref<HTMLDivElement> }) => (
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-2 border-b border-border bg-muted/30 px-3 py-2",
+        className,
+      )}
+      ref={ref}
+      role="toolbar"
+      {...rest}
+    >
+      {children}
+    </div>
+  ),
 );
-InteractiveTimelineToolbar.displayName = "InteractiveTimelineToolbar";
 
 /**
  * Zoom-in button. Doubles the zoom factor up to a max.
  *
  * @public
  */
-export const InteractiveTimelineZoomIn = ({
-  className,
-  ref,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
-  ref?: React.Ref<HTMLButtonElement>;
-}) => {
-  const { labels, zoomIn } = useTimelineContext();
-  return (
-    <button
-      aria-label={labels.zoomIn}
-      className={cn(
-        "inline-flex size-8 items-center justify-center rounded-md border border-border bg-background text-sm font-medium hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        className,
-      )}
-      onClick={zoomIn}
-      ref={ref}
-      type="button"
-      {...rest}
-    >
-      <span aria-hidden="true">+</span>
-    </button>
-  );
-};
-InteractiveTimelineZoomIn.displayName = "InteractiveTimelineZoomIn";
+export const InteractiveTimelineZoomIn = /* @__PURE__ */ named(
+  "InteractiveTimelineZoomIn",
+  ({
+    className,
+    ref,
+    ...rest
+  }: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
+    ref?: React.Ref<HTMLButtonElement>;
+  }) => {
+    const { labels, zoomIn } = useTimelineContext();
+    return (
+      <button
+        aria-label={labels.zoomIn}
+        className={cn(
+          "inline-flex size-8 items-center justify-center rounded-md border border-border bg-background text-sm font-medium hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          className,
+        )}
+        onClick={zoomIn}
+        ref={ref}
+        type="button"
+        {...rest}
+      >
+        <span aria-hidden="true">+</span>
+      </button>
+    );
+  },
+);
 
 /**
  * Zoom-out button.
  *
  * @public
  */
-export const InteractiveTimelineZoomOut = ({
-  className,
-  ref,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
-  ref?: React.Ref<HTMLButtonElement>;
-}) => {
-  const { labels, zoomOut } = useTimelineContext();
-  return (
-    <button
-      aria-label={labels.zoomOut}
-      className={cn(
-        "inline-flex size-8 items-center justify-center rounded-md border border-border bg-background text-sm font-medium hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        className,
-      )}
-      onClick={zoomOut}
-      ref={ref}
-      type="button"
-      {...rest}
-    >
-      <span aria-hidden="true">−</span>
-    </button>
-  );
-};
-InteractiveTimelineZoomOut.displayName = "InteractiveTimelineZoomOut";
+export const InteractiveTimelineZoomOut = /* @__PURE__ */ named(
+  "InteractiveTimelineZoomOut",
+  ({
+    className,
+    ref,
+    ...rest
+  }: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
+    ref?: React.Ref<HTMLButtonElement>;
+  }) => {
+    const { labels, zoomOut } = useTimelineContext();
+    return (
+      <button
+        aria-label={labels.zoomOut}
+        className={cn(
+          "inline-flex size-8 items-center justify-center rounded-md border border-border bg-background text-sm font-medium hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          className,
+        )}
+        onClick={zoomOut}
+        ref={ref}
+        type="button"
+        {...rest}
+      >
+        <span aria-hidden="true">−</span>
+      </button>
+    );
+  },
+);
 
 /**
  * Today button. Centers the view on `Date.now()` if it falls inside the
@@ -753,32 +930,34 @@ InteractiveTimelineZoomOut.displayName = "InteractiveTimelineZoomOut";
  *
  * @public
  */
-export const InteractiveTimelineToday = ({
-  children,
-  className,
-  ref,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
-  ref?: React.Ref<HTMLButtonElement>;
-}) => {
-  const { centerToday, labels } = useTimelineContext();
-  return (
-    <button
-      aria-label={labels.today}
-      className={cn(
-        "inline-flex h-8 items-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        className,
-      )}
-      onClick={centerToday}
-      ref={ref}
-      type="button"
-      {...rest}
-    >
-      {children ?? "Today"}
-    </button>
-  );
-};
-InteractiveTimelineToday.displayName = "InteractiveTimelineToday";
+export const InteractiveTimelineToday = /* @__PURE__ */ named(
+  "InteractiveTimelineToday",
+  ({
+    children,
+    className,
+    ref,
+    ...rest
+  }: Omit<ComponentPropsWithoutRef<"button">, "type"> & {
+    ref?: React.Ref<HTMLButtonElement>;
+  }) => {
+    const { centerToday, labels } = useTimelineContext();
+    return (
+      <button
+        aria-label={labels.today}
+        className={cn(
+          "inline-flex h-8 items-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          className,
+        )}
+        onClick={centerToday}
+        ref={ref}
+        type="button"
+        {...rest}
+      >
+        {children ?? "Today"}
+      </button>
+    );
+  },
+);
 
 /**
  * Category filter chips. Toggles visibility of events by category.
@@ -789,45 +968,47 @@ export type InteractiveTimelineFilterProps = {
   categories: InteractiveTimelineCategory[];
 } & Omit<ComponentPropsWithoutRef<"div">, "children">;
 
-export const InteractiveTimelineFilter = ({
-  categories,
-  className,
-  ref,
-  ...rest
-}: InteractiveTimelineFilterProps & { ref?: React.Ref<HTMLDivElement> }) => {
-  const { toggleCategory, visibleCategories } = useTimelineContext();
-  return (
-    <div
-      className={cn("flex flex-wrap items-center gap-1.5", className)}
-      ref={ref}
-      role="group"
-      {...rest}
-    >
-      {categories.map((category) => {
-        const active = visibleCategories.has(category.id);
-        const palette = COLOR_PALETTE[category.color ?? "neutral"];
-        return (
-          <button
-            aria-pressed={active}
-            className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
-              active ? palette.chipActive : palette.chip,
-            )}
-            data-category-id={category.id}
-            key={category.id}
-            onClick={() => {
-              toggleCategory(category.id);
-            }}
-            type="button"
-          >
-            {category.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-};
-InteractiveTimelineFilter.displayName = "InteractiveTimelineFilter";
+export const InteractiveTimelineFilter = /* @__PURE__ */ named(
+  "InteractiveTimelineFilter",
+  ({
+    categories,
+    className,
+    ref,
+    ...rest
+  }: InteractiveTimelineFilterProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    const { toggleCategory, visibleCategories } = useTimelineContext();
+    return (
+      <div
+        className={cn("flex flex-wrap items-center gap-1.5", className)}
+        ref={ref}
+        role="group"
+        {...rest}
+      >
+        {categories.map((category) => {
+          const active = visibleCategories.has(category.id);
+          const palette = COLOR_PALETTE[category.color ?? "neutral"];
+          return (
+            <button
+              aria-pressed={active}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
+                active ? palette.chipActive : palette.chip,
+              )}
+              data-category-id={category.id}
+              key={category.id}
+              onClick={() => {
+                toggleCategory(category.id);
+              }}
+              type="button"
+            >
+              {category.label}
+            </button>
+          );
+        })}
+      </div>
+    );
+  },
+);
 
 const FALLBACK_TRACK: InteractiveTimelineTrack = {
   color: "neutral",
@@ -903,7 +1084,7 @@ function useTimelineFrame(arguments_: {
       ? trackProperty
       : [FALLBACK_TRACK];
   const resolvedLabels = useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labels }),
+    () => resolveLabels(DEFAULT_LABELS, labels),
     [labels],
   );
   return {
@@ -1033,81 +1214,83 @@ function useTimelineFilter(
  *
  * @public
  */
-export const InteractiveTimeline = (props: InteractiveTimelineProps) => {
-  const {
-    categories = [],
-    children,
-    className,
-    endDate,
-    events = [],
-    labels,
-    onEventClick = noop,
-    ref,
-    startDate,
-    tracks: trackProperty,
-    ...rest
-  } = props;
+export const InteractiveTimeline = /* @__PURE__ */ named(
+  "InteractiveTimeline",
+  (props: InteractiveTimelineProps) => {
+    const {
+      categories = [],
+      children,
+      className,
+      endDate,
+      events = [],
+      labels,
+      onEventClick = noop,
+      ref,
+      startDate,
+      tracks: trackProperty,
+      ...rest
+    } = props;
 
-  const { endTime, resolvedLabels, startTime, tracks } = useTimelineFrame({
-    endDate,
-    labels,
-    startDate,
-    trackProperty,
-  });
-  const scrollerId = useId();
+    const { endTime, resolvedLabels, startTime, tracks } = useTimelineFrame({
+      endDate,
+      labels,
+      startDate,
+      trackProperty,
+    });
+    const scrollerId = useId();
 
-  const [zoom, setZoom] = useState<number>(1);
+    const [zoom, setZoom] = useState<number>(1);
 
-  const { filteredEvents, toggleCategory, visibleCategories } =
-    useTimelineFilter(categories, events);
+    const { filteredEvents, toggleCategory, visibleCategories } =
+      useTimelineFilter(categories, events);
 
-  const { centerToday, zoomIn, zoomOut } = useToolbarHandlers({
-    endTime,
-    scrollerId,
-    setZoom,
-    startTime,
-    zoom,
-  });
+    const { centerToday, zoomIn, zoomOut } = useToolbarHandlers({
+      endTime,
+      scrollerId,
+      setZoom,
+      startTime,
+      zoom,
+    });
 
-  const { handleSelect, selectedId } = useEventSelection(onEventClick);
+    const { handleSelect, selectedId } = useEventSelection(onEventClick);
 
-  const ctx = useTimelineContextValue({
-    centerToday,
-    labels: resolvedLabels,
-    toggleCategory,
-    visibleCategories,
-    zoom,
-    zoomIn,
-    zoomOut,
-  });
+    const ctx = useTimelineContextValue({
+      centerToday,
+      labels: resolvedLabels,
+      toggleCategory,
+      visibleCategories,
+      zoom,
+      zoomIn,
+      zoomOut,
+    });
 
-  return (
-    <TimelineContext.Provider value={ctx}>
-      <section
-        aria-label={resolvedLabels.region}
-        className={cn(
-          "flex w-full flex-col overflow-hidden rounded-2xl border bg-background text-foreground",
-          className,
-        )}
-        ref={ref}
-        {...rest}
-      >
-        {children}
-        <div id={scrollerId}>
-          <ScrollArea
-            categories={categories}
-            endTime={endTime}
-            events={filteredEvents}
-            onSelect={handleSelect}
-            scrollerId={scrollerId}
-            selectedId={selectedId}
-            startTime={startTime}
-            tracks={tracks}
-            zoom={zoom}
-          />
-        </div>
-      </section>
-    </TimelineContext.Provider>
-  );
-};
-InteractiveTimeline.displayName = "InteractiveTimeline";
+    return (
+      <TimelineContext.Provider value={ctx}>
+        <section
+          aria-label={resolvedLabels.region}
+          className={cn(
+            "flex w-full flex-col overflow-hidden rounded-2xl border bg-background text-foreground",
+            className,
+          )}
+          ref={ref}
+          {...rest}
+        >
+          {children}
+          <div id={scrollerId}>
+            <ScrollArea
+              categories={categories}
+              endTime={endTime}
+              events={filteredEvents}
+              onSelect={handleSelect}
+              scrollerId={scrollerId}
+              selectedId={selectedId}
+              startTime={startTime}
+              tracks={tracks}
+              zoom={zoom}
+            />
+          </div>
+        </section>
+      </TimelineContext.Provider>
+    );
+  },
+);

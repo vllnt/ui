@@ -1,7 +1,16 @@
 "use client";
 
-import { type ComponentPropsWithoutRef, type ReactNode, useMemo } from "react";
+import {
+  type ComponentPropsWithoutRef,
+  type CSSProperties,
+  type ReactNode,
+  useMemo,
+} from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
+import { formatEraYear, yearToPercent } from "../../../lib/timeline-year";
 import { cn } from "../../../lib/utils";
 
 const DEFAULT_TICK_COUNT = 8;
@@ -169,21 +178,6 @@ export type HistoricTimelineProps = {
   tickCount?: number;
 } & ComponentPropsWithoutRef<"section">;
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
-
-function formatYear(year: number): string {
-  if (year < 0) return `${Math.abs(year).toString()} BCE`;
-  return `${year.toString()} CE`;
-}
-
-function yearToPercent(year: number, start: number, end: number): number {
-  const span = end - start;
-  if (span <= 0) return 0;
-  return clamp(((year - start) / span) * 100, 0, 100);
-}
-
 function buildTicks(
   start: number,
   end: number,
@@ -196,7 +190,7 @@ function buildTicks(
   return Array.from({ length: safeCount }).map((_, index) => {
     const year = Math.round(start + step * index);
     return {
-      label: formatYear(year),
+      label: formatEraYear(year),
       offset: yearToPercent(year, start, end),
     };
   });
@@ -330,7 +324,7 @@ function PeriodLane({
           <div
             aria-label={
               titleText
-                ? `${titleText}, ${formatYear(period.startYear)} – ${formatYear(period.endYear)}`
+                ? `${titleText}, ${formatEraYear(period.startYear)} – ${formatEraYear(period.endYear)}`
                 : undefined
             }
             className={cn(
@@ -359,6 +353,10 @@ type EventMarkerProps = {
   startYear: number;
 };
 
+/**
+ * Keep the link and date in the original label box. Paint the shared shadow
+ * on a fixed-size box at the marker so even a wrapped title cannot clip it.
+ */
 function EventMarker({
   categories,
   endYear,
@@ -366,20 +364,20 @@ function EventMarker({
   startYear,
 }: EventMarkerProps): ReactNode {
   if (event.year < startYear || event.year > endYear) return null;
-  const left = yearToPercent(event.year, startYear, endYear);
+  const year = yearToPercent(event.year, startYear, endYear).toString();
   const color = resolveCategoryColor(event.category, categories);
   const palette = COLOR_PALETTE[color];
   const titleText = typeof event.title === "string" ? event.title : "";
   const ariaLabel = titleText
-    ? `${titleText}, ${formatYear(event.year)}`
+    ? `${titleText}, ${formatEraYear(event.year)}`
     : undefined;
   return (
     <div
       aria-label={ariaLabel}
-      className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+      className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 has-[:focus-visible]:z-20"
       data-event-id={event.id}
       data-event-year={event.year}
-      style={{ left: `${left.toString()}%` }}
+      style={{ "--x": `${year}cqw`, left: `${year}%` } as CSSProperties}
     >
       <div
         aria-hidden="true"
@@ -388,21 +386,25 @@ function EventMarker({
           palette.marker,
         )}
       />
-      <div className="absolute left-1/2 top-4 w-44 -translate-x-1/2 text-center">
+      <div className="absolute left-1/2 top-4 w-44 -translate-x-1/2 text-center text-foreground">
         {event.href ? (
           <a
-            className="block truncate text-xs font-medium text-foreground underline-offset-4 hover:underline"
+            className={
+              "block truncate text-xs font-medium underline-offset-4 hover:underline " +
+              "focus-visible:[box-shadow:none] after:pointer-events-none after:absolute after:-top-4 after:size-3 " +
+              "after:left-[calc(50%+clamp(4px-var(--x),theme(spacing.3)/-2,100cqw-4px-theme(spacing.3)-var(--x)))] " +
+              "[--r:var(--tw-ring-offset-shadow),var(--tw-ring-shadow)] after:[box-shadow:var(--r)] " +
+              FOCUS_RING
+            }
             href={event.href}
           >
             {event.title}
           </a>
         ) : (
-          <p className="truncate text-xs font-medium text-foreground">
-            {event.title}
-          </p>
+          <p className="truncate text-xs font-medium">{event.title}</p>
         )}
         <p className="truncate text-[10px] text-muted-foreground">
-          {formatYear(event.year)}
+          {formatEraYear(event.year)}
           {event.description ? <span> · {event.description}</span> : null}
         </p>
       </div>
@@ -424,7 +426,7 @@ function EventLane({
   startYear,
 }: EventLaneProps): ReactNode {
   return (
-    <div className="relative h-20">
+    <div className="relative h-20 [container-type:inline-size]">
       <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
       {events.map((event) => (
         <EventMarker
@@ -497,60 +499,62 @@ function Legend({ categories }: LegendProps): ReactNode {
  *
  * @public
  */
-export const HistoricTimeline = ({
-  ref,
-  ...props
-}: HistoricTimelineProps & { ref?: React.Ref<HTMLElement> }) => {
-  const {
-    categories = [],
-    className,
-    endYear,
-    eras = [],
-    events = [],
-    labels,
-    periods = [],
-    startYear,
-    tickCount = DEFAULT_TICK_COUNT,
-    ...rest
-  } = props;
-  const resolvedLabels = useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labels }),
-    [labels],
-  );
-  const ticks = useMemo(
-    () => buildTicks(startYear, endYear, tickCount),
-    [endYear, startYear, tickCount],
-  );
+export const HistoricTimeline = /* @__PURE__ */ named(
+  "HistoricTimeline",
+  ({
+    ref,
+    ...props
+  }: HistoricTimelineProps & { ref?: React.Ref<HTMLElement> }) => {
+    const {
+      categories = [],
+      className,
+      endYear,
+      eras = [],
+      events = [],
+      labels,
+      periods = [],
+      startYear,
+      tickCount = DEFAULT_TICK_COUNT,
+      ...rest
+    } = props;
+    const resolvedLabels = useMemo(
+      () => resolveLabels(DEFAULT_LABELS, labels),
+      [labels],
+    );
+    const ticks = useMemo(
+      () => buildTicks(startYear, endYear, tickCount),
+      [endYear, startYear, tickCount],
+    );
 
-  return (
-    <section
-      aria-label={resolvedLabels.region}
-      className={cn(
-        "flex w-full flex-col overflow-hidden rounded-2xl border bg-background text-foreground",
-        className,
-      )}
-      ref={ref}
-      {...rest}
-    >
-      <Axis ticks={ticks} />
-      <EraLabels endYear={endYear} eras={eras} startYear={startYear} />
-      <PeriodLane
-        categories={categories}
-        endYear={endYear}
-        periods={periods}
-        startYear={startYear}
-      />
-      <div className="relative">
-        <EraBands endYear={endYear} eras={eras} startYear={startYear} />
-        <EventLane
+    return (
+      <section
+        aria-label={resolvedLabels.region}
+        className={cn(
+          "flex w-full flex-col overflow-clip rounded-2xl border bg-background text-foreground",
+          className,
+        )}
+        ref={ref}
+        {...rest}
+      >
+        <Axis ticks={ticks} />
+        <EraLabels endYear={endYear} eras={eras} startYear={startYear} />
+        <PeriodLane
           categories={categories}
           endYear={endYear}
-          events={events}
+          periods={periods}
           startYear={startYear}
         />
-      </div>
-      <Legend categories={categories} />
-    </section>
-  );
-};
-HistoricTimeline.displayName = "HistoricTimeline";
+        <div className="relative">
+          <EraBands endYear={endYear} eras={eras} startYear={startYear} />
+          <EventLane
+            categories={categories}
+            endYear={endYear}
+            events={events}
+            startYear={startYear}
+          />
+        </div>
+        <Legend categories={categories} />
+      </section>
+    );
+  },
+);

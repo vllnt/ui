@@ -25,8 +25,11 @@ import { StatusBoard } from '@vllnt/ui'
 
 ```tsx
 <StatusBoard
-  services={services}
-  incidents={openIncidents}
+  title="Services"
+  items={[
+    { label: "API", status: "healthy" },
+    { label: "Queue", status: "warning", description: "Backlog above 1k jobs" },
+  ]}
 />
 ```
 
@@ -35,6 +38,22 @@ import { StatusBoard } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `StatusBoardProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `columns` | `2 \| 3 \| 4` | No | `2` or `3` or `4` |
+| `description` | `string` | No | - |
+| `items` | [`StatusBoardItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/status-board/status-board.tsx)`[]` | Yes | Array of `StatusBoardItem` objects |
+| `title` | `string` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
 
 ## Notes
 

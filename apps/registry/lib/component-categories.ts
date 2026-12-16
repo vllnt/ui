@@ -58,9 +58,10 @@ function groupComponentsByCategory(
     return accumulator;
   }, new Map<ComponentCategory, { name: string; title: string }[]>());
 
+  const knownCategories = new Set(categoryOrder);
   const orderedCategories = [
     ...categoryOrder.filter((cat) => grouped.has(cat)),
-    ...[...grouped.keys()].filter((cat) => !categoryOrder.includes(cat)),
+    ...[...grouped.keys()].filter((cat) => !knownCategories.has(cat)),
   ];
 
   return orderedCategories.map((category) => ({
@@ -71,6 +72,16 @@ function groupComponentsByCategory(
 }
 
 const groupedComponents = groupComponentsByCategory(components);
+
+/**
+ * The display name of a category, e.g. "Data Display".
+ *
+ * @param category - a registry category
+ * @returns its label
+ */
+function getCategoryLabel(category: ComponentCategory): string {
+  return categoryLabels.get(category) ?? category;
+}
 
 function getCategoryForComponent(
   componentName: string,
@@ -132,5 +143,6 @@ export {
   familyPath,
   getCategoryDescription,
   getCategoryForComponent,
+  getCategoryLabel,
   groupedComponents,
 };

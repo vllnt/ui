@@ -2,17 +2,27 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import type { MaterialProps } from "../../../lib/material";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
+import {
+  AdapterLink,
+  type AdapterLinkProps,
+  usePathname,
+} from "../../../lib/ui-adapter";
+import { restoreFocus } from "../../../lib/ui-sdk-dismiss";
+import { containTab } from "../../../lib/use-focus-containment";
 import { useMounted } from "../../../lib/use-mounted";
 import { cn } from "../../../lib/utils";
 import { useSidebar } from "../../atoms/sidebar-provider/sidebar-provider";
@@ -39,8 +49,10 @@ export type SidebarProps = {
   id?: string;
   /**
    * Page the sidebar marks as current, matched against item and section hrefs.
-   * Defaults to the router's pathname. Pass it when the URL the visitor sees
-   * differs from the route that renders, such as a prerendered locale or variant route.
+   * Defaults to the adapter's `usePathname()`: the router's pathname under
+   * `UIProvider`, or the browser URL after hydration with no provider. Pass it
+   * when the URL the visitor sees differs from the route that renders, such as
+   * a prerendered locale or variant route.
    */
   pathname?: string;
   /**
@@ -50,16 +62,18 @@ export type SidebarProps = {
    */
   prefetch?: boolean;
   sections: SidebarSection[];
-};
+} & MaterialProps;
 
 /** The `prefetch` prop of the nearest Sidebar, read by every link it renders. */
-const PrefetchContext = createContext<boolean | undefined>(undefined);
+const PrefetchContext = /* @__PURE__ */ createContext<boolean | undefined>(
+  undefined,
+);
 
-/** A `Link` that follows the Sidebar's `prefetch` prop. */
-function SidebarLink(properties: React.ComponentProps<typeof Link>) {
+/** An `AdapterLink` that follows the Sidebar's `prefetch` prop. */
+function SidebarLink(properties: AdapterLinkProps) {
   const prefetch = useContext(PrefetchContext);
 
-  return <Link prefetch={prefetch} {...properties} />;
+  return <AdapterLink prefetch={prefetch} {...properties} />;
 }
 
 const getMobileSnapshot = () =>
@@ -67,50 +81,86 @@ const getMobileSnapshot = () =>
 
 const getServerMobileSnapshot = () => false;
 
-const subscribeToViewportResize = (onStoreChange: () => void) => {
-  window.addEventListener("resize", onStoreChange);
+/**
+ * Tracks the viewport class. The drawer opens on desktop and closes on mobile,
+ * once on subscribe and again each time a resize crosses the breakpoint.
+ */
+function useViewportDrawer(setOpen: (open: boolean) => void) {
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      let wasMobile = getMobileSnapshot();
+      setOpen(!wasMobile);
 
-  return () => {
-    window.removeEventListener("resize", onStoreChange);
-  };
-};
+      const onResize = () => {
+        const isMobile = getMobileSnapshot();
+        if (isMobile !== wasMobile) {
+          wasMobile = isMobile;
+          setOpen(!isMobile);
+        }
+        onStoreChange();
+      };
 
-function useMobile(setOpen: (open: boolean) => void) {
-  const isMobile = useSyncExternalStore(
-    subscribeToViewportResize,
+      window.addEventListener("resize", onResize);
+      return () => {
+        window.removeEventListener("resize", onResize);
+      };
+    },
+    [setOpen],
+  );
+
+  return useSyncExternalStore(
+    subscribe,
     getMobileSnapshot,
     getServerMobileSnapshot,
   );
+}
 
-  useEffect(() => {
-    setOpen(!isMobile);
-  }, [isMobile, setOpen]);
+const getServerFadeSnapshot = () => false;
 
-  return isMobile;
+const isScrolledDown = (container: HTMLElement | null) =>
+  container !== null && container.scrollTop > 0;
+
+const hasMoreBelow = (container: HTMLElement | null) =>
+  container !== null &&
+  container.scrollTop < container.scrollHeight - container.clientHeight - 1;
+
+function noop(): void {
+  /* intentional no-op: there is no container to unsubscribe from */
+}
+
+function subscribeToScroll(
+  containerReference: React.RefObject<HTMLElement | null>,
+  onStoreChange: () => void,
+) {
+  const container = containerReference.current;
+  if (!container) {
+    return noop;
+  }
+
+  container.addEventListener("scroll", onStoreChange, { passive: true });
+  return () => {
+    container.removeEventListener("scroll", onStoreChange);
+  };
 }
 
 function useScrollFade(
   containerReference: React.RefObject<HTMLElement | null>,
 ) {
-  const [showTopFade, setShowTopFade] = useState(false);
-  const [showBottomFade, setShowBottomFade] = useState(false);
-
-  useEffect(() => {
-    const container = containerReference.current;
-    if (!container) return;
-
-    const checkScroll = () => {
-      const { clientHeight, scrollHeight, scrollTop } = container;
-      setShowTopFade(scrollTop > 0);
-      setShowBottomFade(scrollTop < scrollHeight - clientHeight - 1);
-    };
-
-    checkScroll();
-    container.addEventListener("scroll", checkScroll, { passive: true });
-    return () => {
-      container.removeEventListener("scroll", checkScroll);
-    };
-  }, [containerReference]);
+  const subscribe = useCallback(
+    (onStoreChange: () => void) =>
+      subscribeToScroll(containerReference, onStoreChange),
+    [containerReference],
+  );
+  const showTopFade = useSyncExternalStore(
+    subscribe,
+    () => isScrolledDown(containerReference.current),
+    getServerFadeSnapshot,
+  );
+  const showBottomFade = useSyncExternalStore(
+    subscribe,
+    () => hasMoreBelow(containerReference.current),
+    getServerFadeSnapshot,
+  );
 
   return { showBottomFade, showTopFade };
 }
@@ -129,6 +179,7 @@ function CollapsibleSection({
   title,
 }: CollapsibleSectionProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
+  const panelId = useId();
 
   if (!collapsible) {
     return (
@@ -144,7 +195,12 @@ function CollapsibleSection({
   return (
     <>
       <button
-        className="flex w-full items-center justify-between px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
+        aria-controls={panelId}
+        aria-expanded={isOpen}
+        className={cn(
+          "flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors",
+          FOCUS_RING,
+        )}
         onClick={() => {
           setIsOpen(!isOpen);
         }}
@@ -158,14 +214,18 @@ function CollapsibleSection({
           )}
         />
       </button>
+      {/* `inert`, not `hidden`: the grid keeps its display so the fold
+          animates, and a folded section leaves the tab order and a11y tree. */}
       <div
         className={cn(
           "grid transition-all duration-200 ease-in-out",
           isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
         )}
-        hidden={!isOpen}
+        id={panelId}
+        inert={!isOpen}
       >
-        <div className="overflow-hidden">{children}</div>
+        {/* 4 px of room, so the clip box shows a focused link's whole ring. */}
+        <div className="-m-1 overflow-hidden p-1">{children}</div>
       </div>
     </>
   );
@@ -178,8 +238,20 @@ type FamilyNavProps = {
   sections: SidebarSection[];
 };
 
-const FAMILY_ROW_CLASS =
-  "flex w-full items-center justify-between px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors";
+const FAMILY_ROW_CLASS = cn(
+  "flex w-full items-center justify-between px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors",
+  FOCUS_RING,
+);
+
+const BACK_BUTTON_CLASS = cn(
+  "flex w-full items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors",
+  FOCUS_RING,
+);
+
+const FAMILY_TITLE_LINK_CLASS = cn(
+  "inline-flex min-h-6 min-w-6 items-center rounded-sm text-sm font-semibold hover:underline",
+  FOCUS_RING,
+);
 
 function FamilyRowLabel({ section }: { section: SidebarSection }) {
   return (
@@ -210,12 +282,15 @@ function FamilyList({
         Components
       </div>
       <div className="space-y-0.5">
-        {sections.map((section, index) =>
+        {keyByOccurrence(
+          sections,
+          (section) => `${section.href ?? ""}|${section.title ?? ""}`,
+        ).map(({ item: section, key }) =>
           section.href ? (
             <SidebarLink
               className={FAMILY_ROW_CLASS}
               href={section.href}
-              key={`${section.title ?? ""}-${index.toString()}`}
+              key={key}
               onClick={() => {
                 if (isMobile) {
                   onNavigate();
@@ -227,7 +302,7 @@ function FamilyList({
           ) : (
             <button
               className={FAMILY_ROW_CLASS}
-              key={`${section.title ?? ""}-${index.toString()}`}
+              key={key}
               onClick={() => {
                 onOpen(section.title ?? "");
               }}
@@ -276,18 +351,14 @@ function FamilyItems({
 }) {
   return (
     <div className="space-y-1">
-      <button
-        className="flex w-full items-center gap-1.5 px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
-        onClick={onBack}
-        type="button"
-      >
+      <button className={BACK_BUTTON_CLASS} onClick={onBack} type="button">
         <ChevronLeft className="size-3" />
         <span>All families</span>
       </button>
       <div className="flex items-center justify-between px-3 pb-1">
         {section.href ? (
           <SidebarLink
-            className="inline-flex min-h-6 min-w-6 items-center text-sm font-semibold hover:underline"
+            className={FAMILY_TITLE_LINK_CLASS}
             href={section.href}
             onClick={() => {
               if (isMobile) {
@@ -310,6 +381,7 @@ function FamilyItems({
             aria-current={getAriaCurrent(item, pathname)}
             className={cn(
               "block px-3 py-1.5 rounded-md text-sm transition-colors",
+              FOCUS_RING,
               isCurrentItem(item, pathname)
                 ? "bg-accent text-accent-foreground font-medium"
                 : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
@@ -419,36 +491,7 @@ function useMobileFocusTrap({
       const sidebar = sidebarReference.current;
       if (!sidebar) return;
 
-      const focusable = [
-        ...sidebar.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ].filter((element) => !element.closest("[hidden]") && !element.inert);
-      const first = focusable[0];
-      const last = focusable.at(-1);
-      if (!first || !last) {
-        event.preventDefault();
-        scrollContainerReference.current?.focus();
-        return;
-      }
-
-      const activeElement = document.activeElement;
-      if (!sidebar.contains(activeElement)) {
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus();
-      } else if (event.shiftKey && activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      } else if (
-        event.shiftKey &&
-        activeElement === scrollContainerReference.current
-      ) {
-        event.preventDefault();
-        last.focus();
-      }
+      containTab(event, sidebar, scrollContainerReference.current);
     };
 
     document.addEventListener("keydown", containFocus);
@@ -483,7 +526,7 @@ function useMobileFocusReturn({
           : null;
       scrollContainerRef.current?.focus();
     } else if (wasMobileOpen && (!isMobile || !open)) {
-      returnFocusRef.current?.focus();
+      if (returnFocusRef.current) restoreFocus(returnFocusRef.current);
       returnFocusRef.current = null;
     }
 
@@ -513,6 +556,7 @@ function SectionLinks({
             section.title
               ? "block px-3 py-1.5 rounded-md text-sm transition-colors"
               : "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+            FOCUS_RING,
             isCurrentItem(item, pathname)
               ? "bg-accent text-accent-foreground"
               : section.title
@@ -541,13 +585,18 @@ type AsideClassNameOptions = {
   open: boolean;
 };
 
+/**
+ * Server output and the hydration render assume a wide screen. On a narrow
+ * one, `max-lg:invisible` keeps that off-screen drawer out of the Tab order
+ * until the client knows the viewport.
+ */
 function getAsideClassName({
   collapsed,
   isMobile,
   open,
 }: AsideClassNameOptions): string {
   return cn(
-    "fixed lg:relative top-16 lg:top-0 bottom-0 lg:bottom-auto left-0 z-40 lg:h-full bg-background transition-[transform,width] duration-300 ease-in-out",
+    "vllnt-glass vllnt-glass-dense fixed lg:relative top-16 lg:top-0 bottom-0 lg:bottom-auto left-0 z-40 lg:h-full transition-[transform,width] duration-300 ease-in-out",
     "flex flex-col",
     "overflow-hidden",
     "shrink-0",
@@ -555,7 +604,9 @@ function getAsideClassName({
     collapsed ? "w-0" : isMobile ? "w-[calc(100%-3rem)] max-w-80" : "w-64",
     isMobile && open && "translate-x-0",
     isMobile && !open && "-translate-x-full",
-    !isMobile && !collapsed && "-translate-x-full lg:translate-x-0",
+    !isMobile &&
+      !collapsed &&
+      "-translate-x-full lg:translate-x-0 max-lg:invisible",
     !isMobile && collapsed && "-translate-x-full",
   );
 }
@@ -674,7 +725,7 @@ function MobileOverlay({ closeLabel, setOpen }: MobileOverlayProps) {
   return (
     <button
       aria-label={closeLabel}
-      className="fixed inset-0 z-40 bg-foreground/30 lg:hidden"
+      className="fixed inset-0 z-40 bg-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:hidden"
       data-testid="sidebar-overlay"
       onClick={() => {
         setOpen(false);
@@ -688,6 +739,7 @@ export function Sidebar({
   ariaLabel = "Sidebar navigation",
   closeLabel = "Close sidebar",
   id = "site-sidebar",
+  material = "glass",
   pathname: pathnameOverride,
   prefetch,
   sections,
@@ -695,14 +747,12 @@ export function Sidebar({
   const routerPathname = usePathname();
   const pathname = pathnameOverride ?? routerPathname;
   const { open, setOpen } = useSidebar();
-  const isMobile = useMobile(setOpen);
+  const isMobile = useViewportDrawer(setOpen);
   const mounted = useMounted();
   const returnFocusReference = useRef<HTMLElement | null>(null);
   const scrollContainerReference = useRef<HTMLElement>(null);
   const sidebarReference = useRef<HTMLElement>(null);
-  const { showBottomFade, showTopFade } = useScrollFade(
-    scrollContainerReference,
-  );
+  const scrollFades = useScrollFade(scrollContainerReference);
 
   useSidebarFocus({
     isMobile,
@@ -730,15 +780,13 @@ export function Sidebar({
       {/* Sidebar */}
       <aside
         className={getAsideClassName({ collapsed, isMobile, open })}
+        data-material={material}
         id={id}
         inert={(isMobile && !open) || collapsed ? true : undefined}
         ref={sidebarReference}
       >
         <div className="relative flex-1 overflow-hidden">
-          <ScrollFades
-            showBottomFade={showBottomFade}
-            showTopFade={showTopFade}
-          />
+          <ScrollFades {...scrollFades} />
 
           <nav
             aria-label={ariaLabel}

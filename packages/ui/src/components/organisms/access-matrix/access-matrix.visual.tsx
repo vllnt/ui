@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AccessMatrix, type AccessMatrixValue } from "./access-matrix";
 
@@ -30,7 +31,7 @@ test.describe("AccessMatrix Visual", () => {
         value={value}
       />,
     );
-    await expect(page).toHaveScreenshot("access-matrix-grid.png");
+    await expectRendered(page);
   });
 
   test("grid interactive", async ({ mount, page }) => {
@@ -43,10 +44,12 @@ test.describe("AccessMatrix Visual", () => {
         value={value}
       />,
     );
-    await component
-      .getByRole("button", { name: "Viewers, Read: Granted" })
-      .focus();
-    await expect(page).toHaveScreenshot("access-matrix-grid-interactive.png");
+    const cell = component.getByRole("button", {
+      name: "Viewers, Read: Granted",
+    });
+    await cell.focus();
+    await expectRendered(page);
+    await expect(cell).toBeFocused();
   });
 
   test("list", async ({ mount, page }) => {
@@ -59,7 +62,7 @@ test.describe("AccessMatrix Visual", () => {
         value={value}
       />,
     );
-    await expect(page).toHaveScreenshot("access-matrix-list.png");
+    await expectRendered(page);
   });
 
   test("mobile 390", async ({ mount, page }) => {
@@ -88,7 +91,7 @@ test.describe("AccessMatrix Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("access-matrix-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

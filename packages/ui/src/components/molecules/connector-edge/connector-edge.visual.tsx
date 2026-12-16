@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ConnectorEdge } from "./connector-edge";
 
@@ -10,6 +10,6 @@ test.describe("ConnectorEdge Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("connector-edge-default.png");
+    await expectRendered(page);
   });
 });

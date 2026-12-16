@@ -1,10 +1,10 @@
-import { Breadcrumb, MDXContent } from "@vllnt/ui";
+import { AdapterLink, Breadcrumb, MDXContent } from "@vllnt/ui";
 import type { Metadata } from "next";
 import Script from "next/script";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PlatformSidebar } from "@/components/platform-sidebar";
-import { Link, type Locale } from "@/i18n/routing";
+import type { Locale } from "@/i18n/routing";
 import { getPageContent } from "@/lib/content";
 import { DOCS_PAGES, getDocsPath } from "@/lib/docs-pages";
 import {
@@ -16,6 +16,9 @@ import { stripLeadingMarkdownHeading } from "@/lib/markdown";
 import { frontmatterPageMetadata } from "@/lib/og";
 import { canonical, localizePathname } from "@/lib/seo";
 import { getSidebarSections } from "@/lib/sidebar-sections";
+
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
 
 type Props = {
   readonly params: Promise<{ locale: Locale }>;
@@ -31,21 +34,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function DocumentationPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { content } = await getPageContent("docs", locale);
-  const t = await getTranslations("pages.docs");
-  const c = await getTranslations("common");
-  // Localize each doc card from the page's own MDX frontmatter (en/fr).
-  const documentLinks = await Promise.all(
-    DOCS_PAGES.map(async (page) => {
-      const { frontmatter } = await getPageContent(`docs/${page.slug}`, locale);
-      return {
-        description: frontmatter.description,
-        href: getDocsPath(page),
-        slug: page.slug,
-        title: frontmatter.title,
-      };
-    }),
-  );
+  const [{ content }, t, c, documentLinks] = await Promise.all([
+    getPageContent("docs", locale),
+    getTranslations("pages.docs"),
+    getTranslations("common"),
+    // Localize each doc card from the page's own MDX frontmatter (en/fr).
+    Promise.all(
+      DOCS_PAGES.map(async (page) => {
+        const { frontmatter } = await getPageContent(
+          `docs/${page.slug}`,
+          locale,
+        );
+        return {
+          description: frontmatter.description,
+          href: getDocsPath(page),
+          slug: page.slug,
+          title: frontmatter.title,
+        };
+      }),
+    ),
+  ]);
 
   return (
     <>
@@ -62,7 +70,7 @@ export default async function DocumentationPage({ params }: Props) {
         ])}
       />
       <PlatformSidebar sections={await getSidebarSections(undefined, locale)} />
-      <main className="flex-1 overflow-y-auto bg-background">
+      <div className="min-w-0 flex-1 bg-background">
         <div className="container mx-auto px-4 py-16 lg:px-8">
           <div className="mb-8">
             <Breadcrumb
@@ -76,6 +84,8 @@ export default async function DocumentationPage({ params }: Props) {
             <p className="text-muted-foreground text-lg">{t("description")}</p>
           </div>
 
+          {/* AdapterLink: the library's adapter link, which NextAdapter in the
+              layout turns into a client navigation (the e2e adapter spec). */}
           <nav aria-label={t("nav")} className="mb-12">
             <ul className="grid gap-4 md:grid-cols-2">
               {documentLinks.map((page) => (
@@ -83,12 +93,12 @@ export default async function DocumentationPage({ params }: Props) {
                   className="rounded-lg border border-border bg-card p-4"
                   key={page.slug}
                 >
-                  <Link
+                  <AdapterLink
                     className="font-medium text-foreground underline underline-offset-4"
-                    href={page.href}
+                    href={localizePathname(page.href, locale)}
                   >
                     {page.title}
-                  </Link>
+                  </AdapterLink>
                   <p className="mt-2 text-sm text-muted-foreground">
                     {page.description}
                   </p>
@@ -99,7 +109,7 @@ export default async function DocumentationPage({ params }: Props) {
 
           <MDXContent content={stripLeadingMarkdownHeading(content)} />
         </div>
-      </main>
+      </div>
     </>
   );
 }

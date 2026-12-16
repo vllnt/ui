@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { PresenceSyncIndicator } from "./presence-sync-indicator";
 
@@ -13,8 +13,6 @@ test.describe("PresenceSyncIndicator Visual", () => {
         <PresenceSyncIndicator state="error" status="ws closed" />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "presence-sync-indicator-default.png",
-    );
+    await expectRendered(component);
   });
 });

@@ -71,11 +71,14 @@ import {
 
 | Element | Role | Attribute |
 |---------|------|-----------|
-| Message list | `log` | `aria-live="polite"`, `aria-label="Conversation messages"` |
+| Message list | `log` | `aria-live="polite"` by default, `aria-label="Conversation messages"` |
 | Typing indicator | `status` | `aria-label="Assistant is typing"` |
 | Scroll button | `button` | `aria-label="Scroll to bottom"` |
 | Retry button | `button` | `aria-label="Retry message"` |
 | Feedback buttons | `button` | `aria-label="Positive/Negative feedback"` |
+
+Set `announce={false}` on `ConversationMessages` when the host announces
+milestones through a separate live region. The log keeps its role and label.
 
 ## API Reference
 
@@ -101,6 +104,21 @@ import {
 | `thinking` | `string` | No | AI reasoning; renders as a ThinkingBlock |
 | `toolCalls` | `ToolCall[]` | No | Tool calls made during generation |
 | `isStreaming` | `boolean` | No | Whether this message is still being written |
+
+### ConversationMessages
+
+`renderMessage?: (message: ConversationMessage) => ReactNode` replaces the entire
+default message row, including its retry and feedback actions. The log preserves
+message order and keys each rendered row by `message.id`. For a row with ordered
+parts, use stable IDs as the part keys. Pass `aria-live={undefined}` to nested
+`AIStreamingText` so announcement behavior comes from the enclosing log. Set
+`isStreaming` on `ConversationThread` while a response is arriving. The log
+marks itself busy to defer announcements until the response settles.
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `announce` | `boolean` | No | Announces new messages by default. Set false to use a shared live region. |
+| `renderMessage` | `(message: ConversationMessage) => ReactNode` | No | Renders a custom message row. |
 
 ### ConversationSuggestions
 

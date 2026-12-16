@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
-import { Slideshow } from "./slideshow";
+import { SlideshowPreview } from "./slideshow.visual.fixture";
 
 test.describe("Slideshow Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<Slideshow />);
-    await expect(page).toHaveScreenshot("slideshow-default.png");
+    await mount(<SlideshowPreview />);
+    await expectRendered(page);
   });
 });

@@ -84,6 +84,24 @@ const categories = [
 
 <Controls />
 
+{/* api-table:start */}
+
+Props: `InteractiveTimelineProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `categories` | [`InteractiveTimelineCategory`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/interactive-timeline/interactive-timeline.tsx)`[]` | No | Array of `InteractiveTimelineCategory` objects |
+| `endDate` | `Date` | Yes | - |
+| `events` | [`InteractiveTimelineEvent`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/interactive-timeline/interactive-timeline.tsx)`[]` | No | Array of `InteractiveTimelineEvent` objects |
+| `labels` | [`InteractiveTimelineLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/interactive-timeline/interactive-timeline.tsx) | No | `InteractiveTimelineLabels` object |
+| `onEventClick` | `(event: `[`InteractiveTimelineEvent`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/interactive-timeline/interactive-timeline.tsx)`) => void` | No | Callback: `(event: InteractiveTimelineEvent) => void` |
+| `startDate` | `Date` | Yes | - |
+| `tracks` | [`InteractiveTimelineTrack`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/interactive-timeline/interactive-timeline.tsx)`[]` | No | Array of `InteractiveTimelineTrack` objects |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Tracks group events into lanes
 
 Each event has an optional `track` matching a `tracks[].id`. Events without a track land in the first track. Track color drives the dot/bar color when no `category` or per-event `color` overrides it.
@@ -109,6 +127,6 @@ Narrow `startDate` / `endDate` to focus the lanes on a sub-range.
 ## Notes
 
 - Drag horizontally inside the timeline to pan; the buttons drive zoom in discrete `2×` / `0.5×` steps with a `1×–32×` range.
-- The today marker renders if `Date.now()` is inside the `startDate` / `endDate` window. The today button centers the scroller on `Date.now()`.
+- The today marker renders if `Date.now()` is inside the `startDate` / `endDate` window. It appears after hydration (the server HTML has no marker) and refreshes every minute. The today button centers the scroller on `Date.now()`.
 - Out of scope for the MVP: minimap, virtual rendering for 10k+ events, image export, pinch-to-zoom. Pan + button zoom + filter cover the data-rich case for the first cut.
 - Event markers emit `data-event-id`, `data-event-track`, and (when selected) `data-selected="true"` for analytics; filter chips emit `data-category-id`; track rows emit `data-track-id`.

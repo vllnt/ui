@@ -58,9 +58,23 @@ export default defineConfig({
   dts: { entry: ["src/index.ts"] },
   entry: ["src/**/*.{ts,tsx}", "!src/**/*.test.*", "!src/tests/**"],
   esbuildPlugins: [preserveSourceModules],
-  external: ["@vllnt/ui-core", "react", "react-native"],
+  external: [
+    "@vllnt/ui-core",
+    "expo-blur",
+    "expo-glass-effect",
+    "react",
+    "react-native",
+  ],
   format: ["esm"],
+  // `dist/subpaths` is written by the `build` script after tsup exits, not
+  // here: `onSuccess` fires when the JS build ends, and the DTS build's clean
+  // (every `dist/**/*.d.ts`) can still land after it.
+  onSuccess: "node scripts/restore-optional-requires.mjs",
   outDir: "dist",
+  // Every source import is already external (see the plugin above), so a
+  // shared chunk would only hold esbuild's `__require` shim, and splitting
+  // would make every module import it. Metro keeps each of those imports.
+  splitting: false,
   target: "es2020",
   tsconfig: "tsconfig.build.json",
 });

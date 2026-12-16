@@ -27,7 +27,7 @@ import { FileUpload } from '@vllnt/ui'
 <FileUpload
   accept="image/*"
   multiple
-  onFiles={uploadFiles}
+  onFilesChange={uploadFiles}
 />
 ```
 
@@ -36,6 +36,22 @@ import { FileUpload } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `FileUploadProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `browseLabel` | `string` | No | - |
+| `dropzoneText` | `string` | No | - |
+| `files` | `File[]` | No | Array of `File` |
+| `helperText` | `string` | No | - |
+| `onFilesChange` | `(files: File[]) => void` | No | Callback: `(files: File[]) => void` |
+
+Also accepts the other native `<input>` element props.
+
+{/* api-table:end */}
 
 ## Notes
 

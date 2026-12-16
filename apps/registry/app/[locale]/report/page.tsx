@@ -8,6 +8,9 @@ import { getSidebarSections } from "@/lib/sidebar-sections";
 
 import { ReportBugForm } from "./report-bug-form";
 
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
+
 type LocaleParameters = {
   readonly params: Promise<{ locale: Locale }>;
 };
@@ -22,7 +25,6 @@ export async function generateMetadata({
     locale,
     og: { description: t("metaDescription"), title: t("title"), type: "page" },
     pathname: "/report",
-    robots: { follow: true, index: false },
     title: `${t("title")} · VLLNT UI`,
   });
 }

@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { ComponentCard } from "@/components/component-card";
-import { Footer } from "@/components/footer/footer";
 import { PlatformSelector } from "@/components/platform-selector";
 import { PlatformSidebar } from "@/components/platform-sidebar";
 import { Link, type Locale, routing } from "@/i18n/routing";
@@ -146,9 +145,10 @@ export default async function FamilyPage({ params }: Props) {
         platform={getPlatform(platformParameter, "all")}
         sections={await getSidebarSections(group.category, locale)}
       />
-      <main
-        className="flex-1 overflow-y-auto bg-background"
+      <div
+        className="min-w-0 flex-1 bg-background"
         data-pagefind-ignore={platformParameter === undefined ? undefined : ""}
+        data-slot="page-content"
       >
         <section className="border-b border-border">
           <div className="mx-auto max-w-7xl px-4 py-16 lg:px-8">
@@ -227,7 +227,9 @@ export default async function FamilyPage({ params }: Props) {
                       {section.heading}
                     </h2>
                     <p className="mt-2 max-w-2xl text-muted-foreground">
-                      {section.blurb}
+                      {"blurbKey" in section
+                        ? t(section.blurbKey)
+                        : section.blurb}
                     </p>
                     <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       {section.slugs.map((slug) => (
@@ -321,9 +323,7 @@ export default async function FamilyPage({ params }: Props) {
             </div>
           </section>
         ) : null}
-
-        <Footer />
-      </main>
+      </div>
     </>
   );
 }

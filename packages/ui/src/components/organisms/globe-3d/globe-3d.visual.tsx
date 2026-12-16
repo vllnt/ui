@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Globe3D, GlobeArc, GlobeMarker } from "./globe-3d";
 
@@ -23,6 +23,6 @@ test.describe("Globe3D Visual", () => {
         />
       </Globe3D>,
     );
-    await expect(component).toHaveScreenshot("globe-3d-default.png");
+    await expectRendered(component);
   });
 });

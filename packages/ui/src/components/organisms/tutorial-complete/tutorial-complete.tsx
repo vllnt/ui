@@ -5,6 +5,9 @@ import { memo } from "react";
 import { Check, ChevronRight, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { CARD_LINK_FOCUS_RING } from "../../../lib/card-link-focus-ring";
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import { named } from "../../../lib/named";
 import type { HeadingTag } from "../../../lib/types";
 import { Button } from "../../atoms/button/button";
 import { ShareSection } from "../../atoms/share-section/share-section";
@@ -153,7 +156,7 @@ function ReviewSections({
           const isCompleted = completedSections.has(section.id);
           return (
             <button
-              className="w-full flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-secondary/50 transition-colors text-left"
+              className={`w-full flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-secondary/50 transition-colors text-left ${FOCUS_RING}`}
               key={section.id}
               onClick={() => {
                 onGoToSection(index);
@@ -202,13 +205,13 @@ function RelatedContentList({
       <div className="space-y-2">
         {relatedContent.map((item) => (
           <LinkComponent
-            className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-secondary/50 transition-colors"
+            className={`flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-secondary/50 transition-colors ${CARD_LINK_FOCUS_RING}`}
             href={item.href}
             key={item.href}
           >
             <span className="text-xs uppercase text-muted-foreground font-medium">
               {item.type}
-            </span>
+            </span>{" "}
             <span className="flex-1 truncate">{item.title}</span>
             <ChevronRight className="size-4 text-muted-foreground" />
           </LinkComponent>
@@ -255,7 +258,7 @@ function BackLink({
   return (
     <div className="text-center pt-8">
       <LinkComponent
-        className="inline-flex items-center gap-x-2 text-muted-foreground hover:text-foreground transition-colors"
+        className={`inline-flex items-center gap-x-2 text-muted-foreground hover:text-foreground transition-colors ${FOCUS_RING}`}
         href={backHref}
       >
         <span>← {label}</span>
@@ -333,5 +336,7 @@ function TutorialCompleteImpl({
   );
 }
 
-export const TutorialComplete = memo(TutorialCompleteImpl);
-TutorialComplete.displayName = "TutorialComplete";
+export const TutorialComplete = /* @__PURE__ */ named(
+  "TutorialComplete",
+  /* @__PURE__ */ memo(TutorialCompleteImpl),
+);

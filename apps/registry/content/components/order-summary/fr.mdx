@@ -10,8 +10,9 @@ keywords:
 ---
 Recapitulatif de commande avec des lignes de prix, un total, un formulaire de code promo optionnel et un bouton de paiement. C'est de la pure presentation : vous formatez chaque valeur et gerez le panier ainsi que l'etat du code promo, et le composant signale `onApply` et `onCheckout`. Le formulaire promo a les etats `idle`, `applying` et `error`, le bouton de paiement a un etat de chargement, et la mise en page `desktop` ou `phone` ne change que la densite. Fait partie de la famille billing dans VLLNT UI, il est publie comme
 entree de registre lisible par machine — copiez la source directement dans votre
-application avec la CLI shadcn et possedez-la, sans dependance d'execution a une
-bibliotheque de composants.
+application avec la CLI shadcn et possedez-la. La source copiee importe des
+primitives et utilitaires partages depuis `@vllnt/ui`, que la CLI installe comme
+dependance d'execution.
 
 <Preview />
 

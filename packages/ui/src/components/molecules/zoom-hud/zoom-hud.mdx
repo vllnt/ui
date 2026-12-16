@@ -28,7 +28,7 @@ import { ZoomHUD } from '@vllnt/ui'
   zoom={zoom}
   onZoomIn={() => view.zoomTo(zoom * 1.2)}
   onZoomOut={() => view.zoomTo(zoom / 1.2)}
-  onFit={() => view.fit()}
+  onReset={() => view.zoomTo(1)}
 />
 ```
 
@@ -37,6 +37,21 @@ import { ZoomHUD } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `ZoomHUDProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `onReset` | `() => void` | No | Callback function |
+| `onZoomIn` | `() => void` | No | Callback function |
+| `onZoomOut` | `() => void` | No | Callback function |
+| `zoom` | `number` | Yes | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
 
 ## Notes
 

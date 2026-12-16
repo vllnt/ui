@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 
 import type { RefObject } from "react";
 
+import { restoreFocus } from "./ui-sdk-dismiss";
+
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -22,12 +24,33 @@ function getFocusable(container: HTMLElement): HTMLElement[] {
 // stacked modals do not fight over focus.
 const activeContainments: symbol[] = [];
 
-function containTab(event: KeyboardEvent, container: HTMLElement): void {
+/**
+ * Handles a Tab key press inside a container that traps focus: Tab on the last
+ * focusable element goes to the first, Shift+Tab on the first goes to the last,
+ * and a press that starts outside the container goes in. Tab between two
+ * elements inside keeps its native order, and the press is not prevented.
+ *
+ * `useFocusContainment` calls this for a modal. Call it from your own `keydown`
+ * listener when something else owns where focus goes on open and close, as a
+ * drawer does.
+ *
+ * @param event - the `keydown` event for Tab.
+ * @param container - the element that keeps focus.
+ * @param fallback - an element inside the container that takes focus when
+ * nothing else can, and from which Shift+Tab goes to the last focusable
+ * element. A scroll container with `tabindex="-1"` is one.
+ */
+export function containTab(
+  event: KeyboardEvent,
+  container: HTMLElement,
+  fallback?: HTMLElement | null,
+): void {
   const focusable = getFocusable(container);
   const first = focusable[0];
   const last = focusable.at(-1);
   if (!first || !last) {
     event.preventDefault();
+    fallback?.focus();
     return;
   }
 
@@ -35,7 +58,7 @@ function containTab(event: KeyboardEvent, container: HTMLElement): void {
   if (!container.contains(active)) {
     event.preventDefault();
     (event.shiftKey ? last : first).focus();
-  } else if (event.shiftKey && active === first) {
+  } else if (event.shiftKey && (active === first || active === fallback)) {
     event.preventDefault();
     last.focus();
   } else if (!event.shiftKey && active === last) {
@@ -48,14 +71,16 @@ function containTab(event: KeyboardEvent, container: HTMLElement): void {
  * Keeps keyboard focus inside a custom modal while `enabled` is true: Tab and
  * Shift+Tab cycle through the container's focusable elements, and when the
  * modal closes (or unmounts) focus returns to the element that had it when the
- * modal opened. For Radix dialogs use `useReturnFocus` instead; they already
- * trap focus.
+ * modal opened. For the kit's dialogs use `useReturnFocus` instead; they
+ * already trap focus.
  *
  * The opener is the focused element when the hook becomes enabled, or, when a
  * child took focus during commit (`autoFocus`), the element that handed focus
  * directly to it. A blur to nothing (a click on empty page space) records no
  * opener. On close, focus moves back to the opener when this modal or the body
  * still holds it, so closing a lower modal leaves focus in the modal above it.
+ * Focus goes back as a closing popup gives it back, so a tooltip around the
+ * opener stays closed.
  *
  * @param containerReference - ref to the modal element.
  * @param enabled - true while the modal is open.
@@ -116,7 +141,7 @@ export function useFocusContainment(
         opener !== document.body &&
         opener.isConnected
       ) {
-        opener.focus();
+        restoreFocus(opener);
       }
     };
   }, [containerReference, enabled]);

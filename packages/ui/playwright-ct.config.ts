@@ -8,8 +8,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 export default defineConfig({
   testDir: './src/components',
   testMatch: '**/*.visual.tsx',
-  snapshotDir: './.snapshots',
-  snapshotPathTemplate: '{snapshotDir}/{testFileDir}/{testFileName}-{projectName}/{arg}{ext}',
+  // The real next-themes runs these, see playwright-ct.next-themes.config.ts
+  testIgnore: '**/*.next-themes.visual.tsx',
 
   // Retry failed tests once
   retries: 1,
@@ -17,18 +17,11 @@ export default defineConfig({
   // Reporter
   reporter: [['html', { open: 'never' }], ['list']],
 
-  expect: {
-    toHaveScreenshot: {
-      maxDiffPixelRatio: 0.02,
-    },
-  },
-
   use: {
     ctPort: 3100,
     ctViteConfig: {
       resolve: {
         alias: {
-          '@': resolve(__dirname, './src'),
           'next/link': resolve(__dirname, './.storybook/next-stubs.ts'),
           'next/navigation': resolve(__dirname, './.storybook/next-stubs.ts'),
           'next-themes': resolve(__dirname, './.storybook/next-themes-stub.ts'),

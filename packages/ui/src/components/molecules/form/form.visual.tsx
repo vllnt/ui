@@ -1,4 +1,6 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { FormInvalidEmailPreview } from "./form.visual.fixture";
 
@@ -8,6 +10,7 @@ test.describe("Form Visual", () => {
 
     await page.getByRole("button", { name: "Save changes" }).click();
 
-    await expect(page).toHaveScreenshot("form-invalid.png");
+    await expectRendered(page);
+    await expect(page.getByText("Enter a valid email address.")).toBeVisible();
   });
 });

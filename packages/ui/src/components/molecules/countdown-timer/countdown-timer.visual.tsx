@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { CountdownTimer } from "./countdown-timer";
 
@@ -14,6 +14,6 @@ test.describe("CountdownTimer Visual", () => {
         />
       </div>,
     );
-    await expect(page).toHaveScreenshot("countdown-timer-default.png");
+    await expectRendered(page);
   });
 });

@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { PromptInput } from "./prompt-input";
 
+const FOCUS_RING = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 describe("PromptInput", () => {
   it("merges className, renders the toolbar slot and forwards a ref to the textarea", () => {
     const ref = { current: null as HTMLTextAreaElement | null };
@@ -44,5 +51,17 @@ describe("PromptInput", () => {
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  });
+
+  it("shows the --ring focus ring on the field box and the submit button", () => {
+    const { container } = render(<PromptInput defaultValue="hi" />);
+    expect(container.firstChild).toHaveClass(
+      "has-[textarea:focus-visible]:ring-2",
+      "has-[textarea:focus-visible]:ring-ring",
+      "has-[textarea:focus-visible]:ring-offset-2",
+    );
+    expect(screen.getByRole("button", { name: "Send" })).toHaveClass(
+      ...FOCUS_RING,
+    );
   });
 });

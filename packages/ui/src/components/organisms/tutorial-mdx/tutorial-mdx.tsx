@@ -2,9 +2,11 @@
 
 import { lazy, memo, Suspense, use, useMemo } from "react";
 
-import * as runtime from "react/jsx-runtime";
-import ReactMarkdown, { type Components } from "react-markdown";
+import type { Components } from "react-markdown";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import { evaluateMDXWithFocus } from "../../../lib/mdx-focus-runtime";
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import {
   Accordion,
@@ -34,32 +36,11 @@ import {
 import { VideoEmbed } from "../../atoms/video-embed/video-embed";
 import { Exercise } from "../../molecules/exercise/exercise";
 import { CodePlayground, FileTree } from "../code-playground/code-playground";
+import { FlowDiagram } from "../flow-diagram/flow-diagram";
 import { SimpleTerminal, Terminal } from "../terminal/terminal";
 
-// Lazy load FlowDiagram to avoid loading @xyflow/react (~185KB) on every page
-const LazyFlowDiagram = lazy(() =>
-  import("../flow-diagram").then((module_) => ({
-    default: module_.FlowDiagram,
-  })),
-);
-
-// Wrapper component with Suspense fallback for FlowDiagram
-function FlowDiagramWithSuspense(
-  props: React.ComponentProps<typeof LazyFlowDiagram>,
-) {
-  return (
-    <Suspense
-      fallback={
-        <div
-          aria-label="Loading diagram..."
-          className="h-96 bg-secondary animate-pulse rounded-lg motion-reduce:animate-none"
-        />
-      }
-    >
-      <LazyFlowDiagram {...props} />
-    </Suspense>
-  );
-}
+// Plain-markdown tutorials need the parser; MDX tutorials never load it.
+const ReactMarkdown = /* @__PURE__ */ lazy(() => import("react-markdown"));
 
 // MDX component map - all available components for tutorials
 const mdxComponents = {
@@ -77,7 +58,7 @@ const mdxComponents = {
   FAQ,
   FAQItem,
   FileTree,
-  FlowDiagram: FlowDiagramWithSuspense,
+  FlowDiagram,
   Glossary,
   KeyConcept,
   LearningObjectives,
@@ -98,9 +79,13 @@ const mdxComponents = {
 
 // Base markdown components for styling
 const markdownComponents: Components = {
-  a: ({ children, href, ...props }) => (
+  a: ({ children, className, href, ...props }) => (
     <a
-      className="text-primary underline underline-offset-4 hover:text-primary/80 font-medium"
+      className={cn(
+        className ??
+          "text-primary underline underline-offset-4 hover:text-primary/80 font-medium",
+        FOCUS_RING,
+      )}
       href={href}
       {...props}
     >
@@ -126,7 +111,7 @@ const markdownComponents: Components = {
     }
     return (
       <code
-        className="bg-muted px-1.5 py-0.5 rounded text-sm font-mono"
+        className="bg-muted px-1.5 py-0.5 rounded text-sm font-mono break-words"
         {...props}
       >
         {children}
@@ -241,13 +226,7 @@ function hasJSXComponents(content: string): boolean {
 // Component that renders MDX with Suspense
 function MDXWithSuspense({ className, content }: TutorialMDXProps) {
   const mdxPromise = useMemo(
-    () =>
-      import("@mdx-js/mdx").then(({ evaluate }) =>
-        evaluate(content, {
-          ...runtime,
-          baseUrl: import.meta.url,
-        }),
-      ),
+    () => evaluateMDXWithFocus(content, import.meta.url),
     [content],
   );
 
@@ -264,7 +243,21 @@ function MDXWithSuspense({ className, content }: TutorialMDXProps) {
 function MarkdownOnly({ className, content }: TutorialMDXProps) {
   return (
     <div className={className}>
-      <ReactMarkdown components={markdownComponents}>{content}</ReactMarkdown>
+      <Suspense fallback={<MarkdownLoadingFallback content={content} />}>
+        <ReactMarkdown components={markdownComponents}>{content}</ReactMarkdown>
+      </Suspense>
+    </div>
+  );
+}
+
+// Shows the source text at the final text size, so the swap shifts the page less.
+function MarkdownLoadingFallback({ content }: { content: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground"
+    >
+      {content}
     </div>
   );
 }
@@ -299,7 +292,9 @@ function TutorialMDXImpl({
   return <MarkdownOnly className={className} content={content} />;
 }
 
-export const TutorialMDX = memo(TutorialMDXImpl);
-TutorialMDX.displayName = "TutorialMDX";
+export const TutorialMDX = /* @__PURE__ */ named(
+  "TutorialMDX",
+  /* @__PURE__ */ memo(TutorialMDXImpl),
+);
 
 export { mdxComponents };

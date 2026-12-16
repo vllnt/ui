@@ -1,0 +1,6 @@
+{
+  "reason": "Adds the DataRing and DataRingSeries exports: concentric ThresholdRing meters with a text legend, and gives ThresholdRing the forced-colors strokes and the two-line notch. Measured against main before DataRing: * grows 2,226 B minified and 931 B gzip. ThresholdRing joins its classes with cx (#1273), so DataRing alone is 4,747 B minified and 2,148 B gzip and neither pulls in tailwind-merge.",
+  "bytes": {
+    "* (every export, up front)": 2250
+  }
+}

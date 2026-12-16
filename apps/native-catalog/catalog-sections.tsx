@@ -63,7 +63,7 @@ const catalogViewLabels: Readonly<Record<CatalogView, string>> = {
   highlights: "Highlights",
 };
 
-function Row({ children }: { readonly children: ReactNode }) {
+export function Row({ children }: { readonly children: ReactNode }) {
   const theme = useTheme();
   return (
     <View
@@ -80,7 +80,7 @@ function Row({ children }: { readonly children: ReactNode }) {
 }
 Row.displayName = "Row";
 
-function Section({
+export function Section({
   children,
   title,
 }: {

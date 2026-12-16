@@ -7,7 +7,9 @@ type SidebarContextType = {
   setOpen: (open: boolean) => void;
 };
 
-const SidebarContext = createContext<SidebarContextType | undefined>(undefined);
+const SidebarContext = /* @__PURE__ */ createContext<
+  SidebarContextType | undefined
+>(undefined);
 
 export function useSidebar() {
   const context = use(SidebarContext);

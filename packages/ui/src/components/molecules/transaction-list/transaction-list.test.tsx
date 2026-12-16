@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   formatTransactionAmount,
   formatTransactionDate,
@@ -173,6 +175,31 @@ describe("TransactionList", () => {
     (status, expectedLabel) => {
       renderSubscription({ plan: "Plan", status });
       expect(screen.getByText(expectedLabel)).toBeInTheDocument();
+    },
+  );
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <TransactionList transactions={[]}>
+        <TransactionList.Pinned>
+          <TransactionList.SubscriptionRow
+            amountCents={1200}
+            interval="month"
+            labels={labels}
+            plan="AI OS Pro"
+            status="active"
+          />
+        </TransactionList.Pinned>
+      </TransactionList>
+    ),
+    {
+      active: undefined,
+      canceled: undefined,
+      pastDue: undefined,
+      renews: undefined,
+      trialing: undefined,
     },
   );
 });

@@ -2,10 +2,16 @@
 
 import { memo, Suspense } from "react";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { KeyboardEvent } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import { named } from "../../../lib/named";
 import { moveRovingFocus } from "../../../lib/roving-focus";
+import {
+  useNavigate,
+  usePathname,
+  useSearchParams as useSearchParameters,
+} from "../../../lib/ui-adapter";
 import { cn } from "../../../lib/utils";
 
 type ViewOption = {
@@ -62,6 +68,7 @@ function ViewSwitcherList({
             aria-selected={selected}
             className={cn(
               "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+              FOCUS_RING,
               selected
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground",
@@ -92,9 +99,9 @@ function ViewSwitcherInner({
   options,
   paramName: parameterName = "view",
 }: ViewSwitcherProps) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const pathname = usePathname();
-  const searchParameters = useSearchParams();
+  const searchParameters = useSearchParameters();
 
   const resolvedDefault = defaultKey ?? options[0]?.key ?? "";
   const currentKey = searchParameters.get(parameterName) ?? resolvedDefault;
@@ -107,7 +114,7 @@ function ViewSwitcherInner({
       parameters.set(parameterName, key);
     }
     const query = parameters.toString();
-    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    navigate(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }
 
   return (
@@ -136,15 +143,16 @@ function ViewSwitcherFallback({
   );
 }
 
-const ViewSwitcher = memo(function ViewSwitcher(props: ViewSwitcherProps) {
-  return (
-    <Suspense fallback={<ViewSwitcherFallback {...props} />}>
-      <ViewSwitcherInner {...props} />
-    </Suspense>
-  );
-});
-
-ViewSwitcher.displayName = "ViewSwitcher";
+const ViewSwitcher = /* @__PURE__ */ named(
+  "ViewSwitcher",
+  /* @__PURE__ */ memo(function ViewSwitcher(props: ViewSwitcherProps) {
+    return (
+      <Suspense fallback={<ViewSwitcherFallback {...props} />}>
+        <ViewSwitcherInner {...props} />
+      </Suspense>
+    );
+  }),
+);
 
 export { ViewSwitcher };
 export type { ViewOption, ViewSwitcherProps };

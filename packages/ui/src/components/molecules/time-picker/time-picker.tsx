@@ -4,7 +4,9 @@ import * as React from "react";
 
 import { Clock } from "lucide-react";
 
+import { named } from "../../../lib/named";
 import { moveRovingFocus } from "../../../lib/roving-focus";
+import { useControllableState } from "../../../lib/use-controllable-state";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
 import {
@@ -52,7 +54,7 @@ function TimeColumn({
   return (
     <div
       aria-label={label}
-      className="flex max-h-56 flex-col gap-1 overflow-y-auto px-1"
+      className="flex max-h-56 flex-col gap-1 overflow-y-auto p-1"
       onKeyDown={(event) => {
         moveRovingFocus(event, '[role="option"]', {
           activate: true,
@@ -69,9 +71,9 @@ function TimeColumn({
         <button
           aria-selected={option === selected}
           className={cn(
-            "rounded-sm px-3 py-1.5 text-sm tabular-nums outline-none transition-colors hover:bg-accent focus-visible:bg-accent",
+            "rounded-sm px-3 py-1.5 text-sm tabular-nums outline-none transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
             option === selected &&
-              "bg-primary text-primary-foreground hover:bg-primary",
+              "bg-primary text-primary-foreground hover:bg-primary focus-visible:bg-primary",
           )}
           key={option}
           onClick={() => {
@@ -107,77 +109,77 @@ export type TimePickerProps = {
   value?: string;
 };
 
-const TimePicker = ({
-  className,
-  defaultValue = "",
-  minuteStep = 5,
-  onValueChange,
-  placeholder = "Select time",
-  popoverLabel = "Choose time",
-  ref,
-  value,
-}: TimePickerProps & { ref?: React.Ref<HTMLButtonElement> }) => {
-  const [internalValue, setInternalValue] = React.useState(defaultValue);
-  const currentValue = value ?? internalValue;
-  const hourColumnRef = React.useRef<HTMLDivElement>(null);
-  const { hour, minute } = splitTime(currentValue);
+const TimePicker = /* @__PURE__ */ named(
+  "TimePicker",
+  ({
+    className,
+    defaultValue = "",
+    minuteStep = 5,
+    onValueChange,
+    placeholder = "Select time",
+    popoverLabel = "Choose time",
+    ref,
+    value,
+  }: TimePickerProps & { ref?: React.Ref<HTMLButtonElement> }) => {
+    const [currentValue, setValue] = useControllableState({
+      defaultValue,
+      onChange: onValueChange,
+      value,
+    });
+    const hourColumnRef = React.useRef<HTMLDivElement>(null);
+    const { hour, minute } = splitTime(currentValue);
 
-  const commit = (nextHour: string, nextMinute: string) => {
-    const next = `${nextHour || "00"}:${nextMinute || "00"}`;
-    if (value === undefined) {
-      setInternalValue(next);
-    }
+    const commit = (nextHour: string, nextMinute: string) => {
+      setValue(`${nextHour || "00"}:${nextMinute || "00"}`);
+    };
 
-    onValueChange?.(next);
-  };
-
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          className={cn(
-            "w-full justify-start text-left font-normal",
-            !currentValue && "text-muted-foreground",
-            className,
-          )}
-          ref={ref}
-          variant="outline"
+    return (
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            className={cn(
+              "w-full justify-start text-left font-normal",
+              !currentValue && "text-muted-foreground",
+              className,
+            )}
+            ref={ref}
+            variant="outline"
+          >
+            <Clock aria-hidden="true" className="mr-2 size-4" />
+            {currentValue || placeholder}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          aria-label={popoverLabel}
+          className="w-auto p-2"
+          onOpenAutoFocus={(event) => {
+            focusTabStop(hourColumnRef.current, event);
+          }}
         >
-          <Clock aria-hidden="true" className="mr-2 size-4" />
-          {currentValue || placeholder}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        aria-label={popoverLabel}
-        className="w-auto p-2"
-        onOpenAutoFocus={(event) => {
-          focusTabStop(hourColumnRef.current, event);
-        }}
-      >
-        <div className="flex gap-2">
-          <TimeColumn
-            label="Hour"
-            onSelect={(nextHour) => {
-              commit(nextHour, minute);
-            }}
-            options={buildOptions(24, 1)}
-            ref={hourColumnRef}
-            selected={hour}
-          />
-          <TimeColumn
-            label="Minute"
-            onSelect={(nextMinute) => {
-              commit(hour, nextMinute);
-            }}
-            options={buildOptions(60, minuteStep)}
-            selected={minute}
-          />
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-};
-TimePicker.displayName = "TimePicker";
+          <div className="flex gap-2">
+            <TimeColumn
+              label="Hour"
+              onSelect={(nextHour) => {
+                commit(nextHour, minute);
+              }}
+              options={buildOptions(24, 1)}
+              ref={hourColumnRef}
+              selected={hour}
+            />
+            <TimeColumn
+              label="Minute"
+              onSelect={(nextMinute) => {
+                commit(hour, nextMinute);
+              }}
+              options={buildOptions(60, minuteStep)}
+              selected={minute}
+            />
+          </div>
+        </PopoverContent>
+      </Popover>
+    );
+  },
+);
 
 export { TimePicker };

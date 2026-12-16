@@ -28,7 +28,7 @@ import { Stepper } from '@vllnt/ui'
 ```tsx
 <Stepper
   steps={steps}
-  activeStep={activeIndex}
+  currentStep={activeIndex}
 />
 ```
 
@@ -37,6 +37,20 @@ import { Stepper } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `StepperProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `currentStep` | `number` | Yes | - |
+| `onStepClick` | `(step: `[`StepperStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/stepper/stepper.tsx)`, stepIndex: number) => void` | No | Callback: `(step: StepperStep, stepIndex: number) => void` |
+| `orientation` | `"horizontal" \| "vertical"` | No | `horizontal`, `vertical` |
+| `showNumbers` | `boolean` | No | `true` or `false` |
+| `steps` | [`StepperStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/stepper/stepper.tsx)`[]` | Yes | Array of `StepperStep` objects |
+
+{/* api-table:end */}
 
 ## Notes
 

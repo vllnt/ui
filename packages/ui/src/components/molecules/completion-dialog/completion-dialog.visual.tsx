@@ -1,11 +1,22 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { CompletionDialog } from "./completion-dialog";
 
 test.describe("CompletionDialog Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<CompletionDialog />);
-    await expect(page).toHaveScreenshot("completion-dialog-default.png");
+    await mount(
+      <CompletionDialog
+        isOpen
+        onCancel={() => undefined}
+        onClose={() => undefined}
+        onConfirm={() => undefined}
+        title="Done?"
+      />,
+    );
+    await expectRendered(page);
+
+    await expect(page.getByRole("dialog", { name: "Done?" })).toBeVisible();
   });
 
   test("close button is at least 24x24 around a 16px icon", async ({

@@ -47,7 +47,7 @@ export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
             aria-label={item.label}
             className={cn(
               "size-6 rounded-full border transition-transform hover:scale-110",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
               active
                 ? "border-foreground ring-2 ring-ring ring-offset-2 ring-offset-background"
                 : "border-border",

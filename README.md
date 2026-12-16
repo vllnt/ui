@@ -2,7 +2,7 @@
 
 # @vllnt/ui
 
-**321 accessible React components** built on [Radix UI](https://radix-ui.com) primitives, styled with [Tailwind CSS](https://tailwindcss.com), powered by [CVA](https://cva.style).
+**333 accessible React components** built on Vercel's [ui-sdk](https://ui-sdk.dev) behaviors and styled with [Tailwind CSS](https://tailwindcss.com).
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)](https://www.typescriptlang.org)
@@ -16,9 +16,9 @@
 
 ## Features
 
-- **321 components** — primitives (Button, Input), composites (Command, DataTable, Carousel), and domain families (AI, Financial, Ops, Educational, Billing, Animation, Maps, Canvas, Timelines)
-- **Accessible by default** — Radix UI handles focus, keyboard nav, and ARIA
-- **Tailwind CSS + CVA** — variant-driven styling with full theme override via CSS variables
+- **333 components** — primitives (Button, Input), composites (Command, DataTable, Carousel), and domain families (AI, Financial, Ops, Educational, Billing, Animation, Maps, Canvas, Timelines)
+- **Accessible by default** — ui-sdk handles focus, keyboard nav, and ARIA
+- **Tailwind CSS** — variant-driven styling (a built-in `cva` helper, no extra dependency) with full theme override via CSS variables
 - **shadcn-compatible registry** — install individual components with `shadcn add`
 - **TypeScript strict** — fully typed with exported prop interfaces
 - **Tested** — unit tests (Vitest) + visual regression (Playwright CT) + Storybook
@@ -34,7 +34,7 @@ pnpm add @vllnt/ui
 
 ### shadcn registry
 
-Install individual components with the [shadcn](https://ui.shadcn.com) CLI — no package dependency, you own the code:
+Copy individual components into your app with the [shadcn](https://ui.shadcn.com) CLI. The CLI installs `@vllnt/ui` as a dependency.
 
 ```bash
 pnpm dlx shadcn@latest add https://ui.vllnt.com/r/button.json
@@ -46,9 +46,11 @@ Or by the `@vllnt-ui` namespace, which is listed in the [shadcn registry index](
 pnpm dlx shadcn@latest add @vllnt-ui/button
 ```
 
+Use the preset and stylesheet, and include the copied paths in Tailwind `content`. [Registry Tailwind setup](https://ui.vllnt.com/docs/installation)
+
 ## React Native source preview
 
-The experimental native renderer is separate so React DOM and Radix dependencies never enter Metro. It currently exists in repository source only; `@vllnt/ui-native` has no supported npm release (only a manually bootstrapped name-reservation pre-release without provenance). The planned command becomes actionable only after the native manifest reports package availability:
+The experimental native renderer is separate so React DOM and ui-sdk dependencies never enter Metro. It currently exists in repository source only; `@vllnt/ui-native` has no supported npm release (only a manually bootstrapped name-reservation pre-release without provenance). The planned command becomes actionable only after the native manifest reports package availability:
 
 ```bash
 pnpm add @vllnt/ui-native@canary
@@ -72,6 +74,7 @@ The source catalog contains 171 foundation, form, data, content, AI, learning, m
 
 ```tsx
 import "@vllnt/ui/styles.css";
+// import "@vllnt/ui/flow-diagram.css"; // only in an app that renders FlowDiagram
 import { Button, Card, Badge } from "@vllnt/ui";
 
 export default function App() {
@@ -139,23 +142,25 @@ Override CSS variables after importing styles:
 ## Components
 
 <details>
-<summary>All 321 components</summary>
+<summary>Selected components by category (333 total in the full catalog)</summary>
+
+Browse all 333 components with live demos and install snippets at [ui.vllnt.com/components](https://ui.vllnt.com/components).
 
 | Category | Components |
 |----------|------------|
-| **Primitives (Radix)** | Accordion, Alert Dialog, Aspect Ratio, Avatar, Checkbox, Collapsible, Context Menu, Dialog, Dropdown Menu, Hover Card, Label, Menubar, Navigation Menu, Popover, Radio Group, Scroll Area, Select, Separator, Slider, Switch, Tabs, Toggle, Toggle Group, Tooltip |
+| **Primitives (ui-sdk)** | Accordion, Alert Dialog, Aspect Ratio, Avatar, Checkbox, Collapsible, Context Menu, Dialog, Dropdown Menu, Hover Card, Label, Menubar, Navigation Menu, Popover, Radio Group, Scroll Area, Select, Separator, Slider, Switch, Tabs, Toggle, Toggle Group, Tooltip |
 | **Layout** | Card, Carousel, Resizable, Sheet, Drawer, Horizontal Scroll Row, View Switcher |
 | **Forms** | Button, Input, Input OTP, Inline Input, Number Input, Password Input, Textarea, Date Picker, File Upload, Combobox, Command, Rating |
 | **Feedback** | Alert, Badge, Callout, Skeleton, Spinner, Toast, Tour |
-| **Navigation** | Breadcrumb, Pagination, Sidebar, Sidebar Provider, Sidebar Toggle, Search Bar, Search Dialog, Keyboard Shortcuts Help, Floating Action Button, Social FAB |
-| **Data / Charts** | Area Chart, Bar Chart, Line Chart, Candlestick Chart, Sparkline Grid, Market Treemap, Order Book, Ticker Tape, Metric Gauge, Activity Heatmap, Activity Log, Table, Data Table, Data List, Stat Card, Number Ticker |
+| **Navigation** | Breadcrumb, Pagination, Sidebar, Sidebar Provider, Sidebar Toggle, Skip Link, Search Bar, Search Dialog, Keyboard Shortcuts Help, Floating Action Button, Social FAB |
+| **Data / Charts** | Area Chart, Bar Chart, Line Chart, Metric Gauge, Activity Heatmap, Activity Log, Table, Data Table, Data List, Stat Card, Number Ticker |
 | **AI** | AIChatInput, AIMessageBubble, AISourceCitation, AIStreamingText, AIToolCallDisplay, ThinkingBlock |
-| **Financial** | Candlestick Chart, Market Treemap, Order Book, Ticker Tape, Wallet Card, Watchlist, Sparkline Grid |
+| **Financial** | Candlestick Chart, Market Treemap, Order Book, Ticker Tape, Sparkline Grid, Wallet Card, Watchlist |
 | **Ops / Status** | Status Board, Status Indicator, Live Feed, World Clock Bar, Severity Badge, Role Badge, Scope Selector |
 | **Billing / Plans** | Subscription Card, Plan Badge, Credit Badge, Usage Breakdown |
-| **Content** | Blog Card, Pro Tip, Callout, Code Block, Code Playground, Comparison, FAQ, Flow Diagram, MDX Content, Profile Section, Terminal, Video Embed, Marquee, Animated Text, Border Beam, Number Ticker, TL;DR Section, Share Section, Share Dialog |
+| **Content** | Audio Player, Blog Card, Pro Tip, Code Block, Code Playground, Comparison, FAQ, Flow Diagram, MDX Content, Profile Section, Terminal, Video Embed, Marquee, Animated Text, Border Beam, TL;DR Section, Share Section, Share Dialog |
 | **Tutorial / Educational** | Content Intro, Exercise, Flashcard, Key Concept, Learning Objectives, Progress Bar, Progress Card, Quiz, Step-by-Step, Step Navigation, Stepper, Tutorial Card, Tutorial Complete, Tutorial Filters, Tutorial Intro Content, Tutorial MDX, Checklist, Annotation, Completion Dialog, Truncated Text, Table of Contents, Table of Contents Panel |
-| **App Shell** | Navbar SaaS, Model Selector, Lang Provider, Theme Provider, Theme Toggle, Category Filter, Filter Bar, Cookie Consent, Slideshow, Countdown Timer, Avatar Group |
+| **App Shell** | Site Shell, Site Header, Site Header Static, Site Footer, Launcher Dock, Navbar SaaS, Model Selector, Lang Provider, Theme Provider, Theme Bar, Theme Toggle, Category Filter, Filter Bar, Cookie Consent, Slideshow, Countdown Timer, Avatar Group |
 
 </details>
 

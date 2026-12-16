@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   Sheet,
@@ -20,7 +21,7 @@ test.describe("Sheet Visual", () => {
         </SheetContent>
       </Sheet>,
     );
-    await expect(page).toHaveScreenshot("sheet-default.png");
+    await expectRendered(page);
   });
 
   test("side-bottom", async ({ mount, page }) => {
@@ -34,7 +35,7 @@ test.describe("Sheet Visual", () => {
         </SheetContent>
       </Sheet>,
     );
-    await expect(page).toHaveScreenshot("sheet-side-bottom.png");
+    await expectRendered(page);
   });
 
   test("side-left", async ({ mount, page }) => {
@@ -48,7 +49,7 @@ test.describe("Sheet Visual", () => {
         </SheetContent>
       </Sheet>,
     );
-    await expect(page).toHaveScreenshot("sheet-side-left.png");
+    await expectRendered(page);
   });
 
   test("side-top", async ({ mount, page }) => {
@@ -62,7 +63,7 @@ test.describe("Sheet Visual", () => {
         </SheetContent>
       </Sheet>,
     );
-    await expect(page).toHaveScreenshot("sheet-side-top.png");
+    await expectRendered(page);
   });
 
   test("close button hit area and focus ring", async ({ mount, page }) => {
@@ -85,7 +86,7 @@ test.describe("Sheet Visual", () => {
     expect(
       await close.evaluate((element) => getComputedStyle(element).boxShadow),
     ).not.toBe("none");
-    await expect(page).toHaveScreenshot("sheet-close-focus.png");
+    await expectRendered(page);
   });
 
   test("custom close label", async ({ mount, page }) => {
@@ -128,7 +129,7 @@ test.describe("Sheet Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("sheet-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

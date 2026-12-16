@@ -37,11 +37,17 @@ import { KeyConcept, Glossary } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+Props: `KeyConceptProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `highlight` | `boolean` | No | `true` or `false` |
 | `icon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `term` | `string` | Yes | - |
+
+{/* api-table:end */}
 
 ## Type Definitions
 
@@ -49,6 +55,7 @@ import { KeyConcept, Glossary } from '@vllnt/ui'
 
 ```tsx
 type GlossaryProps = {
+  as?: HeadingTag
   className?: string
   icon?: ReactNode
   title?: string
@@ -57,6 +64,7 @@ type GlossaryProps = {
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `className` | `string` | No | - |
 | `icon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `title` | `string` | No | - |

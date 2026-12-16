@@ -33,3 +33,28 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@vllnt/ui'
 
 <Controls />
 
+### Collapsible
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | Renders the single child as the root element. |
+
+Also accepts the props of the ui-sdk `Collapsible` part, such as `defaultOpen`.
+
+### CollapsibleTrigger
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | Renders the single child as the button element. |
+
+Also accepts the props of the ui-sdk `CollapsibleTrigger` part.
+
+### CollapsibleContent
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `forceMount` | `true` | No | Keeps the content in the page while it is closed. |
+| `asChild` | `boolean` | No | Renders the single child as the content element. |
+
+Also accepts the props of the ui-sdk `CollapsiblePanel` part. `className` is merged with the content's own classes.
+

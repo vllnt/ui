@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { StatusIndicator } from "./status-indicator";
 
@@ -13,6 +13,6 @@ test.describe("StatusIndicator Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("status-indicator-tones.png");
+    await expectRendered(page);
   });
 });

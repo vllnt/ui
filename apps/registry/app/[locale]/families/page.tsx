@@ -2,7 +2,6 @@ import { Breadcrumb } from "@vllnt/ui";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { Footer } from "@/components/footer/footer";
 import { PageShell } from "@/components/page-shell";
 import { PlatformSelector } from "@/components/platform-selector";
 import { Link, type Locale } from "@/i18n/routing";
@@ -17,6 +16,9 @@ import {
   getSidebarSections,
   groupedComponents,
 } from "@/lib/sidebar-sections";
+
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
 
 type Props = {
   readonly params: Promise<{ locale: Locale; platform?: string }>;
@@ -48,13 +50,13 @@ export default async function FamiliesPage({ params }: Props) {
   const platform = getPlatform(platformParameter);
   const query = variantQuery(platform);
   const platformsByName = new Map(
-    registry.items.map((item) => [item.name, item.platforms]),
+    registry.items.map((item) => [item.name, new Set(item.platforms)]),
   );
   const visibleGroups = groupedComponents
     .map((group) => ({
       ...group,
       items: group.items.filter((item) =>
-        platformsByName.get(item.name)?.includes(platform ?? "web"),
+        platformsByName.get(item.name)?.has(platform ?? "web"),
       ),
     }))
     .filter((group) => group.items.length > 0);
@@ -144,7 +146,6 @@ export default async function FamiliesPage({ params }: Props) {
           ))}
         </div>
       </div>
-      <Footer />
     </PageShell>
   );
 }

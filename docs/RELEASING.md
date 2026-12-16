@@ -6,7 +6,7 @@ Stable releases are published by a maintainer pushing a `vX.Y.Z` tag on `main`; 
 
 1. `ci.yml` + `publish.yml` run in parallel.
 2. `publish.yml → quality` runs lint / typecheck / build / test.
-3. `publish.yml → canary` packs the library and publishes as `@vllnt/ui@{version}-canary.{short-sha}` to the public npm registry with signed provenance.
+3. `publish.yml → canary` renders the `changelog.d/` fragments into the `[Unreleased]` section of the packed `CHANGELOG.md` (`pnpm changelog:render`, in the CI checkout only), packs the library and publishes as `@vllnt/ui@{version}-canary.{short-sha}` to the public npm registry with signed provenance.
 
 Consume the latest canary locally:
 
@@ -16,7 +16,7 @@ pnpm add @vllnt/ui@canary
 
 ## Release guard
 
-`scripts/release-guard.mjs` is a checked-in, fail-closed guard used by both publishers. Canary modes require `refs/heads/main`. Stable requires the `refs/tags/v{version}` tag push for the exact `packages/ui` version, so a branch run or a mismatched tag can never publish `latest`. Stable accepts Web bases 0.3.x and 0.4.x and rejects prereleases and every newer or unknown base before npm publication; a newer base needs a separately reviewed change to the guard. Core/Native keep the independent 0.1.0 canary base; their stable path is the separate `package-release` mode (see [Native stable release](#native-stable-release-core-and-native)). There is no input or repository-variable override.
+`scripts/release-guard.mjs` is a checked-in, fail-closed guard used by both publishers. Canary modes require `refs/heads/main`. Stable requires the `refs/tags/v{version}` tag push for the exact `packages/ui` version, so a branch run or a mismatched tag can never publish `latest`. Stable accepts Web bases 0.3.x, 0.4.x and 0.5.x and rejects prereleases and every newer or unknown base (0.6.0 and up) before npm publication; a newer base needs a separately reviewed change to the guard. Canary modes also accept 0.6.x, the base main opens after the 0.5.0 cut; the owner approved 0.6.x canaries on 15 Dec 2026. Stable 0.6.0 is not approved: it needs its own reviewed change to the guard first. Both channels reject 0.7.0 and up. Core/Native keep the independent 0.1.0 canary base; their stable path is the separate `package-release` mode (see [Native stable release](#native-stable-release-core-and-native)). There is no input or repository-variable override.
 
 Matching main pushes publish Web prereleases under `canary`, never `latest`. Core and Native canaries publish only when the owner sets their repository variables, which are unset by default (see Experimental native canaries and `PR506_CANARY_GAP_REVIEW.md`). The guard does not grant publication authorization or prevent an npm account owner from publishing outside these workflows. Native discovery remains source-only/unavailable.
 
@@ -36,10 +36,10 @@ Open a PR that:
 
 - Updates `packages/ui/package.json` `"version"` to the new target (follow SemVer — see below).
 - Updates `apps/registry/package.json` `"version"` to match.
-- Moves the matching entry in root `CHANGELOG.md` and `packages/ui/CHANGELOG.md` from `[Unreleased]` to a dated `[x.y.z]` section. Root `CHANGELOG.md` is the source used for the website, feeds, and GitHub Release notes.
+- Runs `pnpm changelog:assemble x.y.z`, which folds the `changelog.d/` fragments of root `CHANGELOG.md` and `packages/ui/CHANGELOG.md` into a new `## [x.y.z] - <today, UTC>` section under the empty `[Unreleased]`, one heading per type, and deletes them. Edit the assembled section by hand afterwards (intro, component count delta). The release job runs `pnpm changelog:check --release` and fails while a fragment is left. A cut may land first as `## [x.y.z] - Unreleased` (`pnpm changelog:assemble x.y.z --date Unreleased`; the release job only needs the `## [x.y.z]` prefix). A fragment that merges after such a cut cannot be assembled again: `changelog:assemble` refuses because `## [x.y.z]` already exists. Move its entry into that section under the matching `###` heading by hand and delete the fragment, or the release job's `changelog:check --release` fails; the PR the tag points at must put the date there, because `packages/ui/CHANGELOG.md` ships in the npm tarball. `apps/registry/lib/changelog-structure.test.ts` fails when no `## [x.y.z]` section exists for the package version. Root `CHANGELOG.md` is the source used for the website, feeds, and GitHub Release notes.
 - Syncs docs that name a count or version: component count in `README.md` + `packages/ui/README.md`, the `packages/ui/package.json` `"description"`, `docs/ARCHITECTURE.md`, and the ROADMAP status line. The count is `registry.items.length`; `apps/registry/lib/component-count.test.ts` guards the enforced surfaces (changelog snapshot, home copy, PWA manifest).
 
-Do **not** touch `PUBLISHED_VERSION` in `apps/registry/scripts/inline-component-source.ts` here — that pins the shadcn install target and must only advance **after** the new version is live on npm `latest` (see step 3). Bumping it before publish makes the deployed registry advertise `@vllnt/ui@^{x.y.z}` while npm `latest` is still the previous version, breaking `npx shadcn add`.
+Advance `PUBLISHED_VERSION` in `apps/registry/scripts/inline-component-source.ts` only **after** the new version is live on npm `latest` (see step 3). The registry uses this baseline to determine which components can use the stable package npm installs by default.
 
 Merge the PR normally. The canary workflow on `main` will immediately publish `@vllnt/ui@{x.y.z}-canary.{sha}` — a dress-rehearsal of the release tarball.
 
@@ -59,20 +59,31 @@ CI will:
 - Wait for a maintainer to approve the `npm-release` deployment; nothing below runs before that.
 - Verify the tag. `release-guard.mjs stable` requires it to be exactly `v{x.y.z}` for the `packages/ui/package.json` version on a supported base, and the tagged commit must be an ancestor of `origin/main`.
 - Read the `CHANGELOG.md` section headed exactly `## [{x.y.z}]` and use it as the GitHub Release notes. **Fails** if the section is missing.
-- The dist-tag comes from `release-guard.mjs dist-tag`: `latest` only when the version is above the current npm `latest`; an older line (for example a 0.3.x maintenance release after 0.4.0) publishes under `release-<major>.<minor>`, so a tag on an old commit can never move `latest` backwards. A failed or empty `latest` lookup stops the run before publishing.
+- Fail while a `changelog.d/` fragment is left over (`pnpm changelog:check --release`): it would be missing from the notes.
+- The dist-tag comes from `release-guard.mjs dist-tag`: `latest` only when the version is above the current npm `latest`; an older line (for example a 0.4.x maintenance release after 0.5.0) publishes under `release-<major>.<minor>`, so a tag on an old commit can never move `latest` backwards. A failed or empty `latest` lookup stops the run before publishing.
 - `pnpm pack` and `npx --yes npm@11.18.0 publish --tag "$DIST_TAG" --provenance --access public`, skipped when that version is already on npm (`scripts/npm-published.sh`: only an exact version answer counts as published and only a registry E404 as unpublished; any other answer fails the run instead of risking a duplicate publish or a missed one). The pinned npm version avoids known provenance regressions while OIDC trusted publishing signs the attestation.
 - Create the GitHub Release for the tag, skipped when it already exists.
 
 After a transient failure, re-run the failed jobs of the tag run; the publish and release steps skip work that is already done. A tag that failed verification published nothing. Confirm that npm has no such version, then fix `main` through a PR and push a new tag (see [Rollback](#rollback) before deleting any tag).
 
-### 3. Point the registry at the published version (post-publish)
+### 3. Advance the registry's stable baseline (post-publish)
 
 Once `@vllnt/ui@{x.y.z}` is live on npm `latest`, open a small follow-up PR that:
 
 - Sets `PUBLISHED_VERSION` in `apps/registry/scripts/inline-component-source.ts` to `{x.y.z}`.
-- Runs `pnpm -F @vllnt/ui-registry registry:build` and commits the regenerated `registry.json` and `lib/component-metadata.json` (the install target becomes `@vllnt/ui@^{x.y.z}` and item versions update). The `registry/default` shims are untracked build output and are regenerated on every build.
+- Packs the published npm version, extracts it, and runs `pnpm -F @vllnt/ui-registry registry:snapshot-exports <extracted-package-dir> {x.y.z}`. Commit the resulting export snapshot.
+- Runs `pnpm -F @vllnt/ui-registry registry:build` and commits the regenerated `registry.json` and `lib/component-metadata.json` (item versions and stable compatibility update). The `registry/default` shims are untracked build output and are regenerated on every build.
 
-The `registry:check` and `registry:integrity` CI guards confirm the regenerated registry is in sync and pins a real (non-prerelease) published version. Until this lands, `npx shadcn add` keeps resolving to the previous published version — harmless, just one release behind.
+The `registry:check` and `registry:integrity` CI guards check the regenerated
+registry and each item's imports. Items that need newer APIs still use the
+`canary` dist-tag. Items whose imports are covered by the new stable snapshot
+use the bare `@vllnt/ui` dependency automatically.
+
+The integrity gate also type-checks stable-targeted items against the npm
+tarball for the published stable baseline. Set `REGISTRY_UI_TARBALL` to the
+path of that tarball to run the gate offline. If a stable export's signature is
+too old, record the affected item and version in `STABLE_TYPE_GAPS` in
+`inline-component-source.ts` so the item uses canary for that release.
 
 ## Experimental native canaries
 
@@ -151,9 +162,16 @@ Tag the merged commit: `git fetch origin && git tag -a ui-core-vX.Y.Z origin/mai
 
 ## Before requesting a release
 
-- `CHANGELOG.md` has an `[Unreleased]` section describing user-facing changes. Use `cliff.toml` with git-cliff if you need to regenerate it from Conventional Commits.
+- `pnpm changelog:preview` lists the user-facing changes; the release PR assembles them. Use `cliff.toml` with git-cliff to cross-check them against the Conventional Commits.
 - The canary built from the same commit passes and lists the expected components (check logs for the tarball manifest).
 - Docs are in sync: component count in `README.md`, family tables in `packages/ui/README.md`, domain references (`ui.vllnt.com` / `storybook.vllnt.com`).
+- The [Rollback](#rollback) plan works with the trusted-publisher setup. The owner checks, once before the first stable and again after any change to it:
+  - `GOOD` is written in the release PR, and `npm owner ls @vllnt/ui` shows the owner who would run the commands.
+  - `npm trust list @vllnt/ui` (npm 11.15 or newer, 2FA on) shows entries that let both jobs of `publish.yml` publish: the `canary` job, which runs without an environment, and the `release` job, which runs in the environment `npm-release`. Either one entry for repository `vllnt/ui` and workflow `publish.yml` with no environment covers both, or there are two entries, one with no environment and one with `npm-release`. A package can hold up to 10 trusted publishers, and the native packages already keep separate canary and release entries side by side.
+  - Never replace the working canary entry with one that names only `npm-release`: canary publishing then fails at publish time (ENEEDAUTH). The first canary after any change must still publish.
+  - The "Allow npm dist-tag" option is off on every entry, so a workflow cannot move `latest`.
+  - The `npm-release` environment has a required reviewer and a deployment rule for `v*.*.*` tags, and the `v*.*.*` tag ruleset is active. `prevent_self_review` is off, so whoever pushes the tag can approve their own deployment. The owner decides whether a second reviewer is wanted.
+  - The patch can be published through this path. The pointer moves in the rollback do not use it; they run from the owner's own npm login.
 
 ## Post-release verification
 
@@ -164,7 +182,82 @@ Tag the merged commit: `git fetch origin && git tag -a ui-core-vX.Y.Z origin/mai
 
 ## Rollback
 
-If a release needs to be withdrawn:
+Withdraw, never delete. npm never lets a published version number be used again, even after `npm unpublish`, so a rollback moves pointers and adds warnings and removes nothing. Do not run `npm unpublish`; the only exception is a legal removal that the owner requests from npm support, which this plan does not cover.
 
-1. An explicitly authorized owner moves `latest` to a verified known-good version and verifies fresh installs. `npm deprecate @vllnt/ui@{bad-version} "reason"` adds an install warning but does **not** move dist-tags. Diagnose partial Git-tag/npm publication before retrying; never blindly delete release tags.
-2. Publish a patch bump with the fix. Do not unpublish unless legally required; unpublishing 72h+ after publish is disallowed by npm and breaks downstream users.
+Only the owner runs the npm commands and approves the patch release (see [Who acts](#5-who-acts)). The commands were checked against the npm 11.19.1 docs (`npm-deprecate`, `npm-dist-tag`, `npm-unpublish`, `npm-trust`). They run on the owner's machine, so the npm 11.18.0 pin of the publish jobs does not apply to them.
+
+Set these before copying a command. A command pasted with a placeholder left in fails on the invalid version.
+
+| Placeholder | Meaning |
+| --- | --- |
+| `BAD` | The version to withdraw. |
+| `GOOD` | The last good stable. Note it in the release PR; before the release it is the `latest` of `npm dist-tag ls @vllnt/ui`. |
+| `BAD_CANARY`, `GOOD_CANARY` | A bad canary version and the last good one, for example `X.Y.Z-canary.shaNNNNNNN`. |
+
+### 1. Stop a bad stable
+
+```bash
+BAD=X.Y.Z
+GOOD=A.B.C
+
+# Move latest first: it stops new installs of BAD at once.
+npm dist-tag add "@vllnt/ui@$GOOD" latest
+# Then warn everyone who already has BAD or whose range still matches it.
+npm deprecate "@vllnt/ui@$BAD" "$BAD is withdrawn: <one-line reason>. Use $GOOD."
+
+# Check.
+npm dist-tag ls @vllnt/ui
+npm view "@vllnt/ui@$BAD" deprecated
+npm view @vllnt/ui@latest version
+```
+
+- npm asks for a one-time password when the account has 2FA on writes; `--otp=<code>` passes it on the command line.
+- The two commands are independent: `deprecate` does not move a dist-tag, and `dist-tag add` does not deprecate.
+- Give `deprecate` the exact version. It also takes a range, and a range includes prereleases, so a loose range can mark good versions.
+- Undo a mistaken deprecation with `npm deprecate "@vllnt/ui@$BAD" ""` or `npm undeprecate "@vllnt/ui@$BAD"`.
+- `latest` going back only changes what an unpinned `npm install @vllnt/ui` gets. A range such as `^0.4.0` still matches `BAD` and a lockfile keeps it. npm prefers a version that is not deprecated, so once the patch exists a range moves to it. `^0.3.0` never matches 0.4.x.
+- No workflow change is needed to release the patch. `release-guard.mjs dist-tag` compares with the current `latest`, now `GOOD`, so a higher patch takes `latest` back.
+- `@vllnt/ui-core` and `@vllnt/ui-native` have no stable yet. Their `latest` is the bootstrap pre-release named in [Experimental native canaries](#experimental-native-canaries), which is their `GOOD`. Once a stable exists, use the same commands for each package. Native pins one exact core version, so withdraw both when the fault is in core.
+
+### 2. Move the `canary` tag
+
+Every `main` push that matches the `paths` of `publish.yml` publishes `{version}-canary.sha{short}` under `--tag canary`; a canary never takes `latest`. Find the last good canary with `npm view @vllnt/ui versions --json`, then:
+
+```bash
+BAD_CANARY=X.Y.Z-canary.shaNNNNNNN
+GOOD_CANARY=A.B.C-canary.shaNNNNNNN
+
+npm dist-tag add "@vllnt/ui@$GOOD_CANARY" canary
+npm deprecate "@vllnt/ui@$BAD_CANARY" "bad canary: <one-line reason>. Use $GOOD_CANARY."
+npm dist-tag ls @vllnt/ui
+```
+
+The next canary publish moves `canary` again, so this only holds until the revert PR below merges. That merge publishes a canary from a good tree and is the lasting fix. For `@vllnt/ui-core` and `@vllnt/ui-native` use the same two commands with their names. To stop their canaries meanwhile, unset `CORE_CANARY_PUBLISH_ENABLED` or `NATIVE_CANARY_PUBLISH_ENABLED` (see Owner setup above).
+
+### 3. Git
+
+1. Keep the tag of `BAD` (`v$BAD`). Do not delete or move it: the GitHub Release, the provenance entry and the published tarball all point at it. Diagnose a partial tag and npm publication before retrying anything.
+2. Revert on `main` through a PR. Branch from `origin/main` and `git revert` the commits that broke the release, not the version bump. Never force-push `main`.
+3. Cut the patch with the normal [stable release](#stable-release-pr-driven-no-pat) steps: bump `packages/ui/package.json` and `apps/registry/package.json` to the patch, add `## [x.y.z]` to `CHANGELOG.md` and `packages/ui/CHANGELOG.md` naming `BAD` and why it was withdrawn, merge, then push `vX.Y.Z` on the merge commit. `scripts/release-guard.test.mjs` pins the current `packages/ui` version, so the same PR updates it. The guard accepts only 0.3.x, 0.4.x and 0.5.x, so the patch stays on the line it fixes.
+4. Optional: mark the GitHub Release of `BAD` as a pre-release, and say which version replaces it: `gh release edit "v$BAD" --prerelease --notes-file <file>`.
+
+### 4. Consumers, registry and shadcn
+
+- **Apps that use `@vllnt/ui`** (the Maia and PaaS apps and the others). Each app's maintainer pins back to `GOOD` with an exact version and no caret, then runs the app's build and tests: `pnpm add --save-exact @vllnt/ui@GOOD` or `npm install --save-exact @vllnt/ui@GOOD`. An app that already uses an API only `BAD` has reverts that code in the same PR. A lockfile keeps `BAD` until it changes, whatever `latest` says. When the patch is live, the app moves to it with another exact pin. An app that follows `@canary` pins one exact canary version until `canary` is healthy.
+- **Native apps** pin `@vllnt/ui-native` to an exact version. Its exact core dependency follows.
+- **Registry installs.** Moving npm `latest` back changes what fresh stable installs resolve. If the registry baseline was already advanced to `BAD`, open a PR that sets `PUBLISHED_VERSION` back to `GOOD`, run `pnpm -F @vllnt/ui-registry registry:build`, and commit the regenerated `registry.json` and `lib/component-metadata.json`. Advance it again to the patch once the patch is live. `scripts/release-guard.test.mjs` pins the current value, so change it there in the same PR.
+- **shadcn installs** copy files into the app. After pinning the app to `GOOD`, add the affected stable item again once the registry serves compatible files.
+
+### 5. Who acts
+
+| Action | Needs | Who |
+| --- | --- | --- |
+| `npm dist-tag add`, `npm deprecate` | A package owner logged in to npm with 2FA | The owner only |
+| Approve the `npm-release` deployment of the patch tag run | A required reviewer of the `npm-release` environment | The owner or another required reviewer |
+| Push the patch tag `vX.Y.Z` | The tag ruleset for `v*.*.*` | The owner |
+| Revert PR, patch version PR, `PUBLISHED_VERSION` PR | A normal PR | An agent may prepare and open them; a maintainer merges |
+| App pins in consumer repositories | Write access to that repository | Each app's maintainer |
+
+No agent runs `npm dist-tag`, `npm deprecate`, `npm unpublish` or `npm trust`, and no agent approves the deployment. An agent may run the read-only commands (`npm view`, `npm dist-tag ls`, `npm owner ls`) to check the state, and may draft the exact commands and the deprecation message for the owner.
+
+The rollback does not run in CI. A trusted-publisher token runs `npm publish` and `npm stage publish`. It runs `npm dist-tag` only when the option "Allow npm dist-tag" is on for that entry; that option is off by default and needs npm 11.21.0 or newer, while the publish jobs pin 11.18.0. `npm deprecate` is not in the list of commands trusted publishing supports (docs.npmjs.com/trusted-publishers, read 2026-11-30). Keep the option off, so only publishing the patch goes through GitHub Actions, and do not give a workflow an npm token to change that.

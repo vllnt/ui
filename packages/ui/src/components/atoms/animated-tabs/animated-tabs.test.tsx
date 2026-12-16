@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AnimatedTabs } from "./animated-tabs";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 const tabs = [
   { label: "One", value: "one" },
   { label: "Two", value: "two" },
@@ -23,6 +30,30 @@ describe("AnimatedTabs", () => {
     render(<AnimatedTabs onValueChange={onValueChange} tabs={tabs} />);
     fireEvent.click(screen.getByText("Two"));
     expect(onValueChange).toHaveBeenCalledWith("two");
+  });
+
+  it("follows `value` when controlled and reports the request", () => {
+    const onValueChange = vi.fn();
+    const { rerender } = render(
+      <AnimatedTabs onValueChange={onValueChange} tabs={tabs} value="one" />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Two" }));
+    expect(onValueChange).toHaveBeenCalledWith("two");
+    expect(screen.getByRole("tab", { name: "One" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    rerender(
+      <AnimatedTabs onValueChange={onValueChange} tabs={tabs} value="two" />,
+    );
+    expect(screen.getByRole("tab", { name: "Two" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tab", { name: "Two" })).toHaveAttribute(
+      "tabindex",
+      "0",
+    );
   });
 
   it("keeps a single tab stop on the active tab", () => {
@@ -59,5 +90,12 @@ describe("AnimatedTabs", () => {
     });
     expect(one).toHaveFocus();
     expect(onValueChange).toHaveBeenLastCalledWith("one");
+  });
+});
+
+it("AnimatedTabs shows the --ring focus ring on every tab", () => {
+  render(<AnimatedTabs tabs={tabs} />);
+  screen.getAllByRole("tab").forEach((tab) => {
+    expect(tab).toHaveClass(...FOCUS_RING_CLASSES);
   });
 });

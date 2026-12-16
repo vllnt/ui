@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { DataTable } from "./data-table";
 
@@ -43,6 +43,6 @@ test.describe("DataTable Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("data-table-default.png");
+    await expectRendered(page);
   });
 });

@@ -1,8 +1,8 @@
-import { cva } from "class-variance-authority";
-
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
+import { cva } from "../../../lib/variants";
 
-const pullQuoteVariants = cva(
+const pullQuoteVariants = /* @__PURE__ */ cva(
   "flex flex-col font-[family-name:var(--font-sans)] text-foreground",
   {
     defaultVariants: {
@@ -17,19 +17,22 @@ const pullQuoteVariants = cva(
   },
 );
 
-const pullQuoteRuleVariants = cva("block rounded-full bg-primary", {
-  defaultVariants: {
-    size: "md",
-  },
-  variants: {
-    size: {
-      lg: "h-1 w-16",
-      md: "h-0.5 w-12",
+const pullQuoteRuleVariants = /* @__PURE__ */ cva(
+  "block rounded-full bg-primary",
+  {
+    defaultVariants: {
+      size: "md",
+    },
+    variants: {
+      size: {
+        lg: "h-1 w-16",
+        md: "h-0.5 w-12",
+      },
     },
   },
-});
+);
 
-const pullQuoteBodyVariants = cva(
+const pullQuoteBodyVariants = /* @__PURE__ */ cva(
   "font-[family-name:var(--font-display)] tracking-tight text-balance",
   {
     defaultVariants: {
@@ -44,7 +47,7 @@ const pullQuoteBodyVariants = cva(
   },
 );
 
-const pullQuoteCiteVariants = cva("text-muted-foreground", {
+const pullQuoteCiteVariants = /* @__PURE__ */ cva("text-muted-foreground", {
   defaultVariants: {
     size: "md",
   },
@@ -83,30 +86,32 @@ export type PullQuoteProps = Omit<
  *   The engine weaves algebraic patterns.
  * </PullQuote>
  */
-const PullQuote = ({
-  children,
-  cite,
-  className,
-  ref,
-  size = "md",
-  ...props
-}: PullQuoteProps): React.ReactElement => (
-  <figure
-    className={cn(pullQuoteVariants({ size }), className)}
-    ref={ref}
-    {...props}
-  >
-    <span aria-hidden="true" className={pullQuoteRuleVariants({ size })} />
-    <blockquote className={pullQuoteBodyVariants({ size })}>
-      {children}
-    </blockquote>
-    {cite ? (
-      <figcaption className={pullQuoteCiteVariants({ size })}>
-        {cite}
-      </figcaption>
-    ) : null}
-  </figure>
+const PullQuote = /* @__PURE__ */ named(
+  "PullQuote",
+  ({
+    children,
+    cite,
+    className,
+    ref,
+    size = "md",
+    ...props
+  }: PullQuoteProps): React.ReactElement => (
+    <figure
+      className={cn(pullQuoteVariants({ size }), className)}
+      ref={ref}
+      {...props}
+    >
+      <span aria-hidden="true" className={pullQuoteRuleVariants({ size })} />
+      <blockquote className={pullQuoteBodyVariants({ size })}>
+        {children}
+      </blockquote>
+      {cite ? (
+        <figcaption className={pullQuoteCiteVariants({ size })}>
+          {cite}
+        </figcaption>
+      ) : null}
+    </figure>
+  ),
 );
-PullQuote.displayName = "PullQuote";
 
 export { PullQuote };

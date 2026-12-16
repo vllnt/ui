@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { GanttChart, type GanttGroup } from "./gantt-chart";
 
@@ -66,6 +66,6 @@ test.describe("GanttChart Visual", () => {
         startDate="2026-01-01"
       />,
     );
-    await expect(component).toHaveScreenshot("gantt-chart-default.png");
+    await expectRendered(component);
   });
 });

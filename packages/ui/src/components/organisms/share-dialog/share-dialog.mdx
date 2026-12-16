@@ -5,6 +5,8 @@ import * as Stories from './share-dialog.stories'
 
 # ShareDialog
 
+Modal dialog for sharing a page across social platforms with a copy-link action and overridable labels.
+
 <Primary />
 
 ## Installation
@@ -41,24 +43,30 @@ const platforms = [
 
 <Controls />
 
+{/* api-table:start */}
+
+Props: `ShareDialogProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `buildCopyUrl` | `(url: string) =&gt; string` | No | Callback: `(url: string) => string` |
+| `buildCopyUrl` | `(url: string) => string` | No | Callback: `(url: string) => string` |
 | `description` | `string` | No | - |
-| `labels` | `ShareDialogLabels` | No | `ShareDialogLabels` object |
-| `onCopy` | `() =&gt; void` | No | Callback function |
-| `onOpenChange` | `(open: boolean) =&gt; void` | No | Callback: `(open: boolean) => void` |
-| `onShare` | `(platformKey: string) =&gt; void` | No | Callback: `(platformKey: string) => void` |
+| `labels` | [`ShareDialogLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/share-dialog/share-dialog.tsx) | No | `ShareDialogLabels` object |
+| `onCopy` | `() => void` | No | Callback function |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `onShare` | `(platformKey: string) => void` | No | Callback: `(platformKey: string) => void` |
 | `open` | `boolean` | No | `true` or `false` |
-| `platforms` | `SharePlatform[]` | Yes | Array of `SharePlatform` objects |
+| `platforms` | [`ShareDialogPlatform`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/share-dialog/share-dialog.tsx)`[]` | Yes | Array of `ShareDialogPlatform` objects |
 | `title` | `string` | No | - |
+
+{/* api-table:end */}
 
 ## Type Definitions
 
-### SharePlatform
+### ShareDialogPlatform
 
 ```tsx
-type SharePlatform = {
+type ShareDialogPlatform = {
   buildUrl: (pageUrl: string, pageTitle: string) => string
   key: string
   label: string
@@ -67,7 +75,7 @@ type SharePlatform = {
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
-| `buildUrl` | `(pageUrl: string, pageTitle: string) =&gt; string` | Yes | Callback: `(pageUrl: string, pageTitle: string) => string` |
+| `buildUrl` | `(pageUrl: string, pageTitle: string) => string` | Yes | Callback: `(pageUrl: string, pageTitle: string) => string` |
 | `key` | `string` | Yes | - |
 | `label` | `string` | Yes | - |
 

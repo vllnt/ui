@@ -13,12 +13,12 @@ import {
   X,
 } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { cn } from "../../../lib/utils";
 
 import type { CopyStatus, FlowControlsProps } from "./types";
 
-const BUTTON_CLASS =
-  "flex size-8 items-center justify-center rounded hover:bg-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+const BUTTON_CLASS = `flex size-8 items-center justify-center rounded hover:bg-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_RING}`;
 
 type ControlButtonProps = {
   disabled?: boolean;
@@ -82,9 +82,10 @@ function getCopyTitle(status: CopyStatus | undefined): string {
   }
 }
 
-export const FlowControls = memo(function FlowControls({
+export const FlowControls = /* @__PURE__ */ memo(function FlowControls({
   className,
   copyStatus,
+  material = "glass",
   onCopy,
   onFitView,
   onFullscreen,
@@ -96,9 +97,10 @@ export const FlowControls = memo(function FlowControls({
   return (
     <div
       className={cn(
-        "absolute bottom-4 left-4 z-10 flex flex-col gap-1 rounded-md border border-border bg-background/90 p-1 backdrop-blur-sm",
+        "vllnt-glass absolute bottom-4 left-4 z-10 flex flex-col gap-1 rounded-md border p-1",
         className,
       )}
+      data-material={material}
     >
       <ControlButton
         icon={<Plus className="size-4" />}

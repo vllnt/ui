@@ -142,6 +142,7 @@ test("comments, strings and exempt files are ignored", () => {
       "atoms/input/input.stories.tsx": 'import { Shell } from "../../templates/shell/shell";\n',
       "atoms/input/input.test.tsx": 'import { Shell } from "../../templates/shell/shell";\n',
       "atoms/input/input.visual.tsx": 'import { Shell } from "../../templates/shell/shell";\n',
+      "atoms/input/input.visual.fixture.tsx": 'import { Shell } from "../../templates/shell/shell";\n',
       "atoms/input/__tests__/helper.ts": 'import { Shell } from "../../../templates/shell/shell";\n',
     }),
   );

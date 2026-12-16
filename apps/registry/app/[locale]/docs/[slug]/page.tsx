@@ -1,14 +1,13 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-
 import { Breadcrumb, MDXContent } from "@vllnt/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Script from "next/script";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { CopyPrompts } from "@/components/copy-prompts";
 import { PlatformSelector } from "@/components/platform-selector";
 import { PlatformSidebar } from "@/components/platform-sidebar";
+import { SetupPromptBox } from "@/components/setup-prompt";
 import { type Locale, routing } from "@/i18n/routing";
 import { getPageContent } from "@/lib/content";
 import { DOCS_PAGES, getDocsPage, getDocsPath } from "@/lib/docs-pages";
@@ -19,7 +18,7 @@ import {
 } from "@/lib/jsonld";
 import { stripLeadingMarkdownHeading } from "@/lib/markdown";
 import { frontmatterPageMetadata } from "@/lib/og";
-import { getPlatform, withPlatformQuery } from "@/lib/platform";
+import { getPlatform } from "@/lib/platform";
 import { canonical, localizePathname } from "@/lib/seo";
 import { getSidebarSections } from "@/lib/sidebar-sections";
 
@@ -36,44 +35,6 @@ export function generateStaticParams(): { locale: Locale; slug: string }[] {
   return routing.locales.flatMap((locale) =>
     DOCS_PAGES.map((page) => ({ locale, slug: page.slug })),
   );
-}
-
-const ROOT_CHANGELOG_PATH = path.join(
-  process.cwd(),
-  "..",
-  "..",
-  "CHANGELOG.md",
-);
-const PACKAGE_CHANGELOG_PATH = path.join(
-  process.cwd(),
-  "..",
-  "..",
-  "packages",
-  "ui",
-  "CHANGELOG.md",
-);
-
-async function readChangelogFile(filePath: string): Promise<string> {
-  try {
-    const content = await readFile(filePath, "utf8");
-    return content.trim();
-  } catch {
-    return "";
-  }
-}
-
-async function readChangelog(): Promise<string> {
-  const [rootChangelog, packageChangelog] = await Promise.all([
-    readChangelogFile(ROOT_CHANGELOG_PATH),
-    readChangelogFile(PACKAGE_CHANGELOG_PATH),
-  ]);
-
-  return [
-    rootChangelog ? `## Repository changelog\n\n${rootChangelog}` : "",
-    packageChangelog ? `## Package changelog\n\n${packageChangelog}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n\n");
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -95,7 +56,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
   return frontmatterPageMetadata(frontmatter, {
     locale,
-    pathname: withPlatformQuery(getDocsPath(docsPage), {}, platform),
+    pathname: getDocsPath(docsPage),
   });
 }
 
@@ -118,12 +79,8 @@ export default async function DocsSlugPage(props: Props) {
     `docs/${contentSlug}`,
     locale,
   );
-  const contentWithoutDuplicateTitle = stripLeadingMarkdownHeading(content);
-  const pageContent =
-    docsPage.slug === "changelog"
-      ? `${contentWithoutDuplicateTitle}\n\n${await readChangelog()}`
-      : contentWithoutDuplicateTitle;
-  const docsPath = withPlatformQuery(getDocsPath(docsPage), {}, platform);
+  const pageContent = stripLeadingMarkdownHeading(content);
+  const docsPath = getDocsPath(docsPage);
   const pageUrl = canonical(docsPath, locale);
   const c = await getTranslations("common");
 
@@ -147,9 +104,10 @@ export default async function DocsSlugPage(props: Props) {
         platform={getPlatform(platformParameter, "all")}
         sections={await getSidebarSections(undefined, locale)}
       />
-      <main
-        className="flex-1 overflow-y-auto bg-background"
+      <div
+        className="min-w-0 flex-1 bg-background"
         data-pagefind-ignore={platformParameter === undefined ? undefined : ""}
+        data-slot="page-content"
       >
         <div className="container mx-auto px-4 py-16 lg:px-8">
           <div className="mb-8">
@@ -174,9 +132,16 @@ export default async function DocsSlugPage(props: Props) {
             ) : null}
           </div>
 
+          {docsPage.slug === "installation" && platform === "web" ? (
+            <SetupPromptBox locale={locale} />
+          ) : null}
           <MDXContent content={pageContent} />
+          <CopyPrompts
+            locale={locale}
+            page={{ kind: "docs", pathname: docsPath, platform }}
+          />
         </div>
-      </main>
+      </div>
     </>
   );
 }

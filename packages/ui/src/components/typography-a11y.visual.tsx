@@ -1,23 +1,13 @@
 import { createRequire } from "node:module";
 
-import { expect, test } from "@playwright/experimental-ct-react";
-import type { Page } from "@playwright/test";
+import { expect } from "@playwright/experimental-ct-react";
+import { test } from "../../playwright/ct";
+import type { Page } from "playwright/test";
 
 import { Display } from "./atoms/display/display";
 import { Heading } from "./atoms/heading/heading";
 import { Prose } from "./atoms/prose/prose";
 import { Text } from "./atoms/text/text";
-
-declare global {
-  interface Window {
-    axe: {
-      run: (
-        context: Document | Element,
-        options: object,
-      ) => Promise<{ violations: { help: string; id: string }[] }>;
-    };
-  }
-}
 
 // axe-core is an explicit devDependency; resolve its bundle location
 // hoist/version-agnostically and inject it into the mounted page.
@@ -56,15 +46,22 @@ async function audit(page: Page): Promise<Audit> {
       }
       context.fillStyle = color;
       context.fillRect(0, 0, 1, 1);
-      const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-      return [red, green, blue];
+      // One pixel always holds four channels, so the fallbacks never apply.
+      const { data } = context.getImageData(0, 0, 1, 1);
+      return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0];
     };
-    const luminance = ([red, green, blue]: [number, number, number]): number => {
+    const luminance = ([red, green, blue]: [
+      number,
+      number,
+      number,
+    ]): number => {
       const channel = (value: number): number => {
         const v = value / 255;
         return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
       };
-      return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue);
+      return (
+        0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
+      );
     };
     const backgroundOf = (element: Element): string => {
       let node: Element | null = element;
@@ -155,4 +152,44 @@ test.describe("Typography accessibility (#465)", () => {
       expect(ratio, `contrast of "${text}"`).toBeGreaterThanOrEqual(4.5);
     }
   });
+});
+
+const heroSizes = { 1280: 60, 390: 36 } as const;
+
+test.describe("Typography accessibility on the marketing scale", () => {
+  for (const mode of ["light", "dark"] as const) {
+    for (const width of [390, 1280] as const) {
+      test(`no axe violations + AA contrast at ${width}px in ${mode} mode`, async ({
+        mount,
+        page,
+      }) => {
+        await page.setViewportSize({ height: 800, width });
+        if (mode === "dark") {
+          await page.evaluate(() => {
+            document.documentElement.classList.add("dark");
+          });
+        }
+        await mount(<div data-type-scale="marketing">{sample}</div>);
+
+        const hero = await page
+          .getByText("Hero display")
+          .evaluate((node) =>
+            Number.parseFloat(getComputedStyle(node).fontSize),
+          );
+        expect(hero, "the marketing scale is not active").toBeCloseTo(
+          heroSizes[width],
+          0,
+        );
+
+        const { contrasts, violations } = await audit(page);
+
+        expect(violations, `axe violations: ${violations.join(", ")}`).toEqual(
+          [],
+        );
+        for (const { ratio, text } of contrasts) {
+          expect(ratio, `contrast of "${text}"`).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
+  }
 });

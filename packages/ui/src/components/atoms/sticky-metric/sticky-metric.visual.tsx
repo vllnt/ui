@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { StickyMetric } from "./sticky-metric";
 
@@ -32,6 +32,6 @@ test.describe("StickyMetric Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot("sticky-metric-default.png");
+    await expectRendered(component);
   });
 });

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   EraColumn,
@@ -52,6 +52,6 @@ test.describe("EraComparison Visual", () => {
         </EraColumn>
       </EraComparison>,
     );
-    await expect(component).toHaveScreenshot("era-comparison-default.png");
+    await expectRendered(component);
   });
 });

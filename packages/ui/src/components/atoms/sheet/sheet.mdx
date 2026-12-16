@@ -35,7 +35,17 @@ import {
 ## Usage
 
 ```tsx
-<Sheet>Sheet content</Sheet>
+<Sheet>
+  <SheetTrigger asChild>
+    <button type="button">Open sheet</button>
+  </SheetTrigger>
+  <SheetContent side="left">
+    <SheetHeader>
+      <SheetTitle>Navigation</SheetTitle>
+      <SheetDescription>Left-side navigation panel.</SheetDescription>
+    </SheetHeader>
+  </SheetContent>
+</Sheet>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -43,6 +53,16 @@ import {
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+
+Also accepts the other props of `SheetRoot`.
+
+{/* api-table:end */}
 
 ## Variants
 
@@ -83,7 +103,7 @@ Family `molecule / Sheet` (40 mains).
 | `Placement` | `bottom`, `left`, `right`, `top` | `side` |
 | `Placement` | `depth-stacked` | Not built |
 | `Detent` | `full`, `large`, `medium`, `small` | Not built (no detent prop) |
-| `Modality` | `modal` | Built (Radix `Dialog` default) |
+| `Modality` | `modal` | Built (`Dialog` default) |
 | `Modality` | `non-modal` | Not built: `Sheet` passes `modal={false}` through, but `SheetContent` always renders the scrim |
 
 | Top layer | Code |
@@ -91,3 +111,16 @@ Family `molecule / Sheet` (40 mains).
 | `Panel` | `SheetContent` |
 | `Scrim` | `SheetOverlay` |
 
+
+## Options
+
+- `overlay`: `"scrim"` (default) dims the page, `"none"` draws no veil. The panel stays modal either way.
+- `closeButton`: pass `false` to drop the corner close button when the content has its own `SheetClose`.
+- `labels.close`: accessible name of the corner close button.
+- `SheetOverlay` takes `material` to draw a glass or solid scrim instead of the plain dim.
+- `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside`, `onFocusOutside`: call `event.preventDefault()` to keep the sheet open.
+- `forceMount`: keeps the panel in the page while closed.
+- `deferPointerDownOutside`: accepted and changes nothing. 0.3.0 never read it. A mouse press outside closes the sheet as it starts (pointer down) and a touch press closes it on its click, whatever value you pass.
+- `SheetPortal` `container`: an element or a shadow root to render into. The sheet renders into `document.body` by default, and `container={null}` means `document.body` too (a ref's `current` is `null` on the first render). A select, menu or popover inside the sheet renders into the same container, not in place.
+- `SheetClose` `value`: a string, a number or a list of strings, written to the button as its `value`.
+- `SheetTrigger` and `SheetClose` take `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does. `onChange` and `onSelect` hear an event inside an `asChild` child.

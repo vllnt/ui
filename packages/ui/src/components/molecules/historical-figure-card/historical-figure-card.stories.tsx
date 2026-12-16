@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { HistoricalFigureCard } from "./historical-figure-card";
 
@@ -68,4 +71,31 @@ export const Minimal: Story = {
     title: "Physicist & chemist",
     works: undefined,
   },
+};
+
+/**
+ * Opens the biography, folds it again, then opens it once more. It ends with
+ * the biography open and the toggle reading "Hide biography".
+ */
+export const Demo: Story = {
+  args: WithBiography.args,
+  parameters: { demo: { durationMs: 5500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const toggle = canvas.getByRole("button", { name: "Read biography" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await demo.click(toggle);
+    await expect(toggle).toHaveAccessibleName("Hide biography");
+    await expect(canvas.getByText(/apprenticed to Andrea/)).toBeVisible();
+    await demo.wait(900);
+    await demo.click(toggle);
+    await expect(toggle).toHaveAccessibleName("Read biography");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await demo.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle).toHaveAccessibleName("Hide biography");
+    await expect(canvas.getByText(/apprenticed to Andrea/)).toBeVisible();
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

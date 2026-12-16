@@ -88,6 +88,39 @@ describe("ModelSelector", () => {
   });
 });
 
+describe("ModelSelector uncontrolled selection", () => {
+  it("keeps the selection itself when selectedModelId is left out", () => {
+    const onSelectModel = vi.fn();
+    render(
+      <ModelSelector
+        defaultSelectedModelId="openai/gpt-4o"
+        models={models}
+        onOpenChange={vi.fn()}
+        onSelectModel={onSelectModel}
+        open
+      />,
+    );
+    expect(getModelItem("GPT-4o")).toHaveAttribute("aria-disabled", "true");
+
+    fireEvent.click(getModelItem("Claude 3.5 Sonnet"));
+
+    expect(onSelectModel).toHaveBeenCalledWith("anthropic/claude-3-5-sonnet");
+    expect(getModelItem("Claude 3.5 Sonnet")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(getModelItem("GPT-4o")).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("works without onSelectModel", () => {
+    render(<ModelSelector models={models} onOpenChange={vi.fn()} open />);
+    expect(() => {
+      fireEvent.click(getModelItem("GPT-4o"));
+    }).not.toThrow();
+    expect(getModelItem("GPT-4o")).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
 describe("ModelSelector keyboard", () => {
   it("navigates the model list from the search box and selects with Enter", () => {
     const onSelectModel = vi.fn();
@@ -116,8 +149,38 @@ describe("ModelSelector selection guard", () => {
 describe("ModelSelector list label", () => {
   it("names the searchable model list from listLabel", () => {
     renderModelSelector({ listLabel: "Modeles" });
-    expect(
-      screen.getByRole("combobox", { name: "Modeles" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("Modeles");
+  });
+});
+
+describe("ModelSelector search field name", () => {
+  it("names the search field apart from the list, with a default and a custom label", () => {
+    const { unmount } = render(
+      <ModelSelector models={models} onOpenChange={vi.fn()} open />,
+    );
+    expect(screen.getByRole("combobox")).toHaveAccessibleName("Search models");
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("Models");
+    unmount();
+
+    renderModelSelector({
+      listLabel: "Modeles",
+      searchAriaLabel: "Rechercher des modeles",
+    });
+    expect(screen.getByRole("combobox")).toHaveAccessibleName(
+      "Rechercher des modeles",
+    );
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("Modeles");
+  });
+});
+
+describe("ModelSelector Escape with text typed", () => {
+  it("closes on one Escape while the search holds text", () => {
+    const { onOpenChange } = renderModelSelector();
+    const search = screen.getByPlaceholderText("Search models or providers...");
+
+    fireEvent.change(search, { target: { value: "gpt" } });
+    fireEvent.keyDown(search, { key: "Escape" });
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

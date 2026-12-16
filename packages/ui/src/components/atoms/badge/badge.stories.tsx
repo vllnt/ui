@@ -1,3 +1,4 @@
+// Generated from badge.definition.ts by scripts/generate-definitions.ts. Do not edit: change the definition, then run `pnpm -F @vllnt/ui definitions:generate`.
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Badge } from "./badge";
@@ -19,17 +20,7 @@ const meta = {
     },
     tone: {
       control: "select",
-      options: [
-        "neutral",
-        "primary",
-        "solid",
-        "info",
-        "success",
-        "warning",
-        "danger",
-        "danger-tint",
-        "danger-solid",
-      ],
+      options: ["neutral", "primary", "info", "success", "warning", "danger", "solid", "danger-tint", "danger-solid"],
     },
     variant: {
       control: "select",
@@ -46,13 +37,14 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const VariantDestructive: Story = { args: { variant: "destructive" } };
+
 export const VariantOutline: Story = { args: { variant: "outline" } };
+
 export const VariantSecondary: Story = { args: { variant: "secondary" } };
+
 export const VariantSoft: Story = { args: { variant: "soft" } };
 
-export const WithDot: Story = {
-  args: { children: "Active", dot: true, tone: "success", variant: "secondary" },
-};
+export const WithDot: Story = { args: { children: "Active", dot: true, tone: "success", variant: "secondary" } };
 
 export const Tones: Story = {
   args: { variant: "secondary" },
@@ -103,8 +95,9 @@ export const Sizes: Story = {
         Small
       </Badge>
       <p className="text-sm">
-        Running text with an <Badge {...arguments_} size="inline">inline</Badge>{" "}
-        chip.
+        {"Running text with an "}
+        <Badge {...arguments_} size="inline">inline</Badge>
+        {" chip."}
       </p>
     </div>
   ),

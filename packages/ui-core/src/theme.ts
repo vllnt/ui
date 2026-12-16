@@ -1,32 +1,86 @@
 import {
-  nativeTokens,
+  nativeColorTokens,
+  nativeGlassTokens,
+  nativeMotionTokens,
+  nativeRadiusTokens,
+  nativeSpacingTokens,
+  nativeTypographyTokens,
   type SemanticColorName,
-} from "./generated/design-tokens";
+} from "./generated/native-tokens";
 
 /** Color modes available to renderer adapters. */
-export type ThemeColorScheme = keyof typeof nativeTokens.color;
+export type ThemeColorScheme = keyof typeof nativeColorTokens;
 
 type NumberMap<T> = {
   readonly [Key in keyof T]: number;
 };
 
+type StringMap<T> = {
+  readonly [Key in keyof T]: string;
+};
+
 type NativeFontWeight = 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;
+
+/**
+ * A shadow in React Native terms: the iOS shadow props plus the Android
+ * `elevation`. Generated from a CSS shadow token; the mapping rule is on
+ * `nativeShadow` in `packages/design/scripts/generate-tokens.mjs`.
+ */
+export type NativeShadow = {
+  readonly elevation: number;
+  readonly shadowColor: string;
+  readonly shadowOffset: {
+    readonly height: number;
+    readonly width: number;
+  };
+  readonly shadowOpacity: number;
+  readonly shadowRadius: number;
+};
+
+type GlassSurfaceTokens = {
+  readonly blur: NumberMap<typeof nativeGlassTokens.light.blur>;
+  readonly foreground: string;
+  readonly hairline: string;
+  readonly input: string;
+  readonly mutedForeground: string;
+  readonly shadow: {
+    readonly [Key in keyof typeof nativeGlassTokens.light.shadow]: NativeShadow;
+  };
+  readonly tint: StringMap<typeof nativeGlassTokens.light.tint>;
+};
+
+/**
+ * The glass material for one color scheme, named after the design tokens:
+ * `tint` is `material.glass.tint-*`, `hairline` is `material.glass.hairline`,
+ * `mutedForeground` and `input` are `color.glass-muted-foreground` and
+ * `color.glass-input`, `blur` is `blur.glass`, `shadow` is `shadow.glass` and
+ * `shadow.glass-floating`. Tint and hairline colors carry alpha as `#rrggbbaa`.
+ * `foreground` is the base foreground role, which text on glass keeps.
+ *
+ * `solid` is the same surface with glass off (Reduce Transparency, High
+ * Contrast, `material="solid"`): opaque colors, no blur, the raised shadows.
+ * A renderer swaps `glass` for `glass.solid` and draws the same way.
+ */
+export type NativeGlassTokens = GlassSurfaceTokens & {
+  readonly solid: GlassSurfaceTokens;
+};
 
 /** Platform-neutral, React Native-compatible theme contract. */
 export type NativeTheme = {
   readonly colors: Readonly<Record<SemanticColorName, string>>;
   readonly colorScheme: ThemeColorScheme;
+  readonly glass: NativeGlassTokens;
   readonly motion: {
-    readonly duration: NumberMap<typeof nativeTokens.motion.duration>;
+    readonly duration: NumberMap<typeof nativeMotionTokens.duration>;
   };
-  readonly radius: NumberMap<typeof nativeTokens.radius>;
-  readonly spacing: NumberMap<typeof nativeTokens.spacing>;
+  readonly radius: NumberMap<typeof nativeRadiusTokens>;
+  readonly spacing: NumberMap<typeof nativeSpacingTokens>;
   readonly typography: {
     readonly fontWeight: {
-      readonly [Key in keyof typeof nativeTokens.typography.fontWeight]: NativeFontWeight;
+      readonly [Key in keyof typeof nativeTypographyTokens.fontWeight]: NativeFontWeight;
     };
     readonly scale: {
-      readonly [Key in keyof typeof nativeTokens.typography.scale]: {
+      readonly [Key in keyof typeof nativeTypographyTokens.scale]: {
         readonly fontSize: number;
         readonly lineHeight: number;
       };
@@ -34,9 +88,29 @@ export type NativeTheme = {
   };
 };
 
+type GlassSurfaceOverride = {
+  readonly blur?: Partial<GlassSurfaceTokens["blur"]>;
+  readonly foreground?: string;
+  readonly hairline?: string;
+  readonly input?: string;
+  readonly mutedForeground?: string;
+  readonly shadow?: Partial<GlassSurfaceTokens["shadow"]>;
+  readonly tint?: Partial<GlassSurfaceTokens["tint"]>;
+};
+
+/**
+ * Glass tokens a brand may tune, for example `{ tint: { top: "#ffffffcc" } }`.
+ * Name the tokens to change; the rest keep their generated value. `solid` tunes
+ * the opaque fallback on its own.
+ */
+export type NativeGlassOverride = GlassSurfaceOverride & {
+  readonly solid?: GlassSurfaceOverride;
+};
+
 /** Supported semantic overrides for a generated native theme. */
 export type NativeThemeOverride = {
   readonly colors?: Partial<NativeTheme["colors"]>;
+  readonly glass?: NativeGlassOverride;
   readonly motion?: {
     readonly duration?: Partial<NativeTheme["motion"]["duration"]>;
   };
@@ -50,19 +124,21 @@ export type NativeThemeOverride = {
 
 /** Generated light theme. Values are sRGB colors and density-independent points. */
 export const lightTheme: NativeTheme = {
-  colors: nativeTokens.color.light,
+  colors: nativeColorTokens.light,
   colorScheme: "light",
-  motion: nativeTokens.motion,
-  radius: nativeTokens.radius,
-  spacing: nativeTokens.spacing,
-  typography: nativeTokens.typography,
+  glass: nativeGlassTokens.light,
+  motion: nativeMotionTokens,
+  radius: nativeRadiusTokens,
+  spacing: nativeSpacingTokens,
+  typography: nativeTypographyTokens,
 };
 
 /** Generated dark theme. Values are sRGB colors and density-independent points. */
 export const darkTheme: NativeTheme = {
   ...lightTheme,
-  colors: nativeTokens.color.dark,
+  colors: nativeColorTokens.dark,
   colorScheme: "dark",
+  glass: nativeGlassTokens.dark,
 };
 
 /** Merges `override` onto `base`, ignoring `undefined` values so a token is never erased. */
@@ -71,6 +147,32 @@ function merge<T extends object>(base: T, override?: Partial<T>): T {
     ([, value]) => value !== undefined,
   );
   return { ...base, ...Object.fromEntries(defined) };
+}
+
+function mergeSurface(
+  base: GlassSurfaceTokens,
+  override: GlassSurfaceOverride,
+): GlassSurfaceTokens {
+  const { blur, shadow, tint, ...colors } = override;
+  return {
+    ...merge(base, colors),
+    blur: merge(base.blur, blur),
+    shadow: merge(base.shadow, shadow),
+    tint: merge(base.tint, tint),
+  };
+}
+
+/** The generated glass tokens themselves when there is nothing to override. */
+function mergeGlass(
+  base: NativeGlassTokens,
+  override?: NativeGlassOverride,
+): NativeGlassTokens {
+  if (override === undefined) return base;
+  const { solid, ...surface } = override;
+  return {
+    ...mergeSurface(base, surface),
+    solid: mergeSurface(base.solid, solid ?? {}),
+  };
 }
 
 /**
@@ -86,6 +188,7 @@ export function createNativeTheme(
   return {
     colors: merge(base.colors, override.colors),
     colorScheme: base.colorScheme,
+    glass: mergeGlass(base.glass, override.glass),
     motion: {
       duration: merge(base.motion.duration, override.motion?.duration),
     },

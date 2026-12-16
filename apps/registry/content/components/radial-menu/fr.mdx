@@ -1,0 +1,31 @@
+---
+title: "Radial Menu"
+description: "Jusqu'a huit actions rapides sur un anneau autour d'un point, accessibles au pointeur, au clavier, a la voix, au geste ou par un agent."
+keywords:
+  - "menu radial"
+  - "menu circulaire"
+  - "menu radial react"
+  - "menu radial shadcn"
+---
+
+Radial Menu place jusqu'a huit actions sur un anneau autour d'un point, par exemple l'endroit ou une personne a appuye sur un canevas ou une carte. Un pointeur, une touche, une commande vocale, un geste ou un agent atteignent chaque element, et chacun lance la meme action.
+
+<Preview />
+
+## Installation
+
+Le registre installe la version canary de `@vllnt/ui`, car Radial Menu a besoin d'`IntentScope`, ajoute apres la 0.5.0.
+
+<Install />
+
+## Accessibilite
+
+L'anneau est un menu WAI-ARIA. Les fleches, Debut et Fin passent d'un element a l'autre en boucle, Entree et Espace lancent l'element actif, et Echap ou Tab ferme le menu. Le focus entre dans le menu a l'ouverture et revient a l'element qui l'avait avant. Chaque element affiche son libelle, et ce libelle est son nom accessible. Dans un `IntentScope`, une demande vocale, gestuelle ou d'agent lance le meme code que la touche. Un element avec `tone="danger"` demande deux requetes `activate` en 5 secondes et le dit dans un message d'etat. Pendant l'attente, la description de l'element demande d'activer de nouveau, et en couleurs forcees il porte un contour en tirets. Un appui ou une touche le lance tout de suite.
+
+## Source
+
+<Code />
+
+## Stories
+
+<Stories />

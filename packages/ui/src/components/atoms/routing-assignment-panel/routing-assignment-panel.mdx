@@ -39,6 +39,20 @@ import { RoutingAssignmentPanel } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+Props: `RoutingAssignmentPanelProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `assignments` | [`RoutingAssignment`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/routing-assignment-panel/routing-assignment-panel.tsx)`[]` | Yes | Array of `RoutingAssignment` objects |
+| `labels` | [`RoutingAssignmentPanelLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/routing-assignment-panel/routing-assignment-panel.tsx) | No | `RoutingAssignmentPanelLabels` object |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Empty state
 
 When no assignments are provided, the panel renders a calm placeholder.

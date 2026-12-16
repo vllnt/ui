@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { SubscriptionCard } from "./subscription-card";
 
@@ -59,8 +59,51 @@ describe("SubscriptionCard", () => {
     },
   );
 
-  it("renders action buttons when labels are provided", () => {
+  it("calls each action handler when its button is clicked", () => {
+    const onPrimaryAction = vi.fn();
+    const onSecondaryAction = vi.fn();
     render(
+      <SubscriptionCard
+        onPrimaryAction={onPrimaryAction}
+        onSecondaryAction={onSecondaryAction}
+        plan="enterprise"
+        priceLabel="Custom"
+        primaryActionLabel="Manage plan"
+        renewalLabel="Annual contract"
+        secondaryActionLabel="View invoices"
+        status="active"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Manage plan" }));
+    expect(onPrimaryAction).toHaveBeenCalledTimes(1);
+    expect(onSecondaryAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "View invoices" }));
+    expect(onSecondaryAction).toHaveBeenCalledTimes(1);
+    expect(onPrimaryAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders no focusable action without its handler", () => {
+    render(
+      <SubscriptionCard
+        onSecondaryAction={vi.fn()}
+        plan="enterprise"
+        priceLabel="Custom"
+        primaryActionLabel="Manage plan"
+        renewalLabel="Annual contract"
+        secondaryActionLabel="View invoices"
+        status="active"
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Manage plan" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toEqual([
+      screen.getByRole("button", { name: "View invoices" }),
+    ]);
+  });
+
+  it("leaves nothing focusable when no handler is passed", () => {
+    const { container } = render(
       <SubscriptionCard
         plan="enterprise"
         priceLabel="Custom"
@@ -70,7 +113,9 @@ describe("SubscriptionCard", () => {
         status="active"
       />,
     );
-    expect(screen.getByRole("button", { name: "Manage plan" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "View invoices" })).toBeVisible();
+    expect(
+      container.querySelectorAll("a[href], button, input, [tabindex]"),
+    ).toHaveLength(0);
+    expect(screen.queryByText("Manage plan")).not.toBeInTheDocument();
   });
 });

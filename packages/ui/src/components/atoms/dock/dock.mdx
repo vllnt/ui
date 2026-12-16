@@ -1,0 +1,46 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './dock.stories'
+
+<Meta of={Stories} />
+
+# Dock
+
+macOS-style dock whose icons magnify near the pointer.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/dock.json
+```
+
+## Import
+
+```tsx
+import { Dock, DockIcon } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Dock>
+  <DockIcon>A</DockIcon>
+  <DockIcon>B</DockIcon>
+  <DockIcon>C</DockIcon>
+</Dock>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+Props: `DockProps`
+
+Also accepts all native `<div>` element props and the props of `MaterialProps`.
+
+{/* api-table:end */}

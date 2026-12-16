@@ -1,46 +1,136 @@
 {
+  "freeGrowthBytes": 512,
+  "perModule": {
+    "maxBytes": 327680,
+    "overrides": {
+      "components/organisms/combobox/combobox.js": 347231,
+      "components/organisms/data-table/data-table.js": 335748,
+      "components/organisms/model-selector/model-selector.js": 371403,
+      "components/organisms/multi-select/multi-select.js": 355662,
+      "components/organisms/search-dialog/search-dialog.js": 341158,
+      "components/organisms/static-code/static-code.js": 359453
+    },
+    "skip": {
+      "components/organisms/mdx-content/mdx-content.js": "Async server component that compiles MDX on the server; the MDXContent check budgets it.",
+      "components/organisms/tutorial-mdx/tutorial-mdx.js": "Renders a dozen interactive atoms that share the ui-sdk runtime, so the split build counts whole shared chunks; the TutorialMDX check budgets its real up-front size."
+    }
+  },
   "checks": [
-    { "name": "Button", "export": "Button", "maxBytes": 26600 },
-    { "name": "Badge", "export": "Badge", "maxBytes": 23700 },
-    { "name": "Card", "export": "Card", "maxBytes": 23200 },
-    { "name": "Dialog", "export": "Dialog", "maxBytes": 67900 },
-    { "name": "DataTable", "export": "DataTable", "maxBytes": 183500 },
+    { "name": "AudioPlayer", "export": "AudioPlayer", "maxBytes": 30000 },
+    { "name": "Button", "export": "Button", "maxBytes": 19900 },
+    { "name": "Badge", "export": "Badge", "maxBytes": 19700 },
+    { "name": "Card", "export": "Card", "maxBytes": 17200 },
+    { "name": "DataRing", "export": "DataRing", "maxBytes": 4779 },
+    { "name": "Dialog", "export": "Dialog", "maxBytes": 97466 },
+    {
+      "name": "IntentScope",
+      "export": "IntentScope, useIntentTarget",
+      "maxBytes": 1300
+    },
+    {
+      "name": "RadialMenu",
+      "export": "RadialMenu, RadialMenuItem",
+      "maxBytes": 8500
+    },
+    {
+      "name": "OrbitalMenu",
+      "export": "OrbitalMenu, OrbitalMenuItem",
+      "maxBytes": 8900
+    },
+    {
+      "name": "Screen: Button, Card, Input, Select, Dialog",
+      "export": "Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue",
+      "gateGzip": true,
+      "maxBytes": 229472
+    },
+    {
+      "name": "Select (5 parts)",
+      "export": "Select, SelectContent, SelectItem, SelectTrigger, SelectValue",
+      "gateGzip": true,
+      "maxBytes": 192003
+    },
+    {
+      "name": "Popover (3 parts)",
+      "export": "Popover, PopoverContent, PopoverTrigger",
+      "gateGzip": true,
+      "maxBytes": 134395
+    },
+    {
+      "name": "Tooltip (4 parts)",
+      "export": "Tooltip, TooltipContent, TooltipProvider, TooltipTrigger",
+      "gateGzip": true,
+      "maxBytes": 133557
+    },
+    {
+      "name": "DropdownMenu (4 parts)",
+      "export": "DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger",
+      "gateGzip": true,
+      "maxBytes": 176108
+    },
+    {
+      "name": "Tabs (4 parts)",
+      "export": "Tabs, TabsContent, TabsList, TabsTrigger",
+      "gateGzip": true,
+      "maxBytes": 82595
+    },
+    {
+      "name": "Checkbox",
+      "export": "Checkbox",
+      "gateGzip": true,
+      "maxBytes": 72303
+    },
+    { "name": "DataTable", "export": "DataTable", "maxBytes": 135682 },
     {
       "name": "CodeBlock (up front)",
       "export": "CodeBlock",
-      "maxBytes": 32300
+      "maxBytes": 31500
     },
     {
       "name": "CodeBlock (with lazy highlighter)",
       "export": "CodeBlock",
       "withLazy": true,
-      "maxBytes": 771600
+      "maxBytes": 115300
     },
     {
       "name": "TutorialMDX (up front)",
       "export": "TutorialMDX",
-      "maxBytes": 205600
+      "maxBytes": 153564
     },
     {
       "name": "StaticCode (up front)",
       "export": "StaticCode",
-      "maxBytes": 747200
+      "maxBytes": 120800
     },
     {
       "name": "MDXContent (up front)",
       "export": "MDXContent",
-      "maxBytes": 1279500
+      "maxBytes": 281900
     },
     {
       "name": "FlowDiagram (up front)",
       "export": "FlowDiagram",
-      "maxBytes": 230100
+      "maxBytes": 23900
     },
-    { "name": "cn", "export": "cn", "maxBytes": 22300 },
+    { "name": "cn", "export": "cn", "maxBytes": 16900 },
+    { "name": "UnstyledButton", "export": "UnstyledButton", "maxBytes": 900 },
+    { "name": "PlainSeparator", "export": "PlainSeparator", "maxBytes": 1300 },
+    { "name": "cx", "export": "cx", "maxBytes": 600 },
+    {
+      "name": "UnstyledToggleGroup",
+      "export": "UnstyledToggleGroup",
+      "maxBytes": 49404
+    },
     {
       "name": "* (every export, up front)",
       "export": "*",
-      "maxBytes": 2803900
+      "maxBytes": 2067710
+    }
+  ],
+  "stylesheets": [
+    {
+      "file": "styles.css",
+      "maxBytes": 29048,
+      "reason": "The CSS grew 501 B for the marketing type scale (data-type-scale=\"marketing\": five clamp sizes, their line heights and one heading weight, generated from tokens.json) and ended 1 B over the old 28,200 B budget, at 28,201 B. The cap is the measured size plus 3%."
     }
   ]
 }

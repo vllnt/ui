@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { ActivityLog } from "./activity-log";
 
@@ -63,4 +66,25 @@ export const Empty: Story = {
   args: {
     items: [],
   },
+};
+
+/**
+ * Pages to the older entry with Next, back with page 1 and forward again.
+ * It ends on page 2.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await expect(canvas.getByText("Alex Morgan")).toBeVisible();
+    await demo.click(canvas.getByRole("button", { name: "Next" }));
+    await expect(await canvas.findByText("Jordan Lee")).toBeVisible();
+    await expect(canvas.queryByText("Alex Morgan")).toBeNull();
+    await demo.click(canvas.getByRole("button", { name: "Go to page 1" }));
+    await expect(await canvas.findByText("Alex Morgan")).toBeVisible();
+    await demo.click(canvas.getByRole("button", { name: "Go to page 2" }));
+    await expect(await canvas.findByText("Jordan Lee")).toBeVisible();
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

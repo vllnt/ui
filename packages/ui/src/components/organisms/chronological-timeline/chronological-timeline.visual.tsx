@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   ChronoEvent,
@@ -45,8 +45,6 @@ test.describe("ChronologicalTimeline Visual", () => {
         </ChronoEvent>
       </ChronologicalTimeline>,
     );
-    await expect(component).toHaveScreenshot(
-      "chronological-timeline-default.png",
-    );
+    await expectRendered(component);
   });
 });

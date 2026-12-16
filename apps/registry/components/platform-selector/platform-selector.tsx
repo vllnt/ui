@@ -4,8 +4,15 @@ import { Link } from "@/i18n/routing";
 import { type PlatformContext, withPlatformQuery } from "@/lib/platform";
 import type { ComponentPlatform } from "@/lib/registry";
 
+type PlatformOption = "all" | ComponentPlatform;
+
 type PlatformSelectorProps = {
   readonly className?: string;
+  /**
+   * Unlocalized URLs that replace an option's `?platform=` link, for a page
+   * whose platform variant has its own route (the catalog's `/components/native`).
+   */
+  readonly hrefs?: Readonly<Partial<Record<PlatformOption, string>>>;
   readonly includeAll?: boolean;
   /** Unlocalized pathname of the page the options link to. */
   readonly pathname: string;
@@ -19,6 +26,7 @@ type PlatformSelectorProps = {
  */
 export async function PlatformSelector({
   className,
+  hrefs,
   includeAll = false,
   pathname,
   platform,
@@ -26,11 +34,11 @@ export async function PlatformSelector({
   const t = await getTranslations("common");
   const allOption: {
     label: string;
-    platform: "all" | ComponentPlatform;
+    platform: PlatformOption;
   } = { label: t("platformAll"), platform: "all" };
   const rendererOptions: readonly {
     label: string;
-    platform: "all" | ComponentPlatform;
+    platform: PlatformOption;
   }[] = [
     { label: t("platformWeb"), platform: "web" },
     {
@@ -56,7 +64,10 @@ export async function PlatformSelector({
           <Link
             aria-current={active ? "page" : undefined}
             className="inline-flex min-h-11 shrink-0 items-center rounded-sm px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-foreground aria-[current=page]:text-background"
-            href={withPlatformQuery(pathname, {}, option.platform)}
+            href={
+              hrefs?.[option.platform] ??
+              withPlatformQuery(pathname, {}, option.platform)
+            }
             key={option.platform}
           >
             {option.label}

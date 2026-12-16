@@ -2,7 +2,8 @@
 
 import type { ReactNode, Ref } from "react";
 import {
-  ScrollView,
+  FlatList,
+  type ListRenderItemInfo,
   StyleSheet,
   Text,
   View,
@@ -10,12 +11,17 @@ import {
 } from "react-native";
 
 import { decorativeProps } from "../../../primitives/accessibility";
-import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import { CloseGlyphButton } from "../../../primitives/close-glyph-button";
+import { GlassSurface } from "../../../primitives/glass-surface";
+import type { MaterialProps } from "../../../primitives/material";
 import {
   ModalLayer,
   type ModalLayerCloseReason,
   type ModalLayerPresentationProps,
+  pageVeil,
 } from "../../../primitives/modal-layer";
+import { screenReaderListProps } from "../../../primitives/screen-reader-list";
+import { SurfaceText } from "../../../primitives/surface-text";
 import { typeStyle } from "../../../primitives/type-style";
 import {
   controllableOptions,
@@ -39,25 +45,23 @@ export type KeyboardShortcutsHelpLabels = {
 };
 
 /** Props for native hardware-keyboard guidance. */
-export type KeyboardShortcutsHelpProps = ModalLayerPresentationProps & {
-  readonly defaultOpen?: boolean;
-  readonly footer?: ReactNode;
-  readonly labels: KeyboardShortcutsHelpLabels;
-  readonly onOpenChange?: (open: boolean) => void;
-  readonly onRequestClose?: (reason: ModalLayerCloseReason) => void;
-  readonly open?: boolean;
-  readonly ref?: Ref<View>;
-  readonly safeArea?: (content: ReactNode) => ReactNode;
-  readonly shortcuts: readonly KeyboardShortcut[];
-  readonly surfaceProps?: Omit<ViewProps, "children" | "ref">;
-};
+export type KeyboardShortcutsHelpProps = MaterialProps &
+  ModalLayerPresentationProps & {
+    readonly defaultOpen?: boolean;
+    readonly footer?: ReactNode;
+    readonly labels: KeyboardShortcutsHelpLabels;
+    readonly onOpenChange?: (open: boolean) => void;
+    readonly onRequestClose?: (reason: ModalLayerCloseReason) => void;
+    readonly open?: boolean;
+    readonly ref?: Ref<View>;
+    readonly safeArea?: (content: ReactNode) => ReactNode;
+    readonly shortcuts: readonly KeyboardShortcut[];
+    readonly surfaceProps?: Omit<ViewProps, "children" | "ref">;
+  };
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "center" },
-  close: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  description: { flex: 1 },
   header: {
     alignItems: "center",
     flexDirection: "row",
@@ -78,12 +82,52 @@ const styles = StyleSheet.create({
   },
   surface: {
     alignSelf: "center",
-    borderWidth: 1,
     maxHeight: "80%",
     maxWidth: 480,
     width: "92%",
   },
 });
+
+function ShortcutRow({ shortcut }: { readonly shortcut: KeyboardShortcut }) {
+  const theme = useTheme();
+  return (
+    <View
+      accessibilityLabel={`${shortcut.description}: ${shortcut.keys.join(" + ")}`}
+      accessible
+      style={[styles.row, { gap: theme.spacing[3] }]}
+    >
+      <SurfaceText scale="bodySmall" style={styles.description} tone="muted">
+        {shortcut.description}
+      </SurfaceText>
+      <View
+        {...decorativeProps}
+        style={{ flexDirection: "row", gap: theme.spacing[1] }}
+      >
+        {shortcut.keys.map((key, index) => (
+          <View
+            key={`${shortcut.id}-${index}`}
+            style={[
+              styles.key,
+              {
+                backgroundColor: theme.colors.muted,
+                borderColor: theme.colors.border,
+                borderRadius: theme.radius.sm,
+                paddingHorizontal: theme.spacing[2],
+              },
+            ]}
+          >
+            <Text style={typeStyle(theme, "caption", "foreground")}>{key}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+ShortcutRow.displayName = "ShortcutRow";
+
+function renderShortcut({ item }: ListRenderItemInfo<KeyboardShortcut>) {
+  return <ShortcutRow shortcut={item} />;
+}
 
 /**
  * Displays host-provided guidance for connected hardware keyboards. It does not
@@ -93,6 +137,7 @@ function KeyboardShortcutsHelp({
   defaultOpen = false,
   footer,
   labels,
+  material,
   onOpenChange,
   onRequestClose,
   open,
@@ -117,99 +162,56 @@ function KeyboardShortcutsHelp({
       animationType={
         reduceMotion ? "none" : (presentationProps.animationType ?? "fade")
       }
-      contentProps={{
-        style: [styles.backdrop, { backgroundColor: theme.colors.muted }],
-      }}
+      contentProps={{ style: styles.backdrop }}
       keyboardAvoidingViewProps={{ style: styles.backdrop }}
       onClose={close}
       ref={ref}
       safeArea={safeArea}
+      scrimStyle={pageVeil(theme)}
       visible={visible}
     >
-      <View
+      <GlassSurface
         {...surfaceProps}
+        elevated
+        material={material}
         style={[
           styles.surface,
           {
-            backgroundColor: theme.colors.background,
-            borderColor: theme.colors.border,
             borderRadius: theme.radius.md,
             gap: theme.spacing[4],
             padding: theme.spacing[6],
           },
           surfaceProps?.style,
         ]}
+        variant="dense"
       >
         <View style={styles.header}>
-          <Text
+          <SurfaceText
             accessibilityRole="header"
-            style={typeStyle(theme, "bodyLarge", {
-              color: "foreground",
-              fontWeight: theme.typography.fontWeight.heading,
-            })}
+            scale="bodyLarge"
+            weight="heading"
           >
             {labels.title}
-          </Text>
-          <InteractivePressable
-            accessibilityLabel={labels.close}
-            accessibilityRole="button"
+          </SurfaceText>
+          <CloseGlyphButton
+            label={labels.close}
             onPress={() => {
               close("requestClose");
             }}
-            style={styles.close}
-          >
-            <Text style={{ color: theme.colors.mutedForeground, fontSize: 20 }}>
-              ×
-            </Text>
-          </InteractivePressable>
+          />
         </View>
-        <Text style={typeStyle(theme, "bodySmall", "mutedForeground")}>
+        <SurfaceText scale="bodySmall" tone="muted">
           {labels.hardwareKeyboardGuidance}
-        </Text>
-        <ScrollView contentContainerStyle={{ gap: theme.spacing[2] }}>
-          {shortcuts.map((shortcut) => (
-            <View
-              accessibilityLabel={`${shortcut.description}: ${shortcut.keys.join(" + ")}`}
-              accessible
-              key={shortcut.id}
-              style={[styles.row, { gap: theme.spacing[3] }]}
-            >
-              <Text
-                style={typeStyle(theme, "bodySmall", {
-                  color: "mutedForeground",
-                  flex: 1,
-                })}
-              >
-                {shortcut.description}
-              </Text>
-              <View
-                {...decorativeProps}
-                style={{ flexDirection: "row", gap: theme.spacing[1] }}
-              >
-                {shortcut.keys.map((key, index) => (
-                  <View
-                    key={`${shortcut.id}-${index}`}
-                    style={[
-                      styles.key,
-                      {
-                        backgroundColor: theme.colors.muted,
-                        borderColor: theme.colors.border,
-                        borderRadius: theme.radius.sm,
-                        paddingHorizontal: theme.spacing[2],
-                      },
-                    ]}
-                  >
-                    <Text style={typeStyle(theme, "caption", "foreground")}>
-                      {key}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ))}
-        </ScrollView>
+        </SurfaceText>
+        <FlatList
+          {...screenReaderListProps(shortcuts.length)}
+          contentContainerStyle={{ gap: theme.spacing[2] }}
+          data={shortcuts}
+          keyExtractor={(shortcut) => shortcut.id}
+          renderItem={renderShortcut}
+        />
         {footer ? <View style={{ alignItems: "center" }}>{footer}</View> : null}
-      </View>
+      </GlassSurface>
     </ModalLayer>
   );
 }

@@ -15,6 +15,9 @@ import { withRef } from "@/lib/share";
 import { getSidebarSections } from "@/lib/sidebar-sections";
 import { getTemplatePath, TEMPLATES } from "@/lib/templates";
 
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
+
 const title = "Templates - VLLNT UI";
 const description =
   "Starter kits for Next.js apps, dashboards, SaaS products, AI chat, and documentation sites built with VLLNT UI.";
@@ -53,7 +56,7 @@ export default async function TemplatesPage({ params }: Props) {
         )}
       />
       <PlatformSidebar sections={await getSidebarSections(undefined, locale)} />
-      <main className="flex-1 overflow-y-auto bg-background">
+      <div className="min-w-0 flex-1 bg-background">
         <div className="container mx-auto px-4 py-16 lg:px-8">
           <div className="max-w-3xl">
             <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
@@ -134,7 +137,7 @@ export default async function TemplatesPage({ params }: Props) {
             url={withRef(canonical("/templates", locale), "share")}
           />
         </div>
-      </main>
+      </div>
     </>
   );
 }

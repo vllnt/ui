@@ -4,6 +4,8 @@ import { memo } from "react";
 
 import type { ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
 export type StepNavigationProps = {
@@ -24,8 +26,9 @@ export type StepNavigationProps = {
 const buttonClassName = cn(
   "flex min-h-[44px] min-w-[44px] items-center justify-center",
   "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-  "hover:bg-neutral-100 dark:hover:bg-neutral-900",
+  "hover:bg-accent hover:text-accent-foreground",
   "disabled:pointer-events-none disabled:opacity-40",
+  FOCUS_RING,
 );
 
 function ChevronIcon({ d }: { d: string }): React.ReactNode {
@@ -66,15 +69,13 @@ function StepNavigationImpl({
       aria-label="Step navigation"
       className={cn(
         "fixed bottom-0 left-0 right-0 z-50",
-        "border-t border-neutral-200 bg-white",
-        "dark:border-neutral-800 dark:bg-black",
+        "border-t border-border bg-background",
         className,
       )}
     >
       <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
         {/* Previous Button */}
         <button
-          aria-label="Previous step"
           className={buttonClassName}
           disabled={!canPrev}
           onClick={onPrev}
@@ -85,13 +86,12 @@ function StepNavigationImpl({
         </button>
 
         {/* Center: Step Counter */}
-        <div className="text-sm tabular-nums text-neutral-600 dark:text-neutral-400">
+        <div className="text-sm tabular-nums text-muted-foreground">
           {stepLabel} {currentStep} / {totalSteps}
         </div>
 
         {/* Next Button */}
         <button
-          aria-label="Next step"
           className={buttonClassName}
           disabled={!canNext}
           onClick={onNext}
@@ -105,5 +105,7 @@ function StepNavigationImpl({
   );
 }
 
-export const StepNavigation = memo(StepNavigationImpl);
-StepNavigation.displayName = "StepNavigation";
+export const StepNavigation = /* @__PURE__ */ named(
+  "StepNavigation",
+  /* @__PURE__ */ memo(StepNavigationImpl),
+);

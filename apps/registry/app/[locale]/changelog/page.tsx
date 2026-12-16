@@ -10,6 +10,9 @@ import { pageMetadata } from "@/lib/og";
 import { canonical, localizePathname } from "@/lib/seo";
 import { getSidebarSections } from "@/lib/sidebar-sections";
 
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
+
 type SearchParameters = {
   readonly from?: string;
   readonly to?: string;
@@ -186,6 +189,7 @@ export default async function ChangelogPage({
             </p>
           </div>
           <Button asChild variant="outline">
+            {/* react-doctor-disable-next-line react-doctor/nextjs-no-a-element -- the RSS feed is a non-localized XML file, not a page */}
             <a href="/rss.xml">{t("rssLink")}</a>
           </Button>
         </div>

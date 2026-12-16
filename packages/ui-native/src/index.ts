@@ -45,6 +45,7 @@ export * from "./components/atoms/copy-button/copy-button";
 export * from "./components/organisms/countdown-timer/countdown-timer";
 export * from "./components/molecules/credit-badge/credit-badge";
 export * from "./components/molecules/data-list/data-list";
+export * from "./components/molecules/data-ring/data-ring";
 export * from "./components/molecules/date-field/date-field";
 export * from "./components/molecules/date-picker/date-picker";
 export * from "./components/organisms/date-range-picker/date-range-picker";
@@ -65,9 +66,12 @@ export * from "./components/atoms/flashcard/flashcard";
 export * from "./components/molecules/floating-action-button/floating-action-button";
 export * from "./components/atoms/floating-toolbar/floating-toolbar";
 export * from "./components/atoms/form/form";
+export * from "./components/atoms/glass-card/glass-card";
+export * from "./components/atoms/glass-panel/glass-panel";
 export * from "./components/atoms/glass-progress/glass-progress";
 export * from "./components/atoms/grid/grid";
 export * from "./components/atoms/heading/heading";
+export * from "./components/molecules/holo-panel/holo-panel";
 export * from "./components/molecules/horizontal-scroll-row/horizontal-scroll-row";
 export * from "./components/atoms/icon/icon";
 export * from "./components/molecules/inline-input/inline-input";
@@ -76,6 +80,7 @@ export * from "./components/molecules/input-group/input-group";
 export * from "./components/atoms/input-otp/input-otp";
 export * from "./components/organisms/interactive-timeline/interactive-timeline";
 export * from "./components/atoms/item/item";
+export * from "./components/atoms/kbd/kbd";
 export * from "./components/atoms/keyboard-shortcuts-help/keyboard-shortcuts-help";
 export * from "./components/atoms/label/label";
 export * from "./components/atoms/link/link";
@@ -91,6 +96,7 @@ export * from "./components/molecules/native-select/native-select";
 export * from "./components/molecules/navigation-menu/navigation-menu";
 export * from "./components/molecules/number-input/number-input";
 export * from "./components/atoms/number-ticker/number-ticker";
+export * from "./components/atoms/orbital-menu/orbital-menu";
 export * from "./components/molecules/overview-board/overview-board";
 export * from "./components/molecules/pagination/pagination";
 export * from "./components/atoms/panel/panel";
@@ -105,6 +111,7 @@ export * from "./components/organisms/progress-card/progress-card";
 export * from "./components/organisms/progress-tracker/progress-tracker";
 export * from "./components/atoms/prompt-input/prompt-input";
 export * from "./components/atoms/quiz/quiz";
+export * from "./components/atoms/radial-menu/radial-menu";
 export * from "./components/atoms/radio-group/radio-group";
 export * from "./components/molecules/range-calendar/range-calendar";
 export * from "./components/atoms/rating/rating";
@@ -112,6 +119,7 @@ export * from "./components/atoms/reasoning/reasoning";
 export * from "./components/atoms/resizable/resizable";
 export * from "./components/atoms/reveal-text/reveal-text";
 export * from "./components/molecules/role-badge/role-badge";
+export * from "./components/organisms/scene-list/scene-list";
 export * from "./components/atoms/scramble-text/scramble-text";
 export * from "./components/atoms/scroll-progress/scroll-progress";
 export * from "./components/molecules/search-bar/search-bar";
@@ -153,6 +161,7 @@ export * from "./components/molecules/text-field/text-field";
 export * from "./components/atoms/text-reveal/text-reveal";
 export * from "./components/atoms/text-shimmer/text-shimmer";
 export * from "./components/molecules/textarea/textarea";
+export * from "./components/molecules/theme-toggle/theme-toggle";
 export * from "./components/atoms/thinking-block/thinking-block";
 export * from "./components/organisms/time-field/time-field";
 export * from "./components/organisms/time-picker/time-picker";
@@ -173,6 +182,17 @@ export * from "./components/atoms/typewriter/typewriter";
 export * from "./components/molecules/view-switcher/view-switcher";
 export * from "./components/molecules/workspace-switcher/workspace-switcher";
 export * from "./components/molecules/world-clock-bar/world-clock-bar";
+export { useGlassTextColor } from "./primitives/glass-context";
+export { GlassSurface } from "./primitives/glass-surface";
+export type { GlassSurfaceProps } from "./primitives/glass-surface";
+export { IntentScope, useIntentTarget } from "./primitives/intent-scope";
+export type {
+  IntentHandlers,
+  IntentResult,
+  IntentScopeProps,
+  IntentTargetOptions,
+} from "./primitives/intent-scope";
+export type { Material, MaterialProps } from "./primitives/material";
 export type {
   ModalLayerCloseReason,
   ModalLayerPresentationProps,
@@ -206,11 +226,21 @@ export type {
   ControllableStateResult,
   ControllableStateSetter,
 } from "./primitives/use-controllable-state";
+export { useGlassAvailability } from "./primitives/use-glass-availability";
 export {
   defaultReducedMotionService,
   useReducedMotion,
 } from "./primitives/use-reduced-motion";
 export type { ReducedMotionService } from "./primitives/use-reduced-motion";
+export {
+  defaultGlassAccessibilityService,
+  GlassAvailabilityProvider,
+} from "./theme/glass-availability";
+export type {
+  GlassAccessibilityService,
+  GlassAvailabilityProviderProps,
+  GlassPreference,
+} from "./theme/glass-availability";
 export { ThemeProvider, useTheme } from "./theme/theme-provider";
 export type {
   ThemeProviderProps,

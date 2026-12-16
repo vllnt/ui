@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { ContentIntro, type ContentIntroSection } from "./content-intro";
 
 const sections: ContentIntroSection[] = [
@@ -31,6 +33,15 @@ describe("ContentIntro", () => {
     expect(screen.getByText("Set up the workspace")).toBeInTheDocument();
     expect(screen.getByText("Ship the first flow")).toBeInTheDocument();
     expect(screen.getByText("Author notes")).toBeInTheDocument();
+  });
+
+  it("gives each section and the start button a keyboard focus ring", () => {
+    render(<ContentIntro {...baseProps} />);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(sections.length + 1);
+    buttons.forEach((button) => {
+      expect(button).toHaveClass(FOCUS_RING);
+    });
   });
 
   it("calls onGoToSection with the clicked section index", () => {

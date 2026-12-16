@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Flashcard } from "./flashcard";
 
@@ -14,6 +14,6 @@ test.describe("Flashcard Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("flashcard-default.png");
+    await expectRendered(page);
   });
 });

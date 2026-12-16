@@ -1,8 +1,8 @@
-"use client";
-
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
-import { cn } from "../../../lib/utils";
+import { cx } from "../../../lib/cx";
+import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 
 /**
  * Tone of the active arc — drives its stroke color.
@@ -19,11 +19,11 @@ export type ThresholdRingTone =
   | "warning";
 
 const TONE_STROKE: Record<ThresholdRingTone, string> = {
-  danger: "stroke-red-500",
+  danger: "stroke-destructive",
   neutral: "stroke-foreground",
-  success: "stroke-emerald-500",
-  warn: "stroke-amber-500",
-  warning: "stroke-amber-500",
+  success: "stroke-success",
+  warn: "stroke-warning",
+  warning: "stroke-warning",
 };
 
 /**
@@ -62,7 +62,7 @@ export type ThresholdRingProps = {
   tone?: ThresholdRingTone;
   /** Current value `0..max`. */
   value: number;
-} & ComponentPropsWithoutRef<"svg">;
+} & Omit<ComponentPropsWithoutRef<"svg">, "stroke">;
 
 const clamp = (v: number, min: number, max: number): number => {
   if (v < min) {
@@ -91,6 +91,8 @@ type Geometry = {
   circumference: number;
   cx: number;
   cy: number;
+  max: number;
+  now: number;
   r: number;
   ratio: number;
   size: number;
@@ -98,34 +100,55 @@ type Geometry = {
   tickAngle: null | number;
 };
 
-const computeGeometry = (input: {
+const computeGeometry = ({
+  max,
+  size,
+  stroke,
+  threshold,
+  value,
+}: {
   max: number;
   size: number;
   stroke: number;
   threshold?: number;
   value: number;
 }): Geometry => {
-  const safeMax = input.max <= 0 ? 1 : input.max;
-  const ratio = clamp(input.value / safeMax, 0, 1);
-  const cx = input.size / 2;
-  const cy = input.size / 2;
-  const r = (input.size - input.stroke) / 2;
+  const safeMax = Number.isFinite(max) && max > 0 ? max : 1;
+  const now = Number.isFinite(value) ? clamp(value, 0, safeMax) : 0;
+  const ratio = now / safeMax;
+  const center = size / 2;
+  const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
   const tickAngle =
-    input.threshold === undefined
+    threshold === undefined || !Number.isFinite(threshold)
       ? null
-      : clamp(input.threshold / safeMax, 0, 1) * 360;
+      : clamp(threshold / safeMax, 0, 1) * 360;
   return {
     circumference,
-    cx,
-    cy,
+    cx: center,
+    cy: center,
+    max: safeMax,
+    now,
     r,
     ratio,
-    size: input.size,
-    stroke: input.stroke,
+    size,
+    stroke,
     tickAngle,
   };
 };
+
+const ARC =
+  "transition-all duration-300 forced-colors:stroke-[color:Highlight]";
+const TRACK = "stroke-border forced-colors:stroke-[color:GrayText]";
+const NOTCH_GAP = "stroke-background forced-colors:stroke-[color:Canvas]";
+const NOTCH_MARK = "stroke-foreground forced-colors:stroke-[color:CanvasText]";
+
+/** The meter's range and text for assistive technology; `aria-valuenow` stays on the element. */
+const meterRange = (geom: Geometry) => ({
+  "aria-valuemax": geom.max,
+  "aria-valuemin": 0,
+  "aria-valuetext": `${Math.round(geom.ratio * 100)}%`,
+});
 
 const Tick = (props: { geom: Geometry }): null | React.ReactElement => {
   const { geom } = props;
@@ -144,17 +167,23 @@ const Tick = (props: { geom: Geometry }): null | React.ReactElement => {
     cy: geom.cy,
     r: geom.r + geom.stroke / 2,
   });
+  const line = { x1: inner.x, x2: outer.x, y1: inner.y, y2: outer.y };
   return (
-    <line
-      className="stroke-foreground/80"
-      data-threshold-ring-tick
-      strokeLinecap="round"
-      strokeWidth={2}
-      x1={inner.x}
-      x2={outer.x}
-      y1={inner.y}
-      y2={outer.y}
-    />
+    <>
+      <line
+        className={NOTCH_GAP}
+        data-threshold-ring-tick-gap
+        strokeWidth={6}
+        {...line}
+      />
+      <line
+        className={NOTCH_MARK}
+        data-threshold-ring-tick
+        strokeLinecap="round"
+        strokeWidth={2}
+        {...line}
+      />
+    </>
   );
 };
 
@@ -163,6 +192,11 @@ const Tick = (props: { geom: Geometry }): null | React.ReactElement => {
  * Pure presentation; the host supplies the value, threshold, and tone.
  * Use to overlay budget / quota / SLA indicators on canvas objects
  * without consuming card real-estate.
+ *
+ * The root is a `role="meter"`: assistive technology hears the clamped value,
+ * the `0..max` range and a percentage (`"68%"`). Name it with `labels.region`
+ * (default `"Threshold ring"`), and word the value with `aria-valuetext`
+ * when a percentage is not what the host means (`"68 of 100 credits"`).
  *
  * Distinct from `MetricGauge`: this primitive is small, headless, and
  * meant to attach to a runtime object — not a dashboard tile.
@@ -174,72 +208,76 @@ const Tick = (props: { geom: Geometry }): null | React.ReactElement => {
  *
  * @public
  */
-export const ThresholdRing = ({
-  ref,
-  ...props
-}: ThresholdRingProps & { ref?: React.Ref<SVGSVGElement> }) => {
-  const {
-    centerLabel,
-    className,
-    labels,
-    max = 1,
-    size = 64,
-    stroke = 6,
-    threshold,
-    tone = "neutral",
-    value,
-    ...rest
-  } = props;
-  const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
-  const geom = computeGeometry({ max, size, stroke, threshold, value });
-  const dash = `${geom.ratio * geom.circumference} ${geom.circumference}`;
-  return (
-    <svg
-      aria-label={resolvedLabels.region}
-      className={cn("inline-block", className)}
-      data-threshold-ring
-      data-threshold-tone={tone}
-      height={geom.size}
-      ref={ref}
-      role="img"
-      viewBox={`0 0 ${geom.size} ${geom.size}`}
-      width={geom.size}
-      {...rest}
-    >
-      <circle
-        className="stroke-secondary"
-        cx={geom.cx}
-        cy={geom.cy}
-        fill="none"
-        r={geom.r}
-        strokeWidth={geom.stroke}
-      />
-      <circle
-        className={cn("transition-all duration-300", TONE_STROKE[tone])}
-        cx={geom.cx}
-        cy={geom.cy}
-        data-threshold-ring-arc
-        fill="none"
-        r={geom.r}
-        strokeDasharray={dash}
-        strokeLinecap="round"
-        strokeWidth={geom.stroke}
-        transform={`rotate(-90 ${geom.cx} ${geom.cy})`}
-      />
-      <Tick geom={geom} />
-      {centerLabel ? (
-        <text
-          className="fill-foreground text-[10px] font-semibold"
-          data-threshold-ring-label
-          dominantBaseline="central"
-          textAnchor="middle"
-          x={geom.cx}
-          y={geom.cy}
-        >
-          {centerLabel}
-        </text>
-      ) : null}
-    </svg>
-  );
-};
-ThresholdRing.displayName = "ThresholdRing";
+export const ThresholdRing = /* @__PURE__ */ named(
+  "ThresholdRing",
+  ({
+    ref,
+    ...props
+  }: ThresholdRingProps & { ref?: React.Ref<SVGSVGElement> }) => {
+    const {
+      centerLabel,
+      className,
+      labels,
+      max = 1,
+      size = 64,
+      stroke = 6,
+      threshold,
+      tone = "neutral",
+      value,
+      ...rest
+    } = props;
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
+    const geom = computeGeometry({ max, size, stroke, threshold, value });
+    const dash = `${geom.ratio * geom.circumference} ${geom.circumference}`;
+    return (
+      <svg
+        aria-label={resolvedLabels.region}
+        aria-valuenow={geom.now}
+        className={cx("inline-block", className)}
+        data-threshold-ring
+        data-threshold-tone={tone}
+        height={geom.size}
+        ref={ref}
+        role="meter"
+        viewBox={`0 0 ${geom.size} ${geom.size}`}
+        width={geom.size}
+        {...meterRange(geom)}
+        {...rest}
+      >
+        <circle
+          className={TRACK}
+          cx={geom.cx}
+          cy={geom.cy}
+          fill="none"
+          r={geom.r}
+          strokeWidth={geom.stroke}
+        />
+        <circle
+          className={cx(ARC, TONE_STROKE[tone])}
+          cx={geom.cx}
+          cy={geom.cy}
+          data-threshold-ring-arc
+          fill="none"
+          r={geom.r}
+          strokeDasharray={dash}
+          strokeLinecap="round"
+          strokeWidth={geom.stroke}
+          transform={`rotate(-90 ${geom.cx} ${geom.cy})`}
+        />
+        <Tick geom={geom} />
+        {centerLabel ? (
+          <text
+            className="fill-foreground text-[10px] font-semibold"
+            data-threshold-ring-label
+            dominantBaseline="central"
+            textAnchor="middle"
+            x={geom.cx}
+            y={geom.cy}
+          >
+            {centerLabel}
+          </text>
+        ) : null}
+      </svg>
+    );
+  },
+);

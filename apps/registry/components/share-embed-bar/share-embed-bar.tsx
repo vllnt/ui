@@ -18,7 +18,11 @@ import { useTranslations } from "next-intl";
 
 import { buildEmbedSnippet, withRef } from "@/lib/share";
 
+import { type ShareImage, ShareImageButton } from "./share-image-dialog";
+
 type ShareEmbedBarProps = {
+  /** The page's share card; adds the "Image" button when set. */
+  image?: ShareImage;
   pageUrl: string;
   slug: string;
   title: string;
@@ -128,6 +132,7 @@ function EmbedDialog({
           <DialogDescription>{t("embedDescription")}</DialogDescription>
         </DialogHeader>
         <textarea
+          aria-label={t("embedCodeLabel")}
           className="h-32 w-full resize-none rounded-md border border-border bg-muted/30 p-3 font-mono text-xs text-foreground"
           readOnly
           spellCheck={false}
@@ -152,6 +157,7 @@ function EmbedDialog({
 }
 
 export function ShareEmbedBar({
+  image,
   pageUrl,
   slug,
   title,
@@ -174,6 +180,9 @@ export function ShareEmbedBar({
         <Share2 className="size-3" />
         {t("share")}
       </Button>
+      {image ? (
+        <ShareImageButton image={image} slug={slug} title={title} />
+      ) : undefined}
       <Button
         className="gap-2"
         onClick={() => {

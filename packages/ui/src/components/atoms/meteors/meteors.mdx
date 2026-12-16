@@ -1,0 +1,55 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './meteors.stories'
+
+<Meta of={Stories} />
+
+# Meteors
+
+Decorative meteor shower of streaks falling across the background.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/meteors.json
+```
+
+## Import
+
+```tsx
+import { Meteors } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<div className="relative h-64 overflow-hidden">
+  <Meteors count={16} />
+</div>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+Props: `MeteorsProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `count` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Sparse
+
+<Canvas of={Stories.Sparse} sourceState="shown" />
+

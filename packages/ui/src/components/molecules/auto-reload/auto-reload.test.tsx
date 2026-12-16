@@ -3,6 +3,8 @@ import { type ReactNode, useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { AutoReload, type AutoReloadSavePayload } from "./auto-reload";
 
 function ControlledAutoReload({
@@ -124,4 +126,21 @@ describe("AutoReload", () => {
     render(<AutoReload defaultEnabled {...props} />);
     expect(screen.getAllByText(symbol).length).toBeGreaterThan(0);
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <AutoReload labels={labels} onToggle={vi.fn()} />,
+    {
+      disabledFallback: undefined,
+      heading: undefined,
+      helper: undefined,
+      reloadHelper: undefined,
+      reloadLabel: undefined,
+      save: undefined,
+      saving: undefined,
+      thresholdHelper: undefined,
+      thresholdLabel: undefined,
+    },
+  );
 });

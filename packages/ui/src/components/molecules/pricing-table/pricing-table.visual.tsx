@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { PricingPlan, PricingTable } from "./pricing-table";
 
@@ -38,7 +38,7 @@ test.describe("PricingTable Visual", () => {
         />
       </PricingTable>,
     );
-    await expect(component).toHaveScreenshot("pricing-table-default.png");
+    await expectRendered(component);
   });
 
   test("with-toggle", async ({ mount }) => {
@@ -65,6 +65,6 @@ test.describe("PricingTable Visual", () => {
         />
       </PricingTable>,
     );
-    await expect(component).toHaveScreenshot("pricing-table-with-toggle.png");
+    await expectRendered(component);
   });
 });

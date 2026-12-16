@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   Menubar,
@@ -58,3 +61,26 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/**
+ * Opens File, passes over its items, slides across to View and turns on the
+ * status bar, which closes the menu.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 7000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await demo.click(canvas.getByRole("menuitem", { name: "File" }));
+    const file = await page.findByRole("menu");
+    await demo.hover(within(file).getByRole("menuitem", { name: /New tab/ }));
+    await demo.hover(within(file).getByRole("menuitem", { name: "Print" }));
+    await demo.hover(canvas.getByRole("menuitem", { name: "View" }));
+    await demo.click(
+      await page.findByRole("menuitemcheckbox", { name: "Show status bar" }),
+    );
+    await waitFor(() => expect(page.queryByRole("menu")).toBeNull());
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
+};

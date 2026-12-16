@@ -10,8 +10,9 @@ keywords:
 ---
 Banniere de consentement aux cookies masquable avec des variantes de position et des actions accepter/refuser pour la conformite a la vie privee. Fait partie de la famille core dans VLLNT UI, il est publie comme
 entree de registre lisible par machine — copiez la source directement dans votre
-application avec la CLI shadcn et possedez-la, sans dependance d'execution a une
-bibliotheque de composants.
+application avec la CLI shadcn et possedez-la. La source copiee importe des
+primitives et utilitaires partages depuis `@vllnt/ui`, que la CLI installe comme
+dependance d'execution.
 
 Renseignez `title` pour ajouter un titre qui nomme aussi la boite de dialogue, `layout="bar"` pour un bandeau pleine largeur le long du bord inferieur au lieu de la carte flottante, et `actions="equal"` pour afficher accepter et refuser comme deux boutons identiques a contour, de meme taille. `labels` remplace les noms accessibles de la boite de dialogue (`region`) et du bouton de fermeture (`close`), ce qui permet de localiser tous les textes. Le composant n'affiche que la banniere : enregistrez le choix depuis `onAccept`, `onDecline` ou `onOpenChange`.
 

@@ -27,10 +27,13 @@ import { ActivityHeatmap } from '@vllnt/ui'
 
 ```tsx
 <ActivityHeatmap
-  days={buckets}
-  start={start}
-  end={end}
-  formatTooltip={(day) => `${day.count} runs on ${day.date}`}
+  title="Runs"
+  data={[
+    { date: "2026-03-02", count: 4 },
+    { date: "2026-03-03", count: 9 },
+  ]}
+  endDate="2026-03-31"
+  weeks={12}
 />
 ```
 
@@ -39,6 +42,23 @@ import { ActivityHeatmap } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `ActivityHeatmapProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `data` | [`ActivityHeatmapItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/activity-heatmap/activity-heatmap.tsx)`[]` | Yes | Array of `ActivityHeatmapItem` objects |
+| `description` | `string` | No | - |
+| `endDate` | `Date \| number \| string` | No | `Date` or `number` or `string` |
+| `title` | `string` | No | - |
+| `weeks` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
 
 ## Notes
 

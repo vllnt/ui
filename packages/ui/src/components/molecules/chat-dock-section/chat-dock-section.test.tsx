@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { type ChatDockMessage, ChatDockSection } from "./chat-dock-section";
 
@@ -44,5 +44,20 @@ describe("ChatDockSection", () => {
     );
     expect(screen.getByText("Helper")).toBeInTheDocument();
     expect(screen.getByText("Type a question…")).toBeInTheDocument();
+  });
+
+  it("calls onOpenThread when Open thread is clicked", () => {
+    const onOpenThread = vi.fn();
+    render(<ChatDockSection messages={sample} onOpenThread={onOpenThread} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open thread" }));
+    expect(onOpenThread).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders no focusable Open thread control without onOpenThread", () => {
+    const { container } = render(<ChatDockSection messages={sample} />);
+    expect(
+      container.querySelectorAll("a[href], button, input, [tabindex]"),
+    ).toHaveLength(0);
+    expect(screen.queryByText("Open thread")).not.toBeInTheDocument();
   });
 });

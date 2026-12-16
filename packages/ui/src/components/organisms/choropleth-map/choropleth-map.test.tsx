@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   ChoroplethLegend,
   ChoroplethMap,
@@ -96,6 +98,18 @@ describe("ChoroplethMap", () => {
     expect(container.querySelector("[data-tooltip-region-id]")).toBeNull();
   });
 
+  it("closes the hover tooltip on Escape while the pointer stays (WCAG 1.4.13)", () => {
+    const { container } = render(
+      <ChoroplethMap data={DATA} regions={REGIONS}>
+        <ChoroplethTooltip />
+      </ChoroplethMap>,
+    );
+    fireEvent.mouseEnter(region(container, "FR"));
+    expect(container.querySelector("[data-tooltip-region-id]")).not.toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(container.querySelector("[data-tooltip-region-id]")).toBeNull();
+  });
+
   it("invokes the tooltip render-prop with region + value", () => {
     const { container } = render(
       <ChoroplethMap data={DATA} regions={REGIONS}>
@@ -121,6 +135,19 @@ describe("ChoroplethMap", () => {
     expect(screen.getByText("GDP")).toBeInTheDocument();
     expect(screen.getAllByText("2,937").length).toBeGreaterThan(0);
     expect(screen.getAllByText("4,082").length).toBeGreaterThan(0);
+    expect(container.querySelector("[data-legend]")).toBeInTheDocument();
+  });
+
+  it("renders a legend passed as a mapped array next to other children", () => {
+    const { container } = render(
+      <ChoroplethMap data={DATA} regions={REGIONS}>
+        <ChoroplethTooltip />
+        {["GDP"].map((title) => (
+          <ChoroplethLegend key={title} title={title} />
+        ))}
+      </ChoroplethMap>,
+    );
+    expect(screen.getByText("GDP")).toBeInTheDocument();
     expect(container.querySelector("[data-legend]")).toBeInTheDocument();
   });
 });
@@ -150,4 +177,11 @@ describe("ChoroplethMap keyboard access", () => {
       expect.objectContaining({ id: "DE" }),
     );
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <ChoroplethMap data={DATA} labels={labels} regions={REGIONS} />,
+    { region: undefined },
+  );
 });

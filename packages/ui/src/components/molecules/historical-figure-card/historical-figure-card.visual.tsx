@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { HistoricalFigureCard } from "./historical-figure-card";
 
@@ -19,9 +19,7 @@ const FIGURE = {
 test.describe("HistoricalFigureCard Visual", () => {
   test("default", async ({ mount }) => {
     const component = await mount(<HistoricalFigureCard {...FIGURE} />);
-    await expect(component).toHaveScreenshot(
-      "historical-figure-card-default.png",
-    );
+    await expectRendered(component);
   });
 
   test("with-connections", async ({ mount }) => {
@@ -35,17 +33,13 @@ test.describe("HistoricalFigureCard Visual", () => {
         profileHref="/figures/da-vinci"
       />,
     );
-    await expect(component).toHaveScreenshot(
-      "historical-figure-card-with-connections.png",
-    );
+    await expectRendered(component);
   });
 
   test("minimal", async ({ mount }) => {
     const component = await mount(
       <HistoricalFigureCard name="Marie Curie" title="Physicist" />,
     );
-    await expect(component).toHaveScreenshot(
-      "historical-figure-card-minimal.png",
-    );
+    await expectRendered(component);
   });
 });

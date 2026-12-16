@@ -2,28 +2,35 @@
  * Story Verification Script
  *
  * 1. Coverage: every component directory has a .stories.tsx file.
- * 2. Props: every story file provides the required props in its args.
- * Catches runtime crashes before they reach the browser. Exits 1 on either failure.
+ * 2. Docs imports: every name in a docs page's `## Import` block is a `@vllnt/ui` root
+ *    export of that name, and a page never names its own module's export by a local name
+ *    the root renames (ProgressCard's `ContentCard` is BlogCard's at the root). Type-only
+ *    and subpath imports are skipped (`lib/docs-imports.ts`).
+ * 3. Props: every story file provides the required props in its args.
+ * Catches runtime crashes before they reach the browser. Exits 1 on any failure.
  *
  * Usage: pnpm -F @vllnt/ui storybook:verify
  */
 
-import { readdirSync, readFileSync } from "fs";
-import { dirname, join } from "path";
+import { existsSync, readdirSync, readFileSync, statSync } from "fs";
+import { dirname, join, relative } from "path";
 import { fileURLToPath } from "url";
 
 import {
   type ComponentDirectory,
   extractTypeBlock,
   listComponentDirectories,
-  parsePropsFromBlock,
+  parseMembers,
   type PropInfo,
   toPascalCase,
 } from "./lib/component-source";
+import { docsImportProblems } from "./lib/docs-imports";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const COMPONENTS_DIR = join(__dirname, "../src/components");
+const ROOT_INDEX_FILES = [join(COMPONENTS_DIR, "index.ts"), join(__dirname, "../src/index.ts")];
+const RE_EXPORT_PATTERN = /export\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
 const IGNORED_REQUIRED_PROP_NAMES = new Set(["className", "key", "ref", "style"]);
 const DELIMITER_OPEN = new Set(["{", "[", "("]);
 const DELIMITER_CLOSE = new Set(["}", "]", ")"]);
@@ -57,7 +64,7 @@ function extractRequiredProps(source: string, componentName: string): PropInfo[]
   for (const candidateName of candidateNames) {
     const block = extractNamedPropsBlock(source, candidateName);
     if (block) {
-      return parsePropsFromBlock(block).filter(
+      return parseMembers(block).filter(
         (prop) => !IGNORED_REQUIRED_PROP_NAMES.has(prop.name) && prop.required,
       );
     }
@@ -67,7 +74,7 @@ function extractRequiredProps(source: string, componentName: string): PropInfo[]
   if (fallbackMatch?.[1]) {
     const block = extractNamedPropsBlock(source, fallbackMatch[1]);
     if (block) {
-      return parsePropsFromBlock(block).filter(
+      return parseMembers(block).filter(
         (prop) => !IGNORED_REQUIRED_PROP_NAMES.has(prop.name) && prop.required,
       );
     }
@@ -186,12 +193,73 @@ function checkCoverage(componentDirs: ComponentDirectory[]): void {
   console.log(`All ${componentDirs.length} components have stories.`);
 }
 
+interface RootExports {
+  /** Every value name `@vllnt/ui` exports. */
+  names: Set<string>;
+  /** Per module folder: local export name -> the different name the root gives it. */
+  renames: Map<string, Map<string, string>>;
+}
+
+function moduleFolder(indexFile: string, fromPath: string): string {
+  const target = join(dirname(indexFile), fromPath);
+  return existsSync(target) && statSync(target).isDirectory() ? target : dirname(target);
+}
+
+function readRootExports(): RootExports {
+  const names = new Set<string>();
+  const renames = new Map<string, Map<string, string>>();
+
+  for (const indexFile of ROOT_INDEX_FILES) {
+    for (const [, specifiers = "", fromPath = ""] of readFileSync(indexFile, "utf-8").matchAll(
+      RE_EXPORT_PATTERN,
+    )) {
+      for (const specifier of specifiers.split(",").map((part) => part.trim())) {
+        if (!specifier || specifier.startsWith("type ")) continue;
+        const [local = "", exported = local] = specifier.split(/\s+as\s+/);
+        names.add(exported);
+        if (exported === local) continue;
+        const folder = moduleFolder(indexFile, fromPath);
+        const folderRenames = renames.get(folder) ?? new Map<string, string>();
+        folderRenames.set(local, exported);
+        renames.set(folder, folderRenames);
+      }
+    }
+  }
+
+  return { names, renames };
+}
+
+function checkDocsImports(componentDirs: ComponentDirectory[]): void {
+  const rootExports = readRootExports();
+  const problems = componentDirs.flatMap(({ name, path }) => {
+    const docsFile = join(path, `${name}.mdx`);
+    if (!existsSync(docsFile)) return [];
+    return docsImportProblems(
+      relative(COMPONENTS_DIR, docsFile),
+      readFileSync(docsFile, "utf-8"),
+      rootExports.names,
+      rootExports.renames.get(path),
+    );
+  });
+
+  if (problems.length > 0) {
+    console.error(`Docs pages with a wrong import (${problems.length}):\n`);
+    for (const problem of problems) {
+      console.error(`  - ${problem}`);
+    }
+    process.exit(1);
+  }
+
+  console.log("All docs import blocks name @vllnt/ui root exports.");
+}
+
 function verify(): void {
   const violations: Violation[] = [];
   let checked = 0;
 
   const componentDirs = listComponentDirectories(COMPONENTS_DIR);
   checkCoverage(componentDirs);
+  checkDocsImports(componentDirs);
 
   for (const { name: dir, path: dirPath } of componentDirs) {
     const componentName = toPascalCase(dir);

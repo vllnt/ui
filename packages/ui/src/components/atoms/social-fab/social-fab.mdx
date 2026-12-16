@@ -5,6 +5,8 @@ import * as Stories from './social-fab.stories'
 
 # SocialFab
 
+Floating action button in the bottom-right corner that opens a panel of actions and, when `sharePlatforms` is set, a share menu.
+
 <Primary />
 
 ## Installation
@@ -41,18 +43,24 @@ const actions = [
 
 <Controls />
 
+{/* api-table:start */}
+
+Props: `SocialFabProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `actions` | `SocialFabActionConfig[]` | Yes | Array of `SocialFabActionConfig` objects |
+| `actions` | [`SocialFabActionConfig`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/social-fab/social-fab.tsx)`[]` | Yes | Array of `SocialFabActionConfig` objects |
 | `bottomOffset` | `number` | No | - |
 | `hidden` | `boolean` | No | `true` or `false` |
-| `labels` | `SocialFabLabels` | Yes | `SocialFabLabels` object |
+| `labels` | [`SocialFabLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/social-fab/social-fab.tsx) | Yes | `SocialFabLabels` object |
 | `mainText` | `string` | No | - |
-| `onAction` | `(actionId: string) =&gt; void` | No | Callback: `(actionId: string) => void` |
-| `onClose` | `(trigger: string) =&gt; void` | No | Callback: `(trigger: string) => void` |
-| `onOpen` | `(trigger: string, device: string) =&gt; void` | No | Callback: `(trigger: string, device: string) => void` |
+| `onAction` | `(actionId: string) => void` | No | Callback: `(actionId: string) => void` |
+| `onClose` | `(trigger: string) => void` | No | Callback: `(trigger: string) => void` |
+| `onOpen` | `(trigger: string, device: string) => void` | No | Callback: `(trigger: string, device: string) => void` |
 | `rightOffset` | `number` | No | - |
-| `sharePlatforms` | `SharePlatformConfig[]` | No | Array of `SharePlatformConfig` objects |
+| `sharePlatforms` | [`SharePlatformConfig`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/social-fab/social-fab.tsx)`[]` | No | Array of `SharePlatformConfig` objects |
+
+{/* api-table:end */}
 
 ## Type Definitions
 
@@ -68,7 +76,7 @@ type SharePlatformConfig = {
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
-| `buildUrl` | `(pageUrl: string, pageTitle: string) =&gt; string` | Yes | Callback: `(pageUrl: string, pageTitle: string) => string` |
+| `buildUrl` | `(pageUrl: string, pageTitle: string) => string` | Yes | Callback: `(pageUrl: string, pageTitle: string) => string` |
 | `key` | `string` | Yes | - |
 | `label` | `string` | Yes | - |
 
@@ -86,7 +94,7 @@ type SocialFabActionConfig = {
 | ----- | ---- | -------- | ----------- |
 | `id` | `string` | Yes | - |
 | `label` | `string` | Yes | - |
-| `onClick` | `() =&gt; void` | Yes | Callback function |
+| `onClick` | `() => void` | Yes | Callback function |
 
 ### SocialFabLabels
 

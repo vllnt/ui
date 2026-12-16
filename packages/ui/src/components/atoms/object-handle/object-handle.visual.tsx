@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ObjectHandle } from "./object-handle";
 
@@ -6,6 +6,6 @@ test.describe("ObjectHandle Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<ObjectHandle hint="⌘ drag" label="Reposition" />);
 
-    await expect(page).toHaveScreenshot("object-handle-default.png");
+    await expectRendered(page);
   });
 });

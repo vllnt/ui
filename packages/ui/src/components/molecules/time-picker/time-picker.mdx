@@ -1,0 +1,56 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './time-picker.stories'
+
+<Meta of={Stories} />
+
+# Time Picker
+
+Popover time selector built from hour and minute columns.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/time-picker.json
+```
+
+## Import
+
+```tsx
+import { TimePicker } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<TimePicker placeholder="Select time" />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+Props: `TimePickerProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultValue` | `string` | No | - |
+| `minuteStep` | `number` | No | - |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `placeholder` | `string` | No | - |
+| `popoverLabel` | `string` | No | - |
+| `value` | `string` | No | - |
+
+{/* api-table:end */}
+
+## Examples
+
+### With Value
+
+<Canvas of={Stories.WithValue} sourceState="shown" />
+

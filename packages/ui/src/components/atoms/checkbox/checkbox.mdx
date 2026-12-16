@@ -18,15 +18,16 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/checkbox.json
 ## Import
 
 ```tsx
-import { Checkbox } from '@vllnt/ui'
+import { Checkbox, Label } from '@vllnt/ui'
 ```
 
 ## Usage
 
 ```tsx
-<Checkbox>
-  <Checkbox.displayName />
-</Checkbox>
+<div className="flex items-center gap-2">
+  <Checkbox id="terms" />
+  <Label htmlFor="terms">Accept terms and conditions</Label>
+</div>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -35,5 +36,14 @@ import { Checkbox } from '@vllnt/ui'
 
 <Controls />
 
-### Checkbox.displayName
+{/* api-table:start */}
 
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | `true` or `false` |
+| `children` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `value` | [`ElementValue`](https://github.com/vllnt/ui/blob/main/packages/ui/src/lib/html-props.ts) | No | - |
+
+Also accepts the other props of `CheckboxPrimitive`.
+
+{/* api-table:end */}

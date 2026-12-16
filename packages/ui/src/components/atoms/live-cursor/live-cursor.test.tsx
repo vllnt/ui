@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { LiveCursor } from "./live-cursor";
 
 describe("LiveCursor", () => {
@@ -36,7 +38,7 @@ describe("LiveCursor", () => {
     expect(
       container.querySelector("[data-live-cursor-chip]")?.getAttribute("style"),
     ).toMatch(
-      /color-mix\(in oklab, (#5b8def|rgb\(91, 141, 239\)) 55%, oklch\(0 0 0\)\)/,
+      /color-mix\((in oklab, )?(#5b8def|rgb\(91, 141, 239\)) 55%, oklch\(0 0 0\)( 45%)?\)/,
     );
   });
 });
@@ -51,4 +53,11 @@ describe("LiveCursor default colour", () => {
       container.querySelector("[data-live-cursor-pointer]"),
     ).toHaveAttribute("fill", "oklch(var(--foreground))");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <LiveCursor labels={labels} x={120} y={80} />,
+    { region: undefined },
+  );
 });

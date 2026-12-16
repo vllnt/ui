@@ -2,7 +2,21 @@
 
 import { memo } from "react";
 
+import { Check } from "lucide-react";
+
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import { named } from "../../../lib/named";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
+import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
+
+// Selected chips show a check mark, so the state does not rely on colour.
+const SELECTED_MARK = <Check aria-hidden="true" className="size-3" />;
+
+const CLEAR_TAGS_CLASS = cn(
+  "rounded-sm text-xs text-muted-foreground hover:text-foreground transition-colors",
+  FOCUS_RING,
+);
 
 export type TutorialFiltersLabels = {
   activeFilters: string;
@@ -50,7 +64,10 @@ function SearchInput({
         {labels.searchLabel}
       </label>
       <input
-        className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+        className={cn(
+          "w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground placeholder:text-muted-foreground",
+          FOCUS_RING,
+        )}
         defaultValue={searchQuery}
         disabled={isPending}
         id="tutorial-search"
@@ -80,16 +97,23 @@ function DifficultyFilter({
       <div className="flex items-center gap-2 mb-2">
         <span className="text-sm font-medium">{labels.difficultyLabel}</span>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div
+        aria-label={labels.difficultyLabel}
+        className="flex flex-wrap gap-2"
+        role="group"
+      >
         {difficultyOptions.map((difficulty) => {
           const isActive = difficulty === activeDifficulty;
           return (
             <button
-              className={`px-3 py-1 text-sm rounded-lg border transition-colors ${
+              aria-pressed={isActive}
+              className={cn(
+                "inline-flex items-center gap-1 px-3 py-1 text-sm rounded-lg border transition-colors",
+                FOCUS_RING,
                 isActive
                   ? "bg-primary text-primary-foreground border-transparent"
-                  : "bg-background text-foreground border-border hover:bg-secondary"
-              }`}
+                  : "bg-background text-foreground border-border hover:bg-secondary",
+              )}
               disabled={isPending}
               key={difficulty}
               onClick={() => {
@@ -97,6 +121,7 @@ function DifficultyFilter({
               }}
               type="button"
             >
+              {isActive ? SELECTED_MARK : null}
               <span className="capitalize">
                 {labels.difficulty[difficulty] || difficulty}
               </span>
@@ -125,13 +150,15 @@ function TagFilter({
     return null;
   }
 
+  const activeTags = new Set(currentTags);
+
   return (
     <div>
       <div className="flex items-center gap-2 mb-2">
         <span className="text-sm font-medium">{labels.tagsLabel}</span>
         {currentTags.length > 0 ? (
           <button
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className={CLEAR_TAGS_CLASS}
             onClick={onClearTags}
             type="button"
           >
@@ -139,24 +166,37 @@ function TagFilter({
           </button>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-2" data-testid="tag-filter-list">
-        {tags.map((tag, index) => {
-          const isActive = currentTags.includes(tag);
+      <div
+        aria-label={labels.tagsLabel}
+        className="flex flex-wrap gap-2"
+        data-testid="tag-filter-list"
+        role="group"
+      >
+        {keyByOccurrence(tags, (tag) => tag).map(({ item: tag, key }) => {
+          const isActive = activeTags.has(tag);
           return (
-            <Badge
-              className={`cursor-pointer transition-all ${
-                isActive
-                  ? "bg-primary text-primary-foreground border-transparent"
-                  : "hover:bg-secondary"
-              }`}
-              key={`${tag}-${index.toString()}`}
+            <button
+              aria-pressed={isActive}
+              className={cn("inline-flex rounded-full", FOCUS_RING)}
+              key={key}
               onClick={() => {
                 onTagToggle(tag);
               }}
-              variant={isActive ? "default" : "outline"}
+              type="button"
             >
-              {tag}
-            </Badge>
+              <Badge
+                className={cn(
+                  "gap-1 cursor-pointer transition-all",
+                  isActive
+                    ? "bg-primary text-primary-foreground border-transparent"
+                    : "hover:bg-secondary",
+                )}
+                variant={isActive ? "default" : "outline"}
+              >
+                {isActive ? SELECTED_MARK : null}
+                {tag}
+              </Badge>
+            </button>
           );
         })}
       </div>
@@ -189,8 +229,8 @@ function ActiveFiltersSummary({
           {labels.difficulty[currentDifficulty] || currentDifficulty}
         </Badge>
       ) : null}
-      {currentTags.map((tag, index) => (
-        <Badge key={`${tag}-${index.toString()}`} variant="secondary">
+      {keyByOccurrence(currentTags, (tag) => tag).map(({ item: tag, key }) => (
+        <Badge key={key} variant="secondary">
           {tag}
         </Badge>
       ))}
@@ -200,7 +240,7 @@ function ActiveFiltersSummary({
         </Badge>
       ) : null}
       <button
-        className="text-xs hover:underline"
+        className={cn("rounded-sm text-xs hover:underline", FOCUS_RING)}
         onClick={onClearAll}
         type="button"
       >
@@ -287,5 +327,7 @@ function TutorialFiltersImpl({
   );
 }
 
-export const TutorialFilters = memo(TutorialFiltersImpl);
-TutorialFilters.displayName = "TutorialFilters";
+export const TutorialFilters = /* @__PURE__ */ named(
+  "TutorialFilters",
+  /* @__PURE__ */ memo(TutorialFiltersImpl),
+);

@@ -24,12 +24,7 @@ import { AnchorPort } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<AnchorPort
-  x={cardRight}
-  y={cardMid}
-  direction="output"
-  tone="primary"
-/>
+<AnchorPort side="right" tone="output" state="active" />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -37,6 +32,20 @@ import { AnchorPort } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `AnchorPortProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `side` | `"bottom" \| "left" \| "right" \| "top"` | No | `bottom`, `left`, `right`, `top` |
+| `state` | `"active" \| "blocked" \| "idle"` | No | `active`, `blocked`, `idle` |
+| `tone` | `"bidirectional" \| "input" \| "output"` | No | `bidirectional`, `input`, `output` |
+
+Also accepts all native `<span>` element props.
+
+{/* api-table:end */}
 
 ## Notes
 

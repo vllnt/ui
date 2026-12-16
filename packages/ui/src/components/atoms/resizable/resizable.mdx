@@ -5,7 +5,7 @@ import * as Stories from './resizable.stories'
 
 # Resizable
 
-Resizable panel layout with draggable handles.
+Resizable panel layout with draggable handles, built on ui-sdk. Handles are separators: drag them, or focus one and use the arrow keys.
 
 <Primary />
 
@@ -24,7 +24,11 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<Resizable>Resizable content</Resizable>
+<ResizablePanelGroup direction="horizontal">
+  <ResizablePanel defaultSize="30%" minSize="20%">Sidebar</ResizablePanel>
+  <ResizableHandle withHandle />
+  <ResizablePanel defaultSize="70%">Content</ResizablePanel>
+</ResizablePanelGroup>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -33,3 +37,64 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@vllnt/ui'
 
 <Controls />
 
+### ResizablePanelGroup
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `direction` | `"horizontal"` \| `"vertical"` | No | The direction the panels lay out in. Same as `orientation`. |
+| `defaultLayout` | `Record<string, number>` | No | Each panel's size in percent at first, by panel id. A panel without an entry uses its `defaultSize`. |
+| `onLayoutChange` | `(layout: Record<string, number>, details: LayoutChangeDetails) => void` | No | Runs while the layout changes, and once when the group first lays out. `details` is what ui-sdk passes, including `reason`. |
+| `onLayoutChanged` | `(layout: Record<string, number>, meta: { isUserInteraction: boolean; requestedLayout?: Record<string, number> }) => void` | No | Runs once an interaction that changed the layout ends, and once when the group first lays out. Save from this one. |
+| `groupRef` | `React.Ref<{ getLayout: () => Record<string, number>; setLayout: (layout: Record<string, number>) => Record<string, number> }>` | No | Reads and sets the layout from outside. |
+| `elementRef` | `React.Ref<HTMLDivElement>` | No | Gets the group's element. |
+| `id` | `number` \| `string` | No | The element's id, and its `data-testid` when you set none. |
+| `largeStep` | `number` | No | How far Shift with an arrow key moves a handle, in percent. The same as `step` unless you set it. |
+| `disableCursor` | `boolean` | No | Accepted and ignored. |
+| `resizeTargetMinimumSize` | `{ coarse: number; fine: number }` | No | Accepted and ignored. |
+
+Also accepts the other props of the ui-sdk `Resizable` group, such as `orientation`, `step` and `disabled`.
+
+### ResizablePanel
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultSize` | `number` \| `string` | No | Where the panel starts. A number is pixels, a string without a unit is a percentage. |
+| `minSize` | `number` \| `string` | No | The panel's smallest size while open. |
+| `maxSize` | `number` \| `string` | No | The panel's largest size. |
+| `collapsedSize` | `number` \| `string` | No | The size a collapsible panel collapses to. |
+| `disabled` | `boolean` | No | Locks the panel's size against a drag, directly or through the panel next to it. |
+| `onResize` | `(size: { asPercentage: number; inPixels: number }, id: number \| string \| undefined, previous: { asPercentage: number; inPixels: number } \| undefined) => void` | No | Runs when the panel's size changes, and once when the group first lays out. |
+| `panelRef` | `React.Ref<{ collapse: () => void; expand: () => void; getSize: () => { asPercentage: number; inPixels: number }; isCollapsed: () => boolean; resize: (size: number \| string) => void }>` | No | Resizes the panel from outside. |
+| `elementRef` | `React.Ref<HTMLDivElement>` | No | Gets the panel's element. |
+| `id` | `number` \| `string` | No | The element's id, and its `data-testid` when you set none. Give panels an `id` to use layouts. |
+| `collapsedThreshold` | `number` \| `string` | No | Accepted and ignored. |
+| `groupResizeBehavior` | `"preserve-pixel-size"` \| `"preserve-relative-size"` | No | Accepted and ignored. |
+
+Also accepts the other props of the ui-sdk `ResizablePanel` part, such as `collapsible`.
+
+### ResizableHandle
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `withHandle` | `boolean` | No | Shows a grip on the handle. |
+| `disableDoubleClick` | `boolean` | No | Stops a double click from resetting the panel next to the handle to its `defaultSize`. |
+| `elementRef` | `React.Ref<HTMLDivElement>` | No | Gets the handle's element. |
+| `id` | `number` \| `string` | No | The element's id, and its `data-testid` when you set none. |
+
+Also accepts the other props of the ui-sdk `ResizableHandle` part.
+
+
+## Notes
+
+- `direction` is `"horizontal"` or `"vertical"`. `orientation` does the same. Vertical groups stack their panels.
+- Sizes read as they did in react-resizable-panels. A number is pixels: `defaultSize={240}` is 240px. A string without a unit is a percentage: `"30"` is 30%. `"%"`, `"px"`, `"rem"`, `"em"`, `"vh"` and `"vw"` say what they are, as in `minSize="16rem"`. `em` is the font size of the panel, read when the panel mounts, and reads as `rem` until then. On a server-rendered page that covers the server HTML and the hydration render, so the panel can move once the page hydrates. A client-only render reads `em` before the browser paints. A later change of the font size does not move the panel. `rem` is the font size of the root element. `vh` and `vw` are read against the window and follow it as it resizes. On a server-rendered page they read as 0px in the server HTML and in the hydration render. `defaultSize`, `minSize`, `maxSize`, `collapsedSize` and `collapsible` set them per panel.
+- Layouts are objects keyed by panel id, so give panels an `id`. `defaultLayout={{ sidebar: 30, content: 70 }}` sets where they start. `onLayoutChange(layout, details)` runs on every frame of a drag. `onLayoutChanged(layout, { isUserInteraction, requestedLayout })` runs once a pointer or key interaction ends, so save from it. Both also run once when the group first lays out, with `isUserInteraction: false`, so a state that mirrors the layout has every size from the start. They run again when a panel comes or goes, with the new set of panels, so a mirror follows a toggled sidebar. A layout they already got is not sent again, and a group with no panels sends nothing. ui-sdk's array forms stay: `layout` controls the group, and `onLayoutCommit` reports the array.
+- `panelRef` gives `collapse()`, `expand()`, `isCollapsed()`, `getSize()` and `resize()`. `groupRef` gives `getLayout()` and `setLayout()`. `elementRef` gives the element, and a `controller` from `createResizableController()` still works.
+- `onResize(size, id, previousSize)` on a panel runs when it first lays out and whenever its size changes, in percent or in pixels, so a window resize reports too. `size` is `{ asPercentage, inPixels }`, and `inPixels` is the whole `offsetWidth` or `offsetHeight` of the panel, so a CSS transform does not scale it.
+- Arrow keys move a handle 5% (`step`), Shift with an arrow moves it the same unless you set `largeStep`, Home and End go to the ends, Enter collapses or restores a collapsible panel, and F6 and Shift+F6 move focus between the group's separators. An arrow, Home, End or Enter pressed with Ctrl, Alt or Meta does nothing.
+- A double click on a handle resets the panel next to it that has a `defaultSize` to that size. It does not collapse the panel: use Enter, or `panelRef.collapse()`. It counts as a user interaction in `onLayoutChanged`, as react-resizable-panels reports it from 4.24.2. ui-sdk has no reason for a reset, so `details.reason` in `onLayoutChange` is `"collapse"`. `disableDoubleClick` turns it off.
+- `disabled` works on the group, on a handle, and on a panel. A disabled panel keeps its size: its handles stop moving.
+- Handles carry `data-separator`, which is `inactive`, `hover`, `active`, `focus` or `disabled`. Groups carry `data-group` and panels `data-panel`. `id` also sets `data-testid`, unless one is given.
+- Handles have the name "Resize". Pass `aria-label` to name them for your layout.
+- Accepted and ignored, because ui-sdk decides them: `collapsedThreshold` (a panel collapses past half the way to its minimum), `groupResizeBehavior` (panels keep their percentage when the group resizes), `disableCursor` and `resizeTargetMinimumSize`.
+- Not supported: `resizePreviewMode` on the group and `preview` on a handle. react-resizable-panels added them in 4.13, and ui-sdk has no deferred preview, so panels resize as you drag.

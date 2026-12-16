@@ -4,9 +4,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  fileNeedsClient,
   fileUsesClientOnlyApis,
   fileUsesHooks,
   hasUseClientDirective,
+  KEEP_USE_CLIENT,
   stripNonCode,
 } from "../../scripts/check-use-client";
 
@@ -339,6 +341,110 @@ describe("fileUsesClientOnlyApis", () => {
   });
 });
 
+describe("fileNeedsClient", () => {
+  it.each([
+    ["a hook call", "const [x] = useState(0)"],
+    ["a same-name handler forward", "<button onClick={onClick} />"],
+    ["React.lazy", "const Heavy = React.lazy(() => import('./heavy'))"],
+    ["createContext", "const Ctx = createContext(null)"],
+    ["use()", "const value = use(Ctx)"],
+    ["a class component", "class Boundary extends React.Component {}"],
+    ["a render prop", "<Part render={(props) => <div {...props} />} />"],
+    [
+      "a third-party runtime import",
+      'import { Toggle } from "@ui-sdk/react/toggle";',
+    ],
+    [
+      "a multi-line third-party import",
+      'import {\n  Root,\n  Trigger,\n} from "@ui-sdk/react/collapsible";',
+    ],
+  ])("flags %s", (_name, source) => {
+    expect(fileNeedsClient(source)).toBe(true);
+  });
+
+  it.each([
+    [
+      "a same-file function declaration",
+      "function renderItem(item: Item) {\n  return <li>{item.label}</li>;\n}\nexport const List = () => <Collapsible render={renderItem} />;",
+    ],
+    [
+      "a same-file arrow function",
+      "const renderItem = (item: Item): ReactNode => <li>{item.label}</li>;\nexport const List = () => <Collapsible render={renderItem} />;",
+    ],
+    [
+      "an inline arrow with a return type",
+      "<Collapsible render={(item: Item): ReactNode => <li>{item.label}</li>} />",
+    ],
+    [
+      "an inline arrow with a function-typed parameter",
+      "<List getKey={(item: { id: () => string }) => item.id()} />",
+    ],
+    [
+      "a function expression",
+      "<Collapsible render={function renderItem(item: Item) {\n  return item.label;\n}} />",
+    ],
+  ])("flags a function JSX prop: %s", (_name, source) => {
+    expect(fileNeedsClient(source)).toBe(true);
+  });
+
+  it.each([
+    ["an inline arrow", "<Thing>{(x) => x}</Thing>"],
+    ["a bare-parameter arrow", "<Thing>\n  {x => x.label}\n</Thing>"],
+    ["a function expression", "<Thing>{function (x) { return x; }}</Thing>"],
+    [
+      "a same-file function",
+      "const renderRow = (row: Row) => <tr />;\nexport const T = () => <Rows>{renderRow}</Rows>;",
+    ],
+  ])("flags a function JSX child: %s", (_name, source) => {
+    expect(fileNeedsClient(source)).toBe(true);
+  });
+
+  it("does not flag a presentational file that maps, nests JSX and passes values", () => {
+    const source = [
+      'import type { ReactNode } from "react";',
+      'import { cn } from "../../../lib/utils";',
+      "function Row({ label }: { label: string }) {",
+      "  return <li>{label}</li>;",
+      "}",
+      "export const List = ({ items, author }: Props) => {",
+      "  const grid = <Grid entries={items} />;",
+      '  const fallback = (author ?? "AI").slice(0, 1);',
+      "  return (",
+      '    <ul className={cn("a")} title={fallback}>',
+      "      {items.map((item) => <Row key={item.id} label={item.label} />)}",
+      "      {grid}",
+      "      {fallback}",
+      "    </ul>",
+      "  );",
+      "};",
+    ].join("\n");
+    expect(fileNeedsClient(source)).toBe(false);
+  });
+
+  it.each([
+    [
+      "a presentational component",
+      'import type { ReactNode } from "react";\nimport { cn } from "../../../lib/utils";\nexport const A = ({ children }: { children: ReactNode }) => <div className={cn("a")}>{children}</div>;',
+    ],
+    [
+      "react and lucide-react imports",
+      'import { Children } from "react";\nimport { Check } from "lucide-react";',
+    ],
+    [
+      "a type-only third-party import",
+      'import type { Props } from "@ui-sdk/react/toggle";',
+    ],
+    [
+      "an import inside a JSDoc example",
+      '/**\n * import { Toggle } from "@ui-sdk/react/toggle";\n */',
+    ],
+    ["a handler named in a comment", "// <div onPointerDown={…}>"],
+    ["a ref forward", "<div ref={ref} {...props} />"],
+  ])("does not flag %s", (_name, source) => {
+    expect(fileNeedsClient(source)).toBe(false);
+  });
+});
+
 describe("hasUseClientDirective", () => {
   describe("true positives — directive present", () => {
     it.each([
@@ -427,5 +533,26 @@ describe("client directives", () => {
     }, []);
 
     expect(missingDirectiveFiles).toEqual([]);
+  });
+
+  it("declares no needless directive outside KEEP_USE_CLIENT", () => {
+    const needlessDirectiveFiles = listTypeScriptFiles(COMPONENTS_ROOT)
+      .filter(
+        (filePath) =>
+          !SKIPPED_SUFFIXES.some((suffix) => filePath.endsWith(suffix)),
+      )
+      .map((filePath) => ({
+        path: filePath.replace(`${COMPONENTS_ROOT}/`, "src/components/"),
+        source: readFileSync(filePath, "utf8"),
+      }))
+      .filter(
+        ({ path, source }) =>
+          hasUseClientDirective(source) &&
+          !fileNeedsClient(source) &&
+          !(path in KEEP_USE_CLIENT),
+      )
+      .map(({ path }) => path);
+
+    expect(needlessDirectiveFiles).toEqual([]);
   });
 });

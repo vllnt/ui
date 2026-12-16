@@ -35,7 +35,7 @@ const ALLOWED_IMPORTS = {
 };
 
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
-const EXEMPT_FILE = /\.(?:stories|test|spec|visual)\.[cm]?[jt]sx?$|\.d\.[cm]?ts$/;
+const EXEMPT_FILE = /\.(?:stories|test|spec|visual|visual\.fixture)\.[cm]?[jt]sx?$|\.d\.[cm]?ts$/;
 const REGEX_KEYWORDS = new Set([
   "await",
   "case",

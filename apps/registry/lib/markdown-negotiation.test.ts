@@ -44,10 +44,13 @@ describe("markdownTarget", () => {
   it("finds the pages that have authored markdown behind them", () => {
     expect(markdownTarget("/")).toEqual({ kind: "home" });
     expect(markdownTarget("/design")).toEqual({ kind: "design" });
-    expect(markdownTarget("/philosophy")).toEqual({ kind: "philosophy" });
+    expect(markdownTarget("/vision")).toEqual({ kind: "vision" });
     expect(markdownTarget("/docs")).toEqual({ kind: "docs-index" });
     expect(markdownTarget("/components")).toEqual({
       kind: "components-index",
+    });
+    expect(markdownTarget("/components/native")).toEqual({
+      kind: "components-native",
     });
     expect(markdownTarget("/docs/cli")).toEqual({ kind: "docs", slug: "cli" });
     expect(markdownTarget("/components/button")).toEqual({

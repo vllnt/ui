@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { Label } from "../label/label";
 import {
@@ -61,4 +64,24 @@ export const Invalid: Story = {
       </Select>
     </div>
   ),
+};
+
+/**
+ * Opens the list, passes over Banana and picks Blueberry.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByRole("combobox", { name: "Fruit" });
+    await demo.click(trigger);
+    const list = await page.findByRole("listbox");
+    await demo.hover(within(list).getByRole("option", { name: "Banana" }));
+    await demo.click(within(list).getByRole("option", { name: "Blueberry" }));
+    await expect(trigger).toHaveTextContent("Blueberry");
+  }),
+  render: Default.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

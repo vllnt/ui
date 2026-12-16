@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { HeatOverlay } from "./heat-overlay";
 
@@ -19,6 +19,6 @@ test.describe("HeatOverlay Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot("heat-overlay-default.png");
+    await expectRendered(component);
   });
 });

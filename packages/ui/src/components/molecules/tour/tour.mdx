@@ -26,8 +26,8 @@ import { Tour } from '@vllnt/ui'
 ```tsx
 <Tour
   steps={steps}
-  activeStep={step}
-  onStepChange={setStep}
+  defaultStep={0}
+  onStepChange={(index) => setStep(index)}
   onComplete={dismissTour}
 />
 ```
@@ -37,6 +37,19 @@ import { Tour } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `TourProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultStep` | `number` | No | - |
+| `onComplete` | `() => void` | No | Callback function |
+| `onStepChange` | `(stepIndex: number, step: `[`TourStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/tour/tour.tsx)`) => void` | No | Callback: `(stepIndex: number, step: TourStep) => void` |
+| `steps` | [`TourStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/tour/tour.tsx)`[]` | Yes | Array of `TourStep` objects |
+
+{/* api-table:end */}
 
 ## Notes
 

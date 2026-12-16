@@ -1,0 +1,105 @@
+{
+  "name": "@vllnt/ui-3d",
+  "version": "0.1.0",
+  "description": "React Three Fiber primitives that place VLLNT UI scenes in 3D: panels, labels, layer stacks, a camera HUD, an accessible mirror and WebXR intents",
+  "license": "MIT",
+  "author": "vllnt",
+  "homepage": "https://ui.vllnt.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vllnt/ui.git",
+    "directory": "packages/ui-3d"
+  },
+  "bugs": {
+    "url": "https://github.com/vllnt/ui/issues"
+  },
+  "keywords": [
+    "react-three-fiber",
+    "three",
+    "webxr",
+    "spatial",
+    "ui"
+  ],
+  "type": "module",
+  "main": "./src/index.ts",
+  "module": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./xr": {
+      "types": "./src/xr.ts",
+      "import": "./src/xr.ts",
+      "default": "./src/xr.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public",
+    "tag": "canary",
+    "main": "./dist/index.js",
+    "module": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js",
+        "default": "./dist/index.js"
+      },
+      "./xr": {
+        "types": "./dist/xr.d.ts",
+        "import": "./dist/xr.js",
+        "default": "./dist/xr.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "llms.txt"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "clean": "rm -rf dist node_modules coverage",
+    "lint": "eslint --cache --cache-location node_modules/.cache/eslint/ .",
+    "lint:fix": "eslint --cache --cache-location node_modules/.cache/eslint/ . --fix",
+    "pack:check": "node scripts/check-packed-package.mjs",
+    "size": "node scripts/check-size.mjs",
+    "test": "vitest",
+    "test:once": "vitest run",
+    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/typecheck.tsbuildinfo --project tsconfig.json"
+  },
+  "peerDependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@vllnt/ui-core": ">=0.1.0 <0.2.0",
+    "react": "^19.0.0",
+    "three": ">=0.187.0 <0.188.0"
+  },
+  "devDependencies": {
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "@react-three/test-renderer": "9.1.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "@vllnt/eslint-config": "^2.1.0",
+    "@vllnt/typescript": "^3.0.0",
+    "@vllnt/ui": "workspace:*",
+    "@vllnt/ui-core": "workspace:*",
+    "eslint": "^9.39.5",
+    "jsdom": "^31.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
+  }
+}

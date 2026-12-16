@@ -3,9 +3,20 @@ import { useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { ShareDialog, type SharePlatform } from "./share-dialog";
+import { ShareDialog, type ShareDialogPlatform } from "./share-dialog";
 
-const platforms: SharePlatform[] = [
+const FOCUS_RING = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
+function lacksRing(element: HTMLElement): boolean {
+  return !FOCUS_RING.every((name) => element.classList.contains(name));
+}
+
+const platforms: ShareDialogPlatform[] = [
   {
     buildUrl: (url, title) =>
       `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`,
@@ -47,6 +58,14 @@ describe("ShareDialog", () => {
     expect(screen.getByText("Send")).toBeInTheDocument();
     expect(screen.getByText("Share this run")).toBeInTheDocument();
     expect(screen.getByText("Get link")).toBeInTheDocument();
+  });
+
+  it("shows the --ring focus ring on the platform and copy buttons", () => {
+    render(<ShareDialog open platforms={platforms} />);
+    const buttons = ["X", "LinkedIn", "Copy link"].map((name) =>
+      screen.getByRole("button", { name }),
+    );
+    expect(buttons.filter(lacksRing)).toEqual([]);
   });
 });
 

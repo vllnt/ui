@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { StoryMap, StoryMapChapter } from "./story-map";
 
@@ -34,6 +34,6 @@ test.describe("StoryMap Visual", () => {
         </StoryMapChapter>
       </StoryMap>,
     );
-    await expect(component).toHaveScreenshot("story-map-default.png");
+    await expectRendered(component);
   });
 });

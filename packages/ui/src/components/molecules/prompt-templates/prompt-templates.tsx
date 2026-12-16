@@ -12,6 +12,8 @@ import {
 
 import { Search, Sparkles } from "lucide-react";
 
+import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
 import { Button } from "../../atoms/button/button";
@@ -105,7 +107,7 @@ export type PromptTemplatesProps = {
   onSelect?: (resolved: string, template: PromptTemplate) => void;
   /** The template list. */
   templates: PromptTemplate[];
-} & ComponentPropsWithoutRef<"section">;
+} & Omit<ComponentPropsWithoutRef<"section">, "onSelect">;
 
 function detectVariables(template: PromptTemplate): string[] {
   if (template.variables) return template.variables;
@@ -304,7 +306,7 @@ function CardActions({
   variableCount,
 }: CardActionsProps): ReactNode {
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       {variableCount > 0 ? (
         <span className="text-xs text-muted-foreground">
           {variableCount.toString()} variable{variableCount === 1 ? "" : "s"}
@@ -313,13 +315,15 @@ function CardActions({
         <span aria-hidden="true" />
       )}
       <Button
+        className="ml-auto max-w-full"
         onClick={onUse}
         size="sm"
+        title={useLabel}
         type="button"
         variant={variableCount > 0 ? "outline" : "default"}
       >
         <Sparkles aria-hidden="true" className="mr-2 size-3.5" />
-        {useLabel}
+        <span className="truncate">{useLabel}</span>
       </Button>
     </div>
   );
@@ -572,7 +576,7 @@ function TemplateGrid({ controller, labels }: GridProps): ReactNode {
     );
   }
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(max(min(18rem,100%),calc((100%_-_1.5rem)/3)),1fr))] gap-3">
       {controller.filtered.map((template) => (
         <PromptTemplateCard
           active={controller.activeId === template.id}
@@ -590,37 +594,40 @@ function TemplateGrid({ controller, labels }: GridProps): ReactNode {
   );
 }
 
-export const PromptTemplates = ({
-  ref,
-  ...props
-}: PromptTemplatesProps & { ref?: React.Ref<HTMLElement> }) => {
-  const { categories, className, labels, onSelect, templates, ...rest } = props;
-  const resolvedLabels = useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labels }),
-    [labels],
-  );
-  const controller = usePromptTemplatesController(templates, onSelect);
+export const PromptTemplates = /* @__PURE__ */ named(
+  "PromptTemplates",
+  ({
+    ref,
+    ...props
+  }: PromptTemplatesProps & { ref?: React.Ref<HTMLElement> }) => {
+    const { categories, className, labels, onSelect, templates, ...rest } =
+      props;
+    const resolvedLabels = useMemo(
+      () => resolveLabels(DEFAULT_LABELS, labels),
+      [labels],
+    );
+    const controller = usePromptTemplatesController(templates, onSelect);
 
-  return (
-    <section
-      className={cn(
-        "flex flex-col gap-4 rounded-2xl border bg-background p-4",
-        className,
-      )}
-      ref={ref}
-      {...rest}
-    >
-      <FilterBar
-        categories={categories ?? []}
-        labels={resolvedLabels}
-        onCategoryChange={controller.handleCategoryChange}
-        onQueryChange={controller.handleQueryChange}
-        query={controller.query}
-        searchId={controller.searchId}
-        selectedCategory={controller.selectedCategory}
-      />
-      <TemplateGrid controller={controller} labels={resolvedLabels} />
-    </section>
-  );
-};
-PromptTemplates.displayName = "PromptTemplates";
+    return (
+      <section
+        className={cn(
+          "flex flex-col gap-4 rounded-2xl border bg-background p-4",
+          className,
+        )}
+        ref={ref}
+        {...rest}
+      >
+        <FilterBar
+          categories={categories ?? []}
+          labels={resolvedLabels}
+          onCategoryChange={controller.handleCategoryChange}
+          onQueryChange={controller.handleQueryChange}
+          query={controller.query}
+          searchId={controller.searchId}
+          selectedCategory={controller.selectedCategory}
+        />
+        <TemplateGrid controller={controller} labels={resolvedLabels} />
+      </section>
+    );
+  },
+);

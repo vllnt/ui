@@ -4,9 +4,13 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
 
+import { routerAt } from "../../../__tests__/router-adapter";
 import {
   SidebarProvider,
   useSidebar,
@@ -14,36 +18,18 @@ import {
 
 import { Sidebar, type SidebarSection } from "./sidebar";
 
+const FOCUS_RING = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
+function lacksRing(element: HTMLElement): boolean {
+  return !FOCUS_RING.every((name) => element.classList.contains(name));
+}
+
 let mockPathname = "/docs/components";
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => mockPathname,
-}));
-
-vi.mock("next/link", () => ({
-  default: ({
-    children,
-    href,
-    onClick,
-    prefetch,
-    ...props
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
-    href: string;
-    prefetch?: boolean;
-  }) => (
-    <a
-      data-prefetch={prefetch === undefined ? undefined : String(prefetch)}
-      href={href}
-      {...props}
-      onClick={(event) => {
-        event.preventDefault();
-        onClick?.(event);
-      }}
-    >
-      {children}
-    </a>
-  ),
-}));
 
 const sections: SidebarSection[] = [
   {
@@ -104,6 +90,7 @@ function renderSidebar(sidebarSections: SidebarSection[] = sections) {
       <Sidebar sections={sidebarSections} />
       <SidebarStateProbe />
     </SidebarProvider>,
+    { wrapper: routerAt(mockPathname) },
   );
 }
 
@@ -143,6 +130,7 @@ describe("Sidebar", () => {
         <Sidebar pathname="/docs/forms" sections={sections} />
         <SidebarStateProbe />
       </SidebarProvider>,
+      { wrapper: routerAt(mockPathname) },
     );
     await expectState("open");
 
@@ -204,6 +192,7 @@ describe("Sidebar", () => {
           />
           <SidebarStateProbe />
         </SidebarProvider>,
+        { wrapper: routerAt(mockPathname) },
       );
       await expectState("open");
 
@@ -256,16 +245,33 @@ describe("Sidebar", () => {
     ]);
     const trigger = screen.getByRole("button", { name: "Guides" });
     const panel = trigger.nextElementSibling;
-    expect(panel).toHaveAttribute("hidden");
-    expect(
-      screen.queryByRole("link", { name: "Forms" }),
-    ).not.toBeInTheDocument();
+    expect(panel).toHaveAttribute("inert");
     fireEvent.click(trigger);
-    expect(panel).not.toHaveAttribute("hidden");
+    expect(panel).not.toHaveAttribute("inert");
     expect(screen.getByRole("link", { name: "Forms" })).toHaveAttribute(
       "href",
       "/docs/forms",
     );
+  });
+
+  it("exposes the section toggle's open state and the region it controls", () => {
+    renderSidebar([
+      {
+        collapsible: true,
+        defaultOpen: false,
+        items: [{ href: "/docs/forms", title: "Forms" }],
+        title: "Guides",
+      },
+    ]);
+    const trigger = screen.getByRole("button", { name: "Guides" });
+    const panel = trigger.nextElementSibling;
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(panel?.id).toBeTruthy();
+    expect(trigger).toHaveAttribute("aria-controls", panel?.id);
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
   it("opens on desktop and closes on mobile resize", async () => {
@@ -336,5 +342,269 @@ describe("Sidebar", () => {
       expect(container.querySelector("aside")).toHaveClass("w-64");
       expect(container.querySelector("aside")).not.toHaveAttribute("inert");
     });
+  });
+});
+
+describe("Sidebar server output", () => {
+  it("keeps the narrow-screen drawer and folded sections out of the Tab order before hydration", () => {
+    const html = document.createElement("div");
+    html.innerHTML = renderToString(
+      <SidebarProvider>
+        <Sidebar
+          sections={[
+            ...sections,
+            {
+              collapsible: true,
+              defaultOpen: false,
+              items: [{ href: "/docs/theming", title: "Theming" }],
+              title: "Advanced",
+            },
+          ]}
+        />
+      </SidebarProvider>,
+    );
+
+    expect(html.querySelector("aside")).toHaveClass(
+      "max-lg:invisible",
+      "lg:translate-x-0",
+    );
+    expect(
+      html.querySelector('a[href="/docs/theming"]')?.closest("[inert]"),
+    ).not.toBeNull();
+    expect(
+      html.querySelector('a[href="/docs/forms"]')?.closest("[inert]"),
+    ).toBeNull();
+  });
+
+  it("hydrates with no provider, then marks the browser URL's page and opens its family", async () => {
+    const familySections: SidebarSection[] = [
+      ...sections,
+      {
+        family: true,
+        href: "/families/core",
+        items: [{ href: "/components/button", title: "Button" }],
+        title: "Core",
+      },
+    ];
+    const tree = (
+      <SidebarProvider>
+        <Sidebar sections={familySections} />
+      </SidebarProvider>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+    expect(container.querySelector("[aria-current]")).toBeNull();
+
+    window.history.replaceState(null, "", "/components/button");
+    const hydrationErrors: unknown[] = [];
+    const root = hydrateRoot(container, tree, {
+      onRecoverableError: (error) => hydrationErrors.push(error),
+    });
+
+    try {
+      await waitFor(() => {
+        expect(
+          within(container).getByRole("link", { name: "Button" }),
+        ).toHaveAttribute("aria-current", "page");
+      });
+      expect(hydrationErrors).toEqual([]);
+    } finally {
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
+      window.history.replaceState(null, "", "/");
+    }
+  });
+});
+
+function pressKey(target: Document | Element, key: string, shiftKey = false) {
+  return fireEvent.keyDown(target, { key, shiftKey });
+}
+
+async function openMobileDrawer(sidebarSections: SidebarSection[] = sections) {
+  setViewportWidth(390);
+  renderSidebar(sidebarSections);
+  await expectState("closed");
+  const opener = screen.getByRole("button", { name: "Open sidebar" });
+  opener.focus();
+  fireEvent.click(opener);
+  await expectState("open");
+  await waitFor(() => {
+    expect(screen.getByRole("navigation")).toHaveFocus();
+  });
+  return { navigation: screen.getByRole("navigation"), opener };
+}
+
+describe("Sidebar focus trap", () => {
+  beforeEach(() => {
+    mockPathname = "/docs/components";
+    setViewportWidth(1280);
+  });
+
+  it("wraps Tab from the last link to the first", async () => {
+    await openMobileDrawer();
+    const links = screen.getAllByRole("link");
+    links.at(-1)?.focus();
+    expect(pressKey(links.at(-1) ?? document, "Tab")).toBe(false);
+    expect(links[0]).toHaveFocus();
+  });
+
+  it("wraps Shift+Tab from the first link to the last", async () => {
+    await openMobileDrawer();
+    const links = screen.getAllByRole("link");
+    links[0]?.focus();
+    expect(pressKey(links[0] ?? document, "Tab", true)).toBe(false);
+    expect(links.at(-1)).toHaveFocus();
+  });
+
+  it("leaves Tab alone between the first and the last link", async () => {
+    await openMobileDrawer();
+    const links = screen.getAllByRole("link");
+    links[1]?.focus();
+    expect(pressKey(links[1] ?? document, "Tab")).toBe(true);
+    expect(pressKey(links[1] ?? document, "Tab", true)).toBe(true);
+    expect(links[1]).toHaveFocus();
+  });
+
+  it("pulls focus back in when Tab starts outside the drawer", async () => {
+    const { opener } = await openMobileDrawer();
+    const links = screen.getAllByRole("link");
+    opener.focus();
+    expect(pressKey(opener, "Tab")).toBe(false);
+    expect(links[0]).toHaveFocus();
+    opener.focus();
+    expect(pressKey(opener, "Tab", true)).toBe(false);
+    expect(links.at(-1)).toHaveFocus();
+  });
+
+  it("sends Shift+Tab from the scroll container to the last link", async () => {
+    const { navigation } = await openMobileDrawer();
+    expect(navigation).toHaveFocus();
+    expect(pressKey(navigation, "Tab", true)).toBe(false);
+    expect(screen.getAllByRole("link").at(-1)).toHaveFocus();
+  });
+
+  it("lets Tab leave the scroll container for the first link", async () => {
+    const { navigation } = await openMobileDrawer();
+    expect(pressKey(navigation, "Tab")).toBe(true);
+    expect(navigation).toHaveFocus();
+  });
+
+  it("keeps focus on the scroll container when nothing inside can take it", async () => {
+    const { navigation, opener } = await openMobileDrawer([]);
+    opener.focus();
+    expect(pressKey(opener, "Tab")).toBe(false);
+    expect(navigation).toHaveFocus();
+  });
+
+  it("closes on Escape and stops trapping Tab", async () => {
+    const { opener } = await openMobileDrawer();
+    pressKey(document, "Escape");
+    await expectState("closed");
+    expect(opener).toHaveFocus();
+    expect(pressKey(opener, "Tab")).toBe(true);
+    expect(pressKey(opener, "Tab", true)).toBe(true);
+  });
+
+  it("does not trap Tab or close on Escape on a desktop viewport", async () => {
+    renderSidebar();
+    await expectState("open");
+    const links = screen.getAllByRole("link");
+    links.at(-1)?.focus();
+    expect(pressKey(links.at(-1) ?? document, "Tab")).toBe(true);
+    pressKey(document, "Escape");
+    expect(screen.getByTestId("sidebar-state")).toHaveTextContent("open");
+  });
+
+  it("does not trap Tab while the mobile drawer is closed", async () => {
+    setViewportWidth(390);
+    renderSidebar();
+    await expectState("closed");
+    const opener = screen.getByRole("button", { name: "Open sidebar" });
+    opener.focus();
+    expect(pressKey(opener, "Tab")).toBe(true);
+    expect(pressKey(opener, "Tab", true)).toBe(true);
+  });
+});
+
+/** The links and buttons inside the sidebar, not the test's probe buttons. */
+function controlsIn(container: HTMLElement): HTMLElement[] {
+  return [
+    ...(container
+      .querySelector("aside")
+      ?.querySelectorAll<HTMLElement>("a, button") ?? []),
+  ];
+}
+
+describe("Sidebar focus ring", () => {
+  const familySections: SidebarSection[] = [
+    ...sections,
+    {
+      collapsible: true,
+      items: [{ href: "/docs/theming", title: "Theming" }],
+      title: "More",
+    },
+    {
+      family: true,
+      href: "/families/core",
+      items: [{ href: "/components/button", title: "Button" }],
+      title: "Core",
+    },
+    {
+      family: true,
+      items: [{ href: "/components/chart", title: "Chart" }],
+      title: "Data",
+    },
+  ];
+
+  beforeEach(() => {
+    mockPathname = "/docs/components";
+    setViewportWidth(1280);
+  });
+
+  it("rings every link and button in the section and family lists", async () => {
+    const { container } = renderSidebar(familySections);
+    await expectState("open");
+    const controls = controlsIn(container);
+    expect(controls.map((control) => control.textContent)).toEqual(
+      expect.arrayContaining(["Overview", "Forms", "More", "Data1"]),
+    );
+    expect(controls.filter(lacksRing)).toEqual([]);
+  });
+
+  it("rings the back button and every link in an open family", async () => {
+    const { container } = renderSidebar(familySections);
+    await expectState("open");
+    fireEvent.click(screen.getByRole("button", { name: /Data/ }));
+    expect(
+      screen.getByRole("button", { name: "All families" }),
+    ).toBeInTheDocument();
+    expect(controlsIn(container).filter(lacksRing)).toEqual([]);
+  });
+
+  it("rings the family title link once the route opens its family", async () => {
+    mockPathname = "/components/button";
+    const { container } = renderSidebar(familySections);
+    await expectState("open");
+    expect(screen.getByRole("link", { name: "Core" })).toHaveClass(
+      ...FOCUS_RING,
+    );
+    expect(controlsIn(container).filter(lacksRing)).toEqual([]);
+  });
+
+  it("insets the mobile overlay's ring so it stays on screen", async () => {
+    setViewportWidth(390);
+    renderSidebar();
+    await expectState("closed");
+    fireEvent.click(screen.getByRole("button", { name: "Open sidebar" }));
+    await expectState("open");
+    expect(screen.getByTestId("sidebar-overlay")).toHaveClass(
+      "focus-visible:outline-none",
+      "focus-visible:ring-2",
+      "focus-visible:ring-inset",
+      "focus-visible:ring-ring",
+    );
   });
 });

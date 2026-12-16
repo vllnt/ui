@@ -24,8 +24,8 @@ import { Toggle } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<Toggle>
-  <Toggle.displayName />
+<Toggle aria-label="Toggle bold" variant="outline">
+  B
 </Toggle>
 ```
 
@@ -35,7 +35,15 @@ import { Toggle } from '@vllnt/ui'
 
 <Controls />
 
-### Toggle.displayName
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | `true` or `false` |
+
+Also accepts the other native `<button>` element props, the other props of `TogglePrimitive` and the variant props of `toggleVariants`.
+
+{/* api-table:end */}
 
 ## Variants
 
@@ -57,6 +65,10 @@ import { Toggle } from '@vllnt/ui'
 | ----- | ------- |
 | `default` | Yes |
 | `outline` | - |
+| `unstyled` | - |
 
 <Canvas of={Stories.VariantOutline} sourceState="shown" />
 
+`unstyled` adds no classes: the toggle keeps its pressed state, `aria-pressed`, `data-state`, keyboard and `asChild`, and draws only what `className` gives it. `size` has no effect with it. It also drops the focus ring and the disabled look, so give `className` its own `focus-visible:` and `disabled:` styles.
+
+<Canvas of={Stories.VariantUnstyled} sourceState="shown" />

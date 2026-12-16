@@ -26,10 +26,7 @@ import { ActivityLog } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<ActivityLog
-  items={entries}
-  formatTimestamp={(ts) => formatRelative(ts)}
-/>
+<ActivityLog title="Activity" items={entries} pageSize={10} />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -37,6 +34,25 @@ import { ActivityLog } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+Props: `ActivityLogProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultPage` | `number` | No | - |
+| `description` | `string` | No | - |
+| `emptyMessage` | `string` | No | - |
+| `items` | [`ActivityLogItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/activity-log/activity-log.tsx)`[]` | Yes | Array of `ActivityLogItem` objects |
+| `onPageChange` | `(page: number) => void` | No | Callback: `(page: number) => void` |
+| `page` | `number` | No | - |
+| `pageSize` | `number` | No | - |
+| `title` | `string` | No | - |
+
+Also accepts the props of `Card`.
+
+{/* api-table:end */}
 
 ## Notes
 

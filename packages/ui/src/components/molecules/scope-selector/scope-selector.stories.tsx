@@ -1,6 +1,9 @@
 import { useState } from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   type ScopeSelectorSelection,
@@ -74,3 +77,27 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const WithDefaultSelection: Story = { args: { defaultValue: "prod-eu" } };
+
+/**
+ * Opens the picker and browses Environments, then Production, and picks EU
+ * West. It ends with "Environments / Production / EU West" selected.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 7000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await demo.click(canvas.getByRole("button", { name: "Select scope" }));
+    await demo.click(await page.findByRole("button", { name: /^Environments/ }));
+    await demo.click(await page.findByRole("button", { name: /^Production/ }));
+    await demo.click(await page.findByRole("button", { name: "EU West" }));
+    await waitFor(() =>
+      expect(page.queryByRole("button", { name: "EU West" })).toBeNull(),
+    );
+    await expect(
+      canvas.getByRole("button", { name: "Environments / Production / EU West" }),
+    ).toBeVisible();
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
+};

@@ -1,5 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+
+import { FOCUS_RING } from "../../../lib/focus-ring";
 
 import { AIToolCallDisplay } from "./ai-tool-call-display";
 
@@ -29,8 +31,43 @@ describe("AIToolCallDisplay", () => {
         toolName="tests.run"
       />,
     );
-    expect(screen.getByText("Tool input")).toBeVisible();
-    expect(screen.getByText('{"suite":"ui"}')).toBeVisible();
-    expect(screen.getByText('{"status":"ok"}')).toBeVisible();
+    const disclosures = [
+      "Tool input",
+      "Tool output",
+      '{"suite":"ui"}',
+      '{"status":"ok"}',
+    ];
+    disclosures.forEach((text) => {
+      const element = screen.getByText(text);
+      expect(element).toBeVisible();
+      expect(element).toHaveClass(FOCUS_RING);
+    });
+  });
+
+  it("keeps reopened output when completion arrives in the same task", () => {
+    const toolName = "fetch_logs";
+    const { rerender } = render(
+      <AIToolCallDisplay
+        output="Preliminary logs"
+        status="running"
+        toolName={toolName}
+      />,
+    );
+    const summary = screen.getByText("Tool output");
+    const preliminary = screen.getByText("Preliminary logs");
+
+    fireEvent.click(summary);
+    expect(preliminary).not.toBeVisible();
+    fireEvent.click(summary);
+    expect(preliminary).toBeVisible();
+    rerender(
+      <AIToolCallDisplay
+        output="Final logs"
+        status="complete"
+        toolName={toolName}
+      />,
+    );
+
+    expect(screen.getByText("Final logs")).toBeVisible();
   });
 });

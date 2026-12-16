@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
+
+import { demoPlay, entered } from "../../../../.storybook/demo";
 
 import {
   Sheet,
@@ -43,6 +46,36 @@ export const Default: Story = {
       </SheetContent>
     </Sheet>
   ),
+};
+
+/**
+ * Animated demo for the docs site (`globals=demo:true`); without that global
+ * it runs at full speed as an interaction test. It opens the sheet, closes it
+ * and opens it again, so the end state (all that reduced motion shows) has
+ * the sheet open. sheet.test.tsx checks that focus returns to the trigger.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 8000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByRole("button", { name: "Open Sheet" });
+    await demo.click(trigger);
+    const sheet = await entered(
+      await page.findByRole("dialog", { name: "Sheet Title" }),
+    );
+    await expect(sheet).toBeVisible();
+    await demo.wait(1200);
+    await demo.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    await demo.click(trigger);
+    await expect(
+      await entered(await page.findByRole("dialog", { name: "Sheet Title" })),
+    ).toBeVisible();
+  }),
+  render: Default.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };
 
 export const Left: Story = {

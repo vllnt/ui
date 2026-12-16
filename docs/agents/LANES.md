@@ -8,7 +8,7 @@ The north star: `@vllnt/ui` is the layer for building any UI in any environment 
 
 | Lane | Owner | Paths and releases |
 | --- | --- | --- |
-| **WEB** | UI Web Manager | `packages/ui`, `apps/registry`, `apps/storybook`, `packages/ui/.storybook`, `.github/workflows/storybook.yml`, `.github/workflows/publish.yml`, stable `v*` releases of `@vllnt/ui` |
+| **WEB** | UI Web Manager | `packages/ui`, `packages/ui-wc`, `packages/ui-vue`, `packages/ui-svelte`, `packages/ui-solid`, `apps/registry`, `apps/storybook`, `packages/ui/.storybook`, `.github/workflows/storybook.yml`, `.github/workflows/publish.yml`, stable `v*` releases of `@vllnt/ui` |
 | **NATIVE** | UI Native Manager | `packages/ui-native`, `apps/native-catalog`, `.github/workflows/native-canary.yml`, `.github/workflows/native-release.yml`, `ui-core-v*` and `ui-native-v*` releases |
 | **SHARED** | UI Web Manager, one PR at a time | `packages/design` (`tokens.json`), `packages/ui-core`, root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` (including the Expo trust-exclude list), `turbo.json`, `.node-version`, `.github/workflows/ci.yml`, and the root `CHANGELOG.md`, `DESIGN.md`, `CONTRIBUTING.md`, `AGENTS.md` and `docs/` |
 
@@ -35,7 +35,7 @@ The UI Web Manager is also the only writer of the `@vllnt/ui` version pin in oth
 | Job | Runs when the PR touches |
 | --- | --- |
 | Repo Checks | always (release guard and atomic-level checker tests, no install) |
-| Web Quality Gates, E2E | WEB paths or SHARED paths |
+| Web Quality Gates (static, unit tests, build and package, production site), E2E | WEB paths or SHARED paths |
 | Core Quality Gates | SHARED paths (tokens and `@vllnt/ui-core`) |
 | Native Package Gates | NATIVE paths or SHARED paths |
 | `required` | always; fails if any job above failed or was cancelled, and passes when every job either passed or was skipped as unaffected |

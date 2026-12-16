@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   ModelComparison,
   ModelComparisonColumn,
@@ -122,4 +124,26 @@ describe("ModelComparison", () => {
     expect(onVote).toHaveBeenNthCalledWith(2, "tie");
     expect(onVote).toHaveBeenNthCalledWith(3, "right");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <ModelComparison labels={labels} prompt="Explain closures">
+        <ModelComparisonColumn label="Sonnet" model="claude-sonnet-4-6">
+          {null}
+        </ModelComparisonColumn>
+      </ModelComparison>
+    ),
+    {
+      cost: undefined,
+      hide: undefined,
+      latency: undefined,
+      prompt: undefined,
+      reveal: undefined,
+      tokens: undefined,
+      voteHeading: undefined,
+      voteTie: undefined,
+    },
+  );
 });

@@ -11,11 +11,12 @@ import componentSlugs from "./component-slugs.json";
 export type MarkdownTarget =
   | { readonly kind: "component"; readonly slug: string }
   | { readonly kind: "components-index" }
+  | { readonly kind: "components-native" }
   | { readonly kind: "design" }
   | { readonly kind: "docs"; readonly slug: string }
   | { readonly kind: "docs-index" }
   | { readonly kind: "home" }
-  | { readonly kind: "philosophy" };
+  | { readonly kind: "vision" };
 
 /** The changelog page appends the CHANGELOG.md files when it renders, so MDX alone would be partial. */
 const MARKDOWN_DOCS = new Set(
@@ -69,9 +70,10 @@ export function prefersMarkdown(accept: null | string | undefined): boolean {
 export function markdownTarget(pathname: string): MarkdownTarget | undefined {
   if (pathname === "/") return { kind: "home" };
   if (pathname === "/design") return { kind: "design" };
-  if (pathname === "/philosophy") return { kind: "philosophy" };
+  if (pathname === "/vision") return { kind: "vision" };
   if (pathname === "/docs") return { kind: "docs-index" };
   if (pathname === "/components") return { kind: "components-index" };
+  if (pathname === "/components/native") return { kind: "components-native" };
   const [, section, slug, ...rest] = pathname.split("/");
   if (slug === undefined || rest.length > 0) return undefined;
   if (section === "docs" && MARKDOWN_DOCS.has(slug)) {
@@ -94,9 +96,10 @@ export function markdownPathnames(): string[] {
   return [
     "/",
     "/design",
-    "/philosophy",
+    "/vision",
     "/docs",
     "/components",
+    "/components/native",
     ...[...MARKDOWN_DOCS].map((slug) => `/docs/${slug}`),
     ...[...MARKDOWN_COMPONENTS].map((slug) => `/components/${slug}`),
   ];

@@ -24,6 +24,7 @@
 - [ ] `pnpm lint`
 - [ ] `pnpm test:once`
 - [ ] `pnpm -F @vllnt/ui test:visual` (if UI changed)
+- [ ] Visual Diff check green, or every listed change is intended, named in this PR and approved with the `visual-change-approved` label
 - [ ] `pnpm build`
 - [ ] Manual verification:
 
@@ -38,5 +39,5 @@ None.
 - [ ] UI changes follow [DESIGN.md](../DESIGN.md). Deviations:
 - [ ] New exports added to `packages/ui/src/index.ts`.
 - [ ] Tests added (unit + visual, as applicable).
-- [ ] CHANGELOG note added under `[Unreleased]` for user-facing changes.
+- [ ] Changelog fragment added in `packages/ui/changelog.d/` (and root `changelog.d/` if the site should list it) for user-facing changes; `[Unreleased]` in `CHANGELOG.md` not edited.
 - [ ] No `any`, `as`, `@ts-ignore`, or `eslint-disable` added.

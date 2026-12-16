@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Marquee } from "./marquee";
 
@@ -19,6 +19,6 @@ test.describe("Marquee Visual", () => {
       </div>,
     );
 
-    await expect(component).toHaveScreenshot("marquee-default.png");
+    await expectRendered(component);
   });
 });

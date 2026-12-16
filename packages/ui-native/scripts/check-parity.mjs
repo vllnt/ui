@@ -38,10 +38,12 @@ export async function loadFacts(repoRoot) {
     }
   }
   const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
-  const registry = (await readJson(join(packageDirectory, "registry.json"))).components;
-  const schema = await readJson(join(packageDirectory, "parity.schema.json"));
-  const parity = await readJson(join(packageDirectory, "parity.json"));
-  return { parity, registry, schema, web };
+  const [registryFile, schema, parity] = await Promise.all(
+    ["registry.json", "parity.schema.json", "parity.json"].map((file) =>
+      readJson(join(packageDirectory, file)),
+    ),
+  );
+  return { parity, registry: registryFile.components, schema, web };
 }
 
 // ---------- schema shapes (the subset parity.schema.json uses) ----------
@@ -170,8 +172,9 @@ function checkComponent(entry, context, errors) {
     checkAffordance(entry, label, errors);
     if (exists && !hasOwn(entry, "propsGap")) errors.push(`${label}: foundation entries that exist need "propsGap"`);
     if (hasOwn(entry, "propsRenamed")) {
+      const propsGap = new Set(entry.propsGap);
       for (const key of Object.keys(entry.propsRenamed)) {
-        if (entry.propsGap?.includes(key)) errors.push(`${label}: "${key}" is in both propsGap and propsRenamed`);
+        if (propsGap.has(key)) errors.push(`${label}: "${key}" is in both propsGap and propsRenamed`);
       }
     }
   } else {
@@ -237,8 +240,12 @@ export function validate({ parity, registry, schema, web }) {
     checkNativeOnly(entry, context, errors);
   }
 
+  const componentsByName = new Map();
+  for (const candidate of parity.components) {
+    if (!componentsByName.has(candidate.name)) componentsByName.set(candidate.name, candidate);
+  }
   for (const name of registrySources.keys()) {
-    const entry = parity.components.find((candidate) => candidate.name === name);
+    const entry = componentsByName.get(name);
     const builtNativeOnly = parity.nativeOnly.some((candidate) => candidate.name === name && candidate.missing !== true);
     const marked = entry ? entry.status === "native-0.1.0" && entry.missing !== true : builtNativeOnly;
     if (!marked) errors.push(`native module "${name}" must be marked native-0.1.0 (or be a built nativeOnly entry) in parity.json`);
@@ -312,6 +319,19 @@ function count(entries, predicate) {
   return entries.filter(predicate).length;
 }
 
+/** Names the native-only primitives, apart from those whose web counterpart is web-only in another package. */
+function nativeOnlySummary(nativeOnly) {
+  const names = (entries) => entries.map((entry) => `\`${entry.name}\``).join(", ");
+  const plain = nativeOnly.filter((entry) => entry.webOnlyIn === undefined);
+  const standIns = nativeOnly.filter((entry) => entry.webOnlyIn !== undefined);
+  const parts = [];
+  if (plain.length > 0) parts.push(`${names(plain)}: no web component behind them`);
+  for (const webOnlyIn of [...new Set(standIns.map((entry) => entry.webOnlyIn))]) {
+    parts.push(`${names(standIns.filter((entry) => entry.webOnlyIn === webOnlyIn))}: web counterpart is web-only (${webOnlyIn})`);
+  }
+  return parts.join("; ");
+}
+
 export function render(parity, schema) {
   const { components, nativeOnly } = parity;
   const categories = schema.$defs.category.enum;
@@ -348,7 +368,7 @@ export function render(parity, schema) {
       ["web-only", count(components, (entry) => entry.status === "web-only"), "Stays web-only, with a concrete reason and the native equivalent when there is one."],
       ["later", count(components, (entry) => entry.status === "later"), `Native releases after ${parity.target}: ${laterTargets.map((target) => `${target} (${count(components, (entry) => entry.target === target)})`).join(", ")}.`],
       ["**Web components**", `**${components.length}**`, "One entry each."],
-      ["Native-only primitives", nativeOnly.length, `${nativeOnly.map((entry) => `\`${entry.name}\``).join(", ")}: no web component behind them (${nativeOnlyPlanned} planned, ${nativeOnly.length - nativeOnlyPlanned} built).`],
+      ["Native-only primitives", nativeOnly.length, `${nativeOnlySummary(nativeOnly)} (${nativeOnlyPlanned} planned, ${nativeOnly.length - nativeOnlyPlanned} built).`],
     ]),
     "",
     `Foundation set: ${foundation.length} rows, ${foundation.length - missingFoundation - mappedFoundation} exist on native, ${missingFoundation} missing, ${mappedFoundation} mapped to a native equivalent. Open decisions: ${decisions.length}${decisions.length > 0 ? " (listed at the end)" : ""}.`,

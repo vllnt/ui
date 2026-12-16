@@ -1,0 +1,7 @@
+{
+  "reason": "Checklist rows become checkboxes and Quiz options a radio group with arrow-key navigation and one tab stop, so screen readers hear the checked and selected state (#973); +736 B raw, +231 B gzip for every export, +726 B raw, +304 B gzip for TutorialMDX, which renders both.",
+  "bytes": {
+    "TutorialMDX (up front)": 800,
+    "* (every export, up front)": 800
+  }
+}

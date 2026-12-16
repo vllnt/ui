@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { UsageBreakdown } from "./usage-breakdown";
 
@@ -38,6 +38,6 @@ test.describe("UsageBreakdown Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("usage-breakdown-default.png");
+    await expectRendered(page);
   });
 });

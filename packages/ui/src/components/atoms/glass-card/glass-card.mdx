@@ -1,0 +1,42 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './glass-card.stories'
+
+<Meta of={Stories} />
+
+# Glass Card
+
+Frosted-glass card surface with backdrop blur and a translucent background.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/glass-card.json
+```
+
+## Import
+
+```tsx
+import { GlassCard } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<GlassCard>Frosted glass surface</GlassCard>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+Props: `GlassCardProps`
+
+Also accepts all native `<div>` element props and the props of `MaterialProps`.
+
+{/* api-table:end */}

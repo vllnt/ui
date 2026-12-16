@@ -1,0 +1,55 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './color-picker.stories'
+
+<Meta of={Stories} />
+
+# Color Picker
+
+Popover color picker with swatches, a hue slider, and a hex input.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/color-picker.json
+```
+
+## Import
+
+```tsx
+import { ColorPicker } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<ColorPicker />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+Props: `ColorPickerProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultValue` | `string` | No | - |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `popoverLabel` | `string` | No | - |
+| `swatches` | `string[]` | No | Array of `string` |
+| `value` | `string` | No | - |
+
+{/* api-table:end */}
+
+## Examples
+
+### Custom Default
+
+<Canvas of={Stories.CustomDefault} sourceState="shown" />
+

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { CreditBadge } from "./credit-badge";
 
@@ -7,11 +7,11 @@ test.describe("CreditBadge Visual", () => {
     const component = await mount(
       <CreditBadge amount="128 credits" status="healthy" />,
     );
-    await expect(component).toHaveScreenshot("credit-badge-healthy.png");
+    await expectRendered(component);
   });
 
   test("overdue", async ({ mount }) => {
     const component = await mount(<CreditBadge amount="-$42" status="overdue" />);
-    await expect(component).toHaveScreenshot("credit-badge-overdue.png");
+    await expectRendered(component);
   });
 });

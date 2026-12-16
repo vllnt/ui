@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "incremental": true,
+    "noEmit": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsc/visual.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": [
+    "playwright",
+    "playwright-ct.config.ts",
+    "playwright-ct.next-themes.config.ts",
+    "src/types",
+    "src/**/*.visual.tsx",
+    "src/**/*.visual.fixture.tsx"
+  ],
+  "exclude": ["node_modules"]
+}

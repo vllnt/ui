@@ -15,18 +15,18 @@ const STATE_VARIANT =
 
 /**
  * Links and buttons that moved off `hover:bg-muted`, with the number of
- * `hover:bg-secondary` classes in each file. Dark `--muted` is the page color
- * (#000000), so a muted hover fill does not show.
+ * `hover:bg-secondary` classes in each file. Dark `--muted` can be the page color
+ * (#000000 in the presets), so a muted hover fill may not show.
  */
 const MIGRATED_HOVERS: readonly (readonly [string, number])[] = [
-  ["app/[locale]/components/[slug]/page.tsx", 2],
+  ["app/[locale]/components/[slug]/component-page-sections.tsx", 2],
   ["app/[locale]/components/[slug]/playground/page.tsx", 1],
   ["app/[locale]/families/[category]/page.tsx", 1],
   ["app/[locale]/not-found.tsx", 3],
   ["app/[locale]/templates/[slug]/page.tsx", 2],
   ["components/component-mdx/component-mdx.tsx", 1],
   ["components/component-mdx/storybook-link.tsx", 1],
-  ["components/header/header.tsx", 1],
+  ["components/header/header-actions.tsx", 1],
   ["components/landing/landing.tsx", 7],
   ["components/platform-selector/platform-selector.tsx", 1],
 ];

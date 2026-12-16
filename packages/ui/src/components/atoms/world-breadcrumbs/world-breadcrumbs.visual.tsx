@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { WorldBreadcrumbs } from "./world-breadcrumbs";
 
@@ -16,8 +16,6 @@ test.describe("WorldBreadcrumbs Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "world-breadcrumbs-default.png",
-    );
+    await expectRendered(component);
   });
 });

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { BottomActivityStrip } from "./bottom-activity-strip";
 
@@ -17,8 +17,6 @@ test.describe("BottomActivityStrip Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "bottom-activity-strip-default.png",
-    );
+    await expectRendered(component);
   });
 });

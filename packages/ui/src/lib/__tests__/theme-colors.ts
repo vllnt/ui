@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { contrast, luminance } from "./contrast";
+
 /*
  * Test support, never shipped. Reads the shipped theme CSS and measures colors
  * the way browsers render them, for the contrast contract test and for the
@@ -85,9 +87,24 @@ export function palette(theme: string, mode: Mode): Palette {
   };
 }
 
+/**
+ * `palette()` with the glass material on. The base theme is solid; glass lives in
+ * the `data-glass="on"` scope of default.css, with the dark values in the
+ * `.dark` forms of the scope. Glass tokens are not overridden by any theme, so
+ * the scope applies on top of every theme's cascade.
+ */
+export function glassPalette(theme: string, mode: Mode): Palette {
+  const base = readTheme("default.css");
+  return {
+    ...palette(theme, mode),
+    ...block(base, '[data-glass="on"]'),
+    ...(mode === "dark" ? block(base, '[data-glass="on"] .dark') : {}),
+  };
+}
+
 function linearToSrgb(channel: number): number {
   const encoded =
-    channel <= 0.003_130_8
+    channel <= 0.0031308
       ? 12.92 * channel
       : 1.055 * channel ** (1 / 2.4) - 0.055;
   return Math.round(Math.min(1, Math.max(0, encoded)) * 255);
@@ -98,13 +115,13 @@ function linearRgb(value: string): number[] {
   const [lightness = 0, chroma = 0, hue = 0] = value.split(/\s+/).map(Number);
   const a = chroma * Math.cos((hue * Math.PI) / 180);
   const b = chroma * Math.sin((hue * Math.PI) / 180);
-  const l = (lightness + 0.396_337_777_4 * a + 0.215_803_757_3 * b) ** 3;
-  const m = (lightness - 0.105_561_345_8 * a - 0.063_854_172_8 * b) ** 3;
-  const s = (lightness - 0.089_484_177_5 * a - 1.291_485_548 * b) ** 3;
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
   return [
-    4.076_741_662_1 * l - 3.307_711_591_3 * m + 0.230_969_929_2 * s,
-    -1.268_438_004_6 * l + 2.609_757_401_1 * m - 0.341_319_396_5 * s,
-    -0.004_196_086_3 * l - 0.703_418_614_7 * m + 1.707_614_701 * s,
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
 }
 
@@ -118,25 +135,6 @@ function isInGamut(value: string): boolean {
   return linearRgb(value).every(
     (channel) => channel >= -GAMUT_TOLERANCE && channel <= 1 + GAMUT_TOLERANCE,
   );
-}
-
-function luminance(rgb: readonly number[]): number {
-  const [red = 0, green = 0, blue = 0] = rgb.map((channel) => {
-    const value = channel / 255;
-    return value <= 0.040_45 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-/** WCAG contrast ratio between two 8-bit sRGB colors. */
-export function contrast(
-  first: readonly number[],
-  second: readonly number[],
-): number {
-  const [light, dark] = [luminance(first), luminance(second)].sort(
-    (x, y) => y - x,
-  );
-  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
 }
 
 /** A token's value; throws so a missing token cannot pass as black. */
