@@ -11,6 +11,14 @@ describe("native catalog", () => {
       screen.getByText(/representative interaction sample/),
     ).toBeOnTheScreen();
     expect(
+      screen.getByText(/Published on npm as @vllnt\/ui-native/),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Stable")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Published to npm · physical-device pass pending."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/Source-only|Experimental/)).toBeNull();
+    expect(
       screen.getByLabelText("Native manifest inventory"),
     ).toBeOnTheScreen();
     expect(screen.getByText("Type and layout")).toBeOnTheScreen();

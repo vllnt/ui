@@ -32,6 +32,7 @@
       "default": "./src/index.ts"
     },
     "./registry.json": "./registry.json",
+    "./package.json": "./package.json",
     "./*": {
       "types": "./dist/subpaths/*.d.ts",
       "react-native": "./dist/subpaths/*.js",
@@ -55,6 +56,7 @@
         "default": "./dist/index.js"
       },
       "./registry.json": "./registry.json",
+      "./package.json": "./package.json",
       "./*": {
         "types": "./dist/subpaths/*.d.ts",
         "react-native": "./dist/subpaths/*.js",

@@ -1,4 +1,5 @@
 import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 
 import * as esbuild from "esbuild";
@@ -44,7 +45,9 @@ const sameNames = (actual, expected) =>
  * Resolves every `@vllnt/ui-native/<name>` the barrel defines from a consumer
  * folder next to the packed package, the way Metro (`react-native`
  * condition) and TypeScript (`types`) do, and checks that each exports
- * exactly the barrel's names for it.
+ * exactly the barrel's names for it. `@vllnt/ui-native/package.json` has to
+ * resolve too, to this package's manifest, so a tool can read the installed
+ * version (Node refuses a file the `exports` map does not list).
  */
 async function checkSubpaths(packedDirectory) {
   const subpaths = await packageSubpaths(packageDirectory);
@@ -52,6 +55,13 @@ async function checkSubpaths(packedDirectory) {
   const link = join(consumer, "node_modules/@vllnt/ui-native");
   await mkdir(dirname(link), { recursive: true });
   await symlink(packedDirectory, link, "dir");
+  const consumerRequire = createRequire(join(consumer, "entry.js"));
+  const packedManifest = JSON.parse(
+    await readFile(consumerRequire.resolve("@vllnt/ui-native/package.json"), "utf8"),
+  );
+  if (packedManifest.name !== "@vllnt/ui-native") {
+    throw new Error(`Packed ./package.json is not the ui-native manifest: ${packedManifest.name}.`);
+  }
   const entryPoints = {};
   for (const { name } of subpaths) {
     const entry = join(consumer, `${name}.js`);
@@ -136,6 +146,10 @@ await checkPackedPackage({
     const coreRange = manifest.dependencies?.["@vllnt/ui-core"];
     if (typeof coreRange !== "string" || coreRange.startsWith("workspace:")) {
       throw new Error(`Packed @vllnt/ui-core range is invalid: ${coreRange}.`);
+    }
+
+    if (manifest.exports?.["./package.json"] !== "./package.json") {
+      throw new Error(`Packed exports["./package.json"] must be ./package.json; received ${manifest.exports?.["./package.json"]}.`);
     }
 
     for (const peer of OPTIONAL_PEERS) {

@@ -164,7 +164,7 @@ export function FoundationSection({
     <Section title="Foundation">
       <Row>
         <Button onPress={onPress}>Primary action</Button>
-        <Badge variant="secondary">Experimental</Badge>
+        <Badge variant="secondary">Stable</Badge>
         <Avatar accessibilityLabel="Ada Lovelace">
           <AvatarFallback>
             <Text>AL</Text>
@@ -247,7 +247,7 @@ export function DataSection() {
         <AlertDescription>Android and iOS bundles are queued.</AlertDescription>
       </Alert>
       <Banner>
-        <Text>Source preview · npm canary publication is still gated.</Text>
+        <Text>Published to npm · physical-device pass pending.</Text>
       </Banner>
       <ProgressBar
         accessibilityLabel="Native manifest inventory"

@@ -63,13 +63,13 @@ describe("platform-aware MCP tools", () => {
       compatibility: "portable-options",
       install: {
         available: true,
-        command: "pnpm add @vllnt/ui-native@canary",
+        command: "pnpm add @vllnt/ui-native",
         kind: "package",
       },
       package: "@vllnt/ui-native",
       platform: "native",
       source: { path: "src/components/atoms/button/button.tsx" },
-      status: "experimental",
+      status: "stable",
     });
   });
 
@@ -85,9 +85,9 @@ describe("platform-aware MCP tools", () => {
     expect(getComponent({ name: "button" })).toMatchObject({
       native: {
         availability: "package",
-        channel: "canary",
+        channel: "stable",
         package: "@vllnt/ui-native",
-        status: "experimental",
+        status: "stable",
       },
       platforms: ["web", "native"],
     });

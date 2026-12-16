@@ -11,7 +11,7 @@ og:
 
 # Vision
 
-VLLNT UI est la couche UI sur laquelle reposent tous les produits vllnt : le web aujourd'hui, React Native en canary, le desktop et le spatial ensuite. L'objectif est d'être le moyen le plus rapide, pour les personnes comme pour les agents IA, de construire des interfaces. La marque vllnt est le thème par défaut, et chaque composant respecte le WCAG 2.2 AA.
+VLLNT UI est la couche UI sur laquelle reposent tous les produits vllnt : le web et React Native aujourd'hui, le desktop et le spatial ensuite. L'objectif est d'être le moyen le plus rapide, pour les personnes comme pour les agents IA, de construire des interfaces. La marque vllnt est le thème par défaut, et chaque composant respecte le WCAG 2.2 AA.
 
 Les interfaces changent sur cinq axes : génératives, vocales, 3D, AR et spatiales, holographiques. VLLNT UI est conçu pour être la base des cinq.
 
@@ -20,7 +20,7 @@ Les interfaces changent sur cinq axes : génératives, vocales, 3D, AR et spat
 VLLNT UI vise tous les types d'interfaces. Voici où en est chaque cible aujourd'hui.
 
 - **Web (React DOM, Next.js) : disponible.** `@vllnt/ui` est publié sur npm, avec des versions stables et une version canary à chaque changement.
-- **Mobile, React Native (iOS, Android, Expo) : en canary.** `@vllnt/ui-native` ne publie que des versions canary ; il n'existe pas encore de version stable. Chaque canary est installée dans une app Expo vierge et exportée pour iOS et Android avant d'être retenue. Voir [Native](/native).
+- **Mobile, React Native (iOS, Android, Expo) : disponible.** `@vllnt/ui-native` est publié sur npm avec `@vllnt/ui-core`, en version stable et en canary à chaque changement. Chaque canary est installée dans une app Expo vierge et exportée pour iOS et Android avant d'être retenue. Un passage sur appareil physique avec VoiceOver et TalkBack ne fait pas encore partie de la barrière de publication. Voir [Native](/native).
 - **Desktop, Electron et Tauri : sur la feuille de route.** Rien de spécifique au desktop n'existe encore : ni tests, ni packaging, ni guide.
 - **Desktop, apps macOS natives : sur la feuille de route.** Il n'existe pas de moteur de rendu SwiftUI ou AppKit.
 - **3D, scènes dans la page : sur la feuille de route.** Seules des briques en pseudo-3D sont disponibles aujourd'hui : `Globe3D` (une projection SVG) et `TiltCard` (3D en CSS). Il n'existe pas encore de couche de scène WebGL.

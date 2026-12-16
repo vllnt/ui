@@ -22,7 +22,7 @@
 - **shadcn-compatible registry** — install individual components with `shadcn add`
 - **TypeScript strict** — fully typed with exported prop interfaces
 - **Tested** — unit tests (Vitest) + visual regression (Playwright CT) + Storybook
-- **React Native source preview** — 171 experimental native component modules in a separate renderer with shared tokens, native accessibility, and no web runtime dependency
+- **React Native renderer** — 184 native component modules on npm as `@vllnt/ui-native`, in a separate renderer with shared tokens, native accessibility, and no web runtime dependency
 
 ## Install
 
@@ -48,12 +48,12 @@ pnpm dlx shadcn@latest add @vllnt-ui/button
 
 Use the preset and stylesheet, and include the copied paths in Tailwind `content`. [Registry Tailwind setup](https://ui.vllnt.com/docs/installation)
 
-## React Native source preview
+## React Native
 
-The experimental native renderer is separate so React DOM and ui-sdk dependencies never enter Metro. It currently exists in repository source only; `@vllnt/ui-native` has no supported npm release (only a manually bootstrapped name-reservation pre-release without provenance). The planned command becomes actionable only after the native manifest reports package availability:
+The native renderer is separate so React DOM and ui-sdk dependencies never enter Metro. It is published on npm as `@vllnt/ui-native` and depends on `@vllnt/ui-core`. `latest` is the stable release; `canary` is the preview channel (`pnpm add @vllnt/ui-core@canary @vllnt/ui-native@canary`).
 
 ```bash
-pnpm add @vllnt/ui-native@canary
+pnpm add @vllnt/ui-core @vllnt/ui-native
 ```
 
 ```tsx
@@ -68,7 +68,7 @@ export function NativeExample() {
 }
 ```
 
-The source catalog contains 171 foundation, form, data, content, AI, learning, motion, utility, control, overlay, and navigation modules. Browse the [React Native catalog](https://ui.vllnt.com/components?platform=native), switch to Native on the [unified installation guide](https://ui.vllnt.com/docs/installation?platform=native), or inspect the [machine-readable native manifest](https://ui.vllnt.com/r/native/registry.json). `@vllnt/ui` remains the stable Web renderer with its existing API and release path.
+The package contains 184 foundation, form, data, content, AI, learning, motion, utility, control, overlay, and navigation modules. Its checks run in Jest and Metro; a physical-device pass with VoiceOver and TalkBack is not part of the release gate yet, so test your own screens on a device. Browse the [React Native catalog](https://ui.vllnt.com/components?platform=native), switch to Native on the [unified installation guide](https://ui.vllnt.com/docs/installation?platform=native), or inspect the [machine-readable native manifest](https://ui.vllnt.com/r/native/registry.json). `@vllnt/ui` remains the stable Web renderer with its existing API and release path.
 
 ## Quick Start
 

@@ -9,13 +9,13 @@ The installed package carries the docs for its own version. Start at `node_modul
 ## Install
 
 ```bash
-pnpm add @vllnt/ui-core@canary
+pnpm add @vllnt/ui-core
 ```
 
-- `canary` is published with `@vllnt/ui-native` from every core or native change on `main`, as `<next>-canary.<run>.sha<commit>`. It is the supported install today.
-- Stable releases are published from `ui-core-vX.Y.Z` tags by `native-release.yml`, with npm provenance, and move `latest`. Until the first one, `latest` points at an old name-reservation build: do not install it.
+- `latest` is the stable release. It is published from `ui-core-vX.Y.Z` tags by `native-release.yml`, with npm provenance, and a plain `pnpm add` installs it.
+- `canary` is the preview channel: it is published with `@vllnt/ui-native` from every core or native change on `main`, as `<next>-canary.<run>.sha<commit>`, ahead of the next stable release. Install it with `pnpm add @vllnt/ui-core@canary`.
 
-React Native apps install it with `@vllnt/ui-native`, which pins the exact core version it was built with. See [releasing](../../docs/RELEASING.md).
+React Native apps install it with `@vllnt/ui-native` (`pnpm add @vllnt/ui-core @vllnt/ui-native`), which pins the exact core version it was built with. See [releasing](../../docs/RELEASING.md).
 
 ## Use
 

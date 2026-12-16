@@ -8,13 +8,13 @@ import { nativeRegistry } from "./native-registry";
 import { registry } from "./registry";
 
 describe("native renderer manifest", () => {
-  it("truthfully reports the installable canary package", () => {
+  it("truthfully reports the installable stable package", () => {
     expect(nativeRegistry).toMatchObject({
       availability: "package",
-      channel: "canary",
-      installation: { available: true },
+      channel: "stable",
+      installation: { available: true, command: "pnpm add @vllnt/ui-native" },
       package: "@vllnt/ui-native",
-      status: "experimental",
+      status: "stable",
     });
   });
 

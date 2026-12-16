@@ -15,23 +15,23 @@ export type NativeAvailability = "package" | "source";
 
 export type NativeRenderer = {
   availability: NativeAvailability;
-  channel: "canary";
+  channel: "stable";
   compatibility: NativeCompatibility;
   package: "@vllnt/ui-native";
   source: string;
-  status: "experimental";
+  status: "stable";
 };
 
 export type NativeRegistry = {
   availability: NativeAvailability;
-  channel: "canary";
+  channel: "stable";
   components: {
     compatibility: NativeCompatibility;
     name: string;
     source: string;
   }[];
   package: "@vllnt/ui-native";
-  status: "experimental";
+  status: "stable";
 };
 
 export type A11yKeyboardBinding = {

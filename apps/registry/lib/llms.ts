@@ -56,7 +56,7 @@ const INSTALL_DETAILS = [
   "Web: install a component with the shadcn CLI: " +
     `\`pnpm dlx shadcn@latest add ${SITE_URL}/r/<name>.json\`.`,
   REGISTRY_SETUP,
-  "Native is experimental and currently available from repository source only. The planned `pnpm add @vllnt/ui-native@canary` command becomes valid after the first synchronized canary is published. Check `/r/native/registry.json` first.",
+  "Native: install the React Native renderer with `pnpm add @vllnt/ui-native`, which brings `@vllnt/ui-core`. Check `/r/native/registry.json` first.",
 ].join(" ");
 
 /**
@@ -100,8 +100,7 @@ const DOCS_SECTION: LlmsSection = {
       url: `${SITE_URL}/components`,
     },
     {
-      notes:
-        "React Native support in 0.4.0; source-only until canary publication",
+      notes: "React Native components, installed from @vllnt/ui-native",
       title: "React Native component catalog",
       url: `${SITE_URL}/components/native`,
     },
@@ -190,7 +189,7 @@ function getSortedCategories(
 function buildSummary(items: readonly RegistryComponent[]): string {
   return (
     "Agent-first, platform-aware component registry. " +
-    `${items.length} accessible descriptors for the stable web renderer and experimental React Native renderer. ` +
+    `${items.length} accessible descriptors for the stable web renderer and the React Native renderer. ` +
     "Inspect each item's platforms before choosing an install path."
   );
 }
@@ -220,11 +219,11 @@ function buildNativeSection(items: readonly RegistryComponent[]): LlmsSection {
       .filter((item) => item.platforms.includes("native"))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((item) => ({
-        notes: `${item.description ?? ""} Experimental ${item.native?.compatibility ?? "native-adapted"} renderer; ${item.native?.availability ?? "source"} availability.`,
+        notes: `${item.description ?? ""} ${item.native?.compatibility ?? "native-adapted"} renderer; ${item.native?.availability ?? "source"} availability.`,
         title: item.title,
         url: `${SITE_URL}/components/${item.name}`,
       })),
-    title: "React Native components - Experimental",
+    title: "React Native components",
   };
 }
 

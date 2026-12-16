@@ -61,7 +61,7 @@ function CatalogContent({
             VLLNT UI Native
           </Heading>
           <Text tone="muted">
-            Source-only experimental renderer · {nativeComponentCount} native
+            Published on npm as @vllnt/ui-native · {nativeComponentCount} native
             component modules. This catalog is a representative interaction
             sample, not a full visual or device-accessibility audit.
           </Text>
