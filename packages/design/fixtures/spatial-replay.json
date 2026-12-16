@@ -1,0 +1,254 @@
+{
+  "$comment": "Recorded input for the spatial replay (docs/foundations/SPATIAL.md 4.2, A4). A recording is a stream of what a voice engine, a hand tracker, a headset or an agent sent, in order. The runners play it through the real mappers (matchVoiceIntent, gestureToIntent, createXrIntentProvider, a manual provider) into an IntentScope, and the log must equal the log the `key` presses give on the same menu. Every host (bare, inside a HoloPanel, inside a ScenePanel) must give the same log. `menus` is data, not code: `component` and `item` are export names from the package, `props` are passed as they are, `events` turns a handler prop into a log line (`{0}` is its first argument), and every item calls onSelect with its value as `select:<value>`. A new menu is a new entry here and new rows, with no change to a runner. A step is exactly one of `voice` (what was heard), `gesture` (a GestureEvent), `agent` (an InputIntent without its source) or `xr` (a WebXR session event, played by the @vllnt/ui-3d runner only). `scenes` and `scripts` replay a SceneSpec: a step names an intent and a node, and the log line is `<intent>:<node id>`, the same on the web SceneA11yMirror and the native SceneList.",
+  "version": 1,
+  "menus": {
+    "radial-menu": {
+      "component": "RadialMenu",
+      "item": "RadialMenuItem",
+      "props": { "defaultOpen": true, "label": "Quick actions" },
+      "events": { "onOpenChange": "open:{0}" },
+      "items": [
+        { "value": "copy", "label": "Copy" },
+        { "value": "paste", "label": "Paste" },
+        { "value": "archive", "label": "Archive", "disabled": true },
+        { "value": "cut", "label": "Cut" }
+      ]
+    }
+  },
+  "recordings": [
+    {
+      "name": "a voice next and select runs the next item",
+      "menu": "radial-menu",
+      "key": ["ArrowRight", "Enter"],
+      "input": [{ "voice": "next" }, { "voice": "select" }],
+      "log": ["select:paste", "open:false"]
+    },
+    {
+      "name": "a voice select with a label runs that item",
+      "menu": "radial-menu",
+      "key": ["ArrowRight", "ArrowRight", "Enter"],
+      "input": [{ "voice": "Select Cut" }],
+      "log": ["select:cut", "open:false"]
+    },
+    {
+      "name": "a voice previous wraps to the last item, and choose runs it",
+      "menu": "radial-menu",
+      "key": ["ArrowLeft", "Enter"],
+      "input": [{ "voice": "previous" }, { "voice": "choose" }],
+      "log": ["select:cut", "open:false"]
+    },
+    {
+      "name": "a voice close dismisses",
+      "menu": "radial-menu",
+      "key": ["Escape"],
+      "input": [{ "voice": "close" }],
+      "log": ["open:false"]
+    },
+    {
+      "name": "a voice cancel dismisses",
+      "menu": "radial-menu",
+      "key": ["Escape"],
+      "input": [{ "voice": "Cancel." }],
+      "log": ["open:false"]
+    },
+    {
+      "name": "a voice dismiss dismisses",
+      "menu": "radial-menu",
+      "key": ["Escape"],
+      "input": [{ "voice": "dismiss" }],
+      "log": ["open:false"]
+    },
+    {
+      "name": "a voice activate runs the focused item",
+      "menu": "radial-menu",
+      "key": ["Enter"],
+      "input": [{ "voice": "activate" }],
+      "log": ["select:copy", "open:false"]
+    },
+    {
+      "name": "speech that matches nothing runs nothing",
+      "menu": "radial-menu",
+      "key": [],
+      "input": [{ "voice": "banana" }, { "voice": "next please" }],
+      "log": []
+    },
+    {
+      "name": "a disabled item cannot be run by voice",
+      "menu": "radial-menu",
+      "key": [],
+      "input": [{ "voice": "select archive" }],
+      "log": []
+    },
+    {
+      "name": "a pinch release runs the focused item",
+      "menu": "radial-menu",
+      "key": ["Enter"],
+      "input": [{ "gesture": { "kind": "pinch", "phase": "end" } }],
+      "log": ["select:copy", "open:false"]
+    },
+    {
+      "name": "a pinch on a label runs that item",
+      "menu": "radial-menu",
+      "key": ["ArrowRight", "ArrowRight", "Enter"],
+      "input": [
+        { "gesture": { "kind": "pinch", "phase": "end", "target": "cut" } }
+      ],
+      "log": ["select:cut", "open:false"]
+    },
+    {
+      "name": "swipes right, down and left move, and a pinch runs",
+      "menu": "radial-menu",
+      "key": ["ArrowRight", "ArrowDown", "ArrowLeft", "Enter"],
+      "input": [
+        { "gesture": { "kind": "swipe", "direction": "right", "phase": "end" } },
+        { "gesture": { "kind": "swipe", "direction": "down", "phase": "end" } },
+        { "gesture": { "kind": "swipe", "direction": "left", "phase": "end" } },
+        { "gesture": { "kind": "pinch", "phase": "end" } }
+      ],
+      "log": ["select:paste", "open:false"]
+    },
+    {
+      "name": "a swipe up goes to the previous item",
+      "menu": "radial-menu",
+      "key": ["ArrowUp", "Enter"],
+      "input": [
+        { "gesture": { "kind": "swipe", "direction": "up", "phase": "end" } },
+        { "gesture": { "kind": "pinch", "phase": "end" } }
+      ],
+      "log": ["select:cut", "open:false"]
+    },
+    {
+      "name": "a grab release dismisses",
+      "menu": "radial-menu",
+      "key": ["Escape"],
+      "input": [{ "gesture": { "kind": "grab", "phase": "end" } }],
+      "log": ["open:false"]
+    },
+    {
+      "name": "a hand that starts, moves or cancels runs nothing",
+      "menu": "radial-menu",
+      "key": [],
+      "input": [
+        { "gesture": { "kind": "pinch", "phase": "start" } },
+        { "gesture": { "kind": "pinch", "phase": "update" } },
+        { "gesture": { "kind": "pinch", "phase": "cancel" } },
+        { "gesture": { "kind": "grab", "phase": "start" } }
+      ],
+      "log": []
+    },
+    {
+      "name": "an agent steps and runs",
+      "menu": "radial-menu",
+      "key": ["ArrowRight", "Enter"],
+      "input": [{ "agent": { "intent": "next" } }, { "agent": { "intent": "activate" } }],
+      "log": ["select:paste", "open:false"]
+    },
+    {
+      "name": "voice, hand and agent in one script",
+      "menu": "radial-menu",
+      "key": ["ArrowRight", "ArrowRight", "Escape"],
+      "input": [
+        { "voice": "next" },
+        { "gesture": { "kind": "swipe", "direction": "right", "phase": "end" } },
+        { "agent": { "intent": "dismiss" } }
+      ],
+      "log": ["open:false"]
+    },
+    {
+      "name": "a headset select runs the focused item",
+      "menu": "radial-menu",
+      "key": ["Enter"],
+      "input": [{ "xr": "select" }],
+      "log": ["select:copy", "open:false"]
+    },
+    {
+      "name": "a headset squeeze dismisses",
+      "menu": "radial-menu",
+      "key": ["Escape"],
+      "input": [{ "xr": "squeeze" }],
+      "log": ["open:false"]
+    },
+    {
+      "name": "a voice next, then a headset select, runs the next item",
+      "menu": "radial-menu",
+      "key": ["ArrowRight", "Enter"],
+      "input": [{ "voice": "next" }, { "xr": "select" }],
+      "log": ["select:paste", "open:false"]
+    }
+  ],
+  "scenes": {
+    "form": {
+      "nodes": [
+        {
+          "id": "save",
+          "kind": "panel",
+          "label": "Save",
+          "intents": ["activate", "dismiss", "next", "previous"],
+          "placement": { "depth": "z-1", "position": [0, 0, 0] }
+        },
+        {
+          "id": "close",
+          "kind": "panel",
+          "label": "Close",
+          "intents": ["dismiss"],
+          "placement": { "depth": "z-0", "position": [0.2, 0, 0] }
+        },
+        {
+          "id": "title",
+          "kind": "label",
+          "label": "Title",
+          "placement": { "depth": "z-0", "position": [0, 0.2, 0] }
+        }
+      ]
+    }
+  },
+  "scripts": [
+    {
+      "name": "activate runs on the node that lists it",
+      "scene": "form",
+      "steps": [{ "intent": "activate", "node": "save" }],
+      "log": ["activate:save"]
+    },
+    {
+      "name": "next, previous and dismiss run on the node that lists them",
+      "scene": "form",
+      "steps": [
+        { "intent": "next", "node": "save" },
+        { "intent": "previous", "node": "save" },
+        { "intent": "dismiss", "node": "save" }
+      ],
+      "log": ["next:save", "previous:save", "dismiss:save"]
+    },
+    {
+      "name": "dismiss runs on a node that lists only dismiss",
+      "scene": "form",
+      "steps": [{ "intent": "dismiss", "node": "close" }],
+      "log": ["dismiss:close"]
+    },
+    {
+      "name": "a node that does not list activate runs no activate",
+      "scene": "form",
+      "steps": [{ "intent": "activate", "node": "close" }],
+      "log": []
+    },
+    {
+      "name": "a node that lists no intent runs nothing",
+      "scene": "form",
+      "steps": [
+        { "intent": "activate", "node": "title" },
+        { "intent": "dismiss", "node": "title" }
+      ],
+      "log": []
+    },
+    {
+      "name": "steps on several nodes keep their order",
+      "scene": "form",
+      "steps": [
+        { "intent": "dismiss", "node": "close" },
+        { "intent": "activate", "node": "save" },
+        { "intent": "next", "node": "save" }
+      ],
+      "log": ["dismiss:close", "activate:save", "next:save"]
+    }
+  ]
+}

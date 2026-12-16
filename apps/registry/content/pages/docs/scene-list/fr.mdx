@@ -1,0 +1,91 @@
+---
+title: Liste de scène en natif
+description: SceneList dessine une SceneSpec comme une liste de panneaux de verre avec un bouton par intention, pour qu'une scène en 3D sur le web se lise de même sur iOS et Android.
+type: docs
+og:
+  title: Liste de scène en natif
+  description: Le remplaçant natif des composants de scène 3D, sans GL et avec un bouton par intention
+  type: docs
+---
+
+# Liste de scène en natif
+
+`SceneList` dans `@vllnt/ui-native` est le remplaçant natif des [composants de scène 3D](/docs/ui-3d) du web. Elle prend la même `SceneSpec` et la dessine comme une liste de panneaux de verre, sans GL : une même scène se lit donc de la même façon sur chaque plateforme.
+
+```tsx
+import { SceneList, ThemeProvider } from "@vllnt/ui-native"
+import type { SceneSpec } from "@vllnt/ui-core/scene"
+
+const spec: SceneSpec = {
+  version: 1,
+  nodes: [
+    {
+      id: "forecast",
+      kind: "panel",
+      label: "Forecast",
+      intents: ["activate", "dismiss"],
+      placement: { depth: "z-2", position: [0, 0, -1] },
+    },
+  ],
+}
+
+export function Scene() {
+  return (
+    <ThemeProvider colorScheme="system">
+      <SceneList
+        spec={spec}
+        onAction={(intent, node) => run(node.id, intent)}
+      />
+    </ThemeProvider>
+  )
+}
+```
+
+## Ce qu'elle dessine
+
+- Un panneau par nœud, dans l'ordre de `spec.nodes`. C'est l'ordre de lecture du miroir web, `SceneA11yMirror`. La profondeur soulève un panneau et ne le réordonne jamais.
+- Chaque panneau est un [Holo Panel](/components/holo-panel) nommé par le libellé du nœud, qui sert de titre. Les panneaux tirent leur verre de Holo Panel : Réduire la transparence et les autres replis de plateforme les dessinent donc opaques.
+- Un bouton par intention que le nœud liste, dans l'ordre `activate`, `dismiss`, `next`, `previous`. Un nœud qui ne liste aucune intention n'a aucun bouton.
+- Le nom accessible d'un bouton est le mot suivi du libellé du nœud, comme « Activate Forecast ». L'appuyer appelle `onAction(intent, node)`, comme le fait un clic ou une touche sur le miroir web.
+
+Elle n'utilise que `placement.depth` du placement. La position, la rotation, l'ancre et le billboard n'ont aucun sens sans caméra.
+
+La liste a le rôle de liste et aucun nom, car VoiceOver ignore le nom d'un conteneur qui n'est pas un élément d'accessibilité, et en faire un masquerait les boutons. Le titre de chaque panneau nomme son nœud. Mettez un titre visible au-dessus de la liste pour nommer la scène pour tout le monde.
+
+## Propriétés
+
+| Propriété | Rôle |
+| --------- | ---- |
+| `spec` | La scène. Vérifiez d'abord la sortie d'un agent avec `validateSceneSpec`. |
+| `onAction` | Appelée avec l'intention qu'un bouton lance et le nœud sur lequel elle s'est exécutée. |
+| `labels` | Les mots sur les boutons, pour chaque intention. Anglais par défaut. |
+
+Elle accepte aussi les propriétés d'une `View`.
+
+## Traduire les boutons
+
+Les mots viennent de `labels`, et le nom accessible les suit :
+
+```tsx
+<SceneList
+  spec={spec}
+  labels={{ activate: "Ouvrir", dismiss: "Fermer" }}
+  onAction={(intent, node) => run(node.id, intent)}
+/>
+```
+
+Un bouton se lit alors « Ouvrir Forecast ». Une intention que vous omettez garde son mot anglais.
+
+## Atteindre le reste de l'application
+
+`onAction` n'a pas de `source`, car un appui n'est pas une intention de saisie. Pour que l'appui atteigne les composants d'un `IntentScope`, envoyez `{ intent, source: "agent", target: node.label }` par un fournisseur. Voir les [intentions de saisie](/docs/intents).
+
+## La tester
+
+Appuyez sur le bouton par son nom et comparez ce que `onAction` consigne avec le miroir web, qui donne les mêmes lignes pour la même scène : `activate:forecast`.
+
+```tsx
+fireEvent.press(screen.getByRole("button", { name: "Activate Forecast" }))
+```
+
+Un nœud qui ne liste pas une intention n'a pas de bouton pour elle : `queryByRole` ne trouve donc rien et rien ne se lance.

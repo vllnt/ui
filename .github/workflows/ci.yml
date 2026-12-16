@@ -260,6 +260,7 @@ jobs:
       web: ${{ steps.areas.outputs.web }}
       renderers: ${{ steps.areas.outputs.renderers }}
       threed: ${{ steps.areas.outputs.threed }}
+      cleaninstall: ${{ steps.areas.outputs.cleaninstall }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -274,7 +275,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT" != "pull_request" ]; then
-            printf 'core=true\nnative=true\nweb=true\nrenderers=true\nthreed=true\n' >> "$GITHUB_OUTPUT"
+            printf 'core=true\nnative=true\nweb=true\nrenderers=true\nthreed=true\ncleaninstall=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed=$(git diff --name-only "$BASE" HEAD)
@@ -289,12 +290,17 @@ jobs:
           renderers="$web|^(packages/ui-(wc|vue|svelte|solid)/|scripts/renderer-dependencies\.ts)"
           # ui-3d reads packages/ui-core (already SHARED) and its bridge test imports packages/ui.
           threed="$shared|^(packages/ui-3d/|packages/ui/)"
+          # The clean install builds packages/ui and packages/ui-native from a filtered install. The
+          # registry, Storybook, the native catalog and the changelog are not in it, so a change to
+          # only those does not pay for the install and build.
+          cleaninstall="$shared|^(packages/ui/|packages/ui-native/|scripts/check-clean-install)"
           {
             if grep -qE "$core" <<< "$changed"; then echo "core=true"; else echo "core=false"; fi
             if grep -qE "$native" <<< "$changed"; then echo "native=true"; else echo "native=false"; fi
             if grep -qE "$web" <<< "$changed"; then echo "web=true"; else echo "web=false"; fi
             if grep -qE "$renderers" <<< "$changed"; then echo "renderers=true"; else echo "renderers=false"; fi
             if grep -qE "$threed" <<< "$changed"; then echo "threed=true"; else echo "threed=false"; fi
+            if grep -qE "$cleaninstall" <<< "$changed"; then echo "cleaninstall=true"; else echo "cleaninstall=false"; fi
           } >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
@@ -401,6 +407,53 @@ jobs:
 
       - name: Check the ui-3d package contents
         run: pnpm -F @vllnt/ui-3d pack:check
+
+  # Every web and native component builds with none of three, @react-three/* or react-native-svg
+  # installed (#680). The other jobs install the whole workspace, where those packages exist, so
+  # an import that reaches one of them by mistake still resolves there. This one installs only
+  # the web, native and token workspaces, which leaves out @vllnt/ui-3d and the native catalog,
+  # proves the packages are absent, then builds.
+  clean-install:
+    name: Clean Install (no 3D or SVG packages)
+    needs: changes
+    if: needs.changes.outputs.cleaninstall == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Check the clean-install checker
+        run: node --test scripts/check-clean-install.test.mjs
+
+      - run: pnpm install --frozen-lockfile --filter '@vllnt/ui...' --filter '@vllnt/ui-native...' --filter '@vllnt/design-source...'
+
+      - name: Check no 3D or SVG package is installed
+        run: node scripts/check-clean-install.mjs
+
+      - name: Build ui-core
+        run: pnpm -F @vllnt/ui-core build
+
+      - name: Typecheck and build the web components
+        run: |
+          pnpm -F @vllnt/ui exec tsc --noEmit --project tsconfig.build.json
+          pnpm -F @vllnt/ui build
+
+      - name: Check deep imports in the web dist resolve under Node ESM
+        run: pnpm -F @vllnt/ui check:dist-imports
+
+      - name: Typecheck and build the native components
+        run: |
+          pnpm -F @vllnt/ui-native typecheck
+          pnpm -F @vllnt/ui-native build
 
   # Every Playwright spec, against a production build served with `next start`: what ships,
   # parallel-safe, and nothing compiles on demand (the dev server's on-demand compiles made
@@ -539,7 +592,7 @@ jobs:
   required:
     name: required
     if: always()
-    needs: [changes, repo, web-static, web-unit, web-package, web-site, core, native, threed, e2e, renderers]
+    needs: [changes, repo, web-static, web-unit, web-package, web-site, core, native, threed, clean-install, e2e, renderers]
     runs-on: ubuntu-latest
     steps:
       - name: Every affected lane passed
@@ -549,6 +602,8 @@ jobs:
           RENDERERS_RESULT: ${{ needs.renderers.result }}
           THREED_AFFECTED: ${{ needs.changes.outputs.threed }}
           THREED_RESULT: ${{ needs.threed.result }}
+          CLEAN_INSTALL_AFFECTED: ${{ needs.changes.outputs.cleaninstall }}
+          CLEAN_INSTALL_RESULT: ${{ needs.clean-install.result }}
         run: |
           echo "$RESULTS"
           if ! jq -e 'all(.[]; . == "success" or . == "skipped")' <<< "$RESULTS" > /dev/null; then
@@ -561,5 +616,9 @@ jobs:
           fi
           if [ "$THREED_AFFECTED" = "true" ] && [ "$THREED_RESULT" != "success" ]; then
             echo "::error::The 3D package gates were affected but did not pass (${THREED_RESULT:-no result})"
+            exit 1
+          fi
+          if [ "$CLEAN_INSTALL_AFFECTED" = "true" ] && [ "$CLEAN_INSTALL_RESULT" != "success" ]; then
+            echo "::error::The clean install was affected but did not pass (${CLEAN_INSTALL_RESULT:-no result})"
             exit 1
           fi

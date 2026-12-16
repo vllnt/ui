@@ -1,0 +1,115 @@
+---
+title: Scènes 3D
+description: Placez une SceneSpec dans React Three Fiber avec @vllnt/ui-3d. Panneaux de vrai DOM, couches de profondeur, HUD fixé à la caméra, miroir accessible et intentions de casque.
+type: docs
+og:
+  title: Scènes 3D
+  description: Primitives React Three Fiber qui dessinent une SceneSpec, avec un accès au clavier et au lecteur d'écran
+  type: docs
+---
+
+# Scènes 3D
+
+`@vllnt/ui-3d` dessine une scène dans React Three Fiber. Une scène est la `SceneSpec` JSON de `@vllnt/ui-core/scene` : une liste de nœuds, chacun avec un libellé, un placement et les [intentions](/docs/intents) qu'il prend. Le paquet dessine des panneaux de vrai DOM, des étiquettes, des couches de profondeur, un HUD fixé à la caméra, une liste cachée pour le clavier et les lecteurs d'écran, et des intentions de casque.
+
+Statut : canary. La première publication npm n'est pas faite : évaluez-le depuis le code source du dépôt en attendant.
+
+## Installation
+
+```bash
+pnpm add @vllnt/ui-3d @vllnt/ui-core react three @react-three/fiber @react-three/drei
+```
+
+Le paquet n'a aucune dépendance d'exécution. Tout ce dont il a besoin est un pair qu'une application React Three Fiber possède déjà.
+
+| Pair | Plage |
+| ---- | ----- |
+| `react` | `^19.0.0` |
+| `@react-three/fiber` | `^9.8.2` |
+| `@react-three/drei` | `^10.7.9` |
+| `three` | `>=0.187.0 <0.188.0` |
+| `@vllnt/ui-core` | `>=0.1.0 <0.2.0` |
+
+three.js casse entre versions mineures et ne promet aucune stabilité : la plage ne couvre donc qu'une version mineure.
+
+## Utilisation
+
+Chaque composant se place dans le `Canvas`.
+
+```tsx
+import { Canvas } from "@react-three/fiber"
+import type { SceneNode, SceneSpec } from "@vllnt/ui-core/scene"
+import { SceneA11yMirror, SceneLayerStack, ScenePanel } from "@vllnt/ui-3d"
+
+function Scene({ node, spec }: { node: SceneNode; spec: SceneSpec }) {
+  return (
+    <Canvas>
+      <SceneLayerStack>
+        <ScenePanel node={node} size={[0.6, 0.4]}>
+          <button type="button">Save</button>
+        </ScenePanel>
+      </SceneLayerStack>
+      <SceneA11yMirror spec={spec} onAction={(intent, node) => run(node.id, intent)} />
+    </Canvas>
+  )
+}
+```
+
+- `ScenePanel` est un panneau plat de vrai DOM. L'ordre du focus, ARIA et le texte fonctionnent comme dans une page. `size` est en mètres, et un pixel CSS vaut un millimètre.
+- `SceneLabel` est une étiquette qui fait face à la caméra, dont les enfants sont des objets three.js, comme un texte en maillage ou un sprite : elle se dessine donc aussi dans une session immersive.
+- `SceneLayerStack` dessine ses enfants de l'arrière vers l'avant selon `node.placement.depth`. Des profondeurs égales gardent leur ordre.
+- `SceneHudAnchor` garde ses enfants devant la caméra, à 1 m par défaut, et tourne avec elle.
+- `SceneA11yMirror` est une liste cachée avec un vrai bouton par nœud : le chemin du clavier et du lecteur d'écran vers le canvas.
+- `createXrIntentProvider` vient de `@vllnt/ui-3d/xr`. Un `select` du casque lance `activate` et `squeeze` lance `dismiss`.
+
+La `depth` d'un placement pousse un nœud vers l'observateur le long de son propre axe z. Un placement avec `billboard: true` se tourne vers la caméra. `anchor: "camera"` est le rôle de `SceneHudAnchor`, car `ScenePanel` et `SceneLabel` se placent dans le monde.
+
+## Le contexte ne passe pas dans le panneau : `bridge`
+
+`ScenePanel` monte son DOM dans une seconde racine React. Le contexte React de votre application, comme un thème ou un `IntentScope`, ne l'atteint pas, alors que le CSS s'hérite toujours. `ScenePanel` et `SceneA11yMirror` acceptent un `bridge`, un composant qui enveloppe ce qu'ils dessinent dans cette racine. Fournissez-y le contexte à nouveau.
+
+```tsx
+import { IntentScope, RadialMenu } from "@vllnt/ui"
+import type { SceneBridge } from "@vllnt/ui-3d"
+
+const Bridge: SceneBridge = ({ children }) => (
+  <IntentScope providers={providers}>{children}</IntentScope>
+)
+
+<ScenePanel bridge={Bridge} node={node} size={[0.6, 0.4]}>
+  <RadialMenu label="Quick actions" defaultOpen>…</RadialMenu>
+</ScenePanel>
+```
+
+N'importe quel fournisseur fait un pont : un thème, un store. Le paquet n'importe pas `@vllnt/ui`.
+
+## Clavier et lecteurs d'écran : `SceneA11yMirror`
+
+Un bouton lance le `activate` de son nœud au clic, sur Entrée ou sur Espace. Échap lance `dismiss`, et les touches suivante et précédente lancent `next` et `previous`, comme le dit le tableau de la page [intentions](/docs/intents). Une touche qui lance une intention ne fait pas aussi défiler la page. Un nœud lance les intentions de sa liste `intents` et aucune autre. Sans `activate`, le bouton est `aria-disabled` et ne fait rien.
+
+La liste s'appelle « Scene ». Passez `label` pour la nommer selon votre page. Elle reste dans la page, focalisable et dans l'arbre d'accessibilité, quand la caméra se détourne de la scène.
+
+`onAction(intent, node)` n'a pas de `source`, car une touche ou un clic n'est pas une intention de saisie. Reliez-le à votre propre gestionnaire, ou envoyez `{ intent, source, target: node.label }` par un fournisseur.
+
+Vérifiez avec `validateSceneSpec` les scènes qui viennent d'un agent avant de les passer.
+
+## Casques : `@vllnt/ui-3d/xr`
+
+```ts
+import { createXrIntentProvider } from "@vllnt/ui-3d/xr"
+
+const provider = createXrIntentProvider(session)
+const stop = provider.start((intent) => handle(intent))
+```
+
+`session` est une `XRSession`, ou tout objet qui a `addEventListener` et `removeEventListener`. `select` et `squeeze` se déclenchent après le relâchement, moment où un geste agit. La façon dont un casque transforme une pose de main en ces événements dépend de son navigateur. L'entrée ne charge rien de React ni de three.js. Passez le fournisseur à un `IntentScope` pour atteindre des composants comme le [Radial Menu](/components/radial-menu).
+
+## Limites
+
+- **Le DOM n'est pas dessiné dans une session de casque immersive.** Aucun navigateur ne met de DOM dans le framebuffer XR. Utilisez-y `SceneLabel` avec du texte en maillage, les fournisseurs d'intentions et un clavier couplé.
+- Le miroir est caché visuellement et toute sa liste est rognée : une personne voyante qui navigue au clavier et y entre ne voit aucun indicateur de focus. Montrez le focus sur le nœud 3D correspondant, depuis `onAction`.
+- `SceneLayerStack` règle `depthWrite` et `renderOrder` à son rendu, et rend à chaque matériau son propre `depthWrite` quand il se rend à nouveau ou se démonte. Un matériau partagé par des maillages à deux endroits est un seul objet : tant qu'une pile le tient, il cesse d'écrire la profondeur pour tous les maillages qui l'utilisent. Donnez à chaque couche son propre matériau.
+- Les noms, boutons, focus et touches du miroir sont testés dans un DOM. Il n'est pas vérifié avec un lecteur d'écran.
+- Il n'est pas vérifié sur un vrai casque.
+
+Pour une application de téléphone ou de tablette, le [`SceneList`](/docs/scene-list) natif dessine la même `SceneSpec` comme une liste de panneaux de verre.

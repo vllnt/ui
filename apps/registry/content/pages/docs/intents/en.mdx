@@ -1,0 +1,181 @@
+---
+title: Input intents
+description: One contract for voice, gesture, headset and agent input. Four intents run the same action a key runs, through an IntentScope and the providers you start.
+type: docs
+og:
+  title: Input intents
+  description: Voice, gesture and agent input that runs the same action as a key
+  type: docs
+---
+
+# Input intents
+
+An intent is a request from an input that is not a key or a pointer: a spoken word, a hand gesture, a headset button or an agent. There are four, and each one runs the action a key already runs. A component never ships an action that only an intent can do, so a person with a keyboard loses nothing and the person who speaks or gestures gets nothing the keyboard lacks.
+
+| Intent | What it asks | Keys that run the same action |
+| ------ | ------------ | ----------------------------- |
+| `activate` | Run the active item. | Enter, Space |
+| `dismiss` | Close the top layer. | Escape |
+| `next` | Move to the next item. | ArrowDown, ArrowRight |
+| `previous` | Move to the previous item. | ArrowUp, ArrowLeft |
+
+`intentKeys` and `inputIntents` in `@vllnt/ui-core/spatial` hold the same table as data.
+
+## A request
+
+```ts
+import type { InputIntent } from "@vllnt/ui-core/spatial"
+
+const request: InputIntent = {
+  intent: "activate",
+  source: "voice",
+  target: "Copy",
+}
+```
+
+- `intent` is one of the four names.
+- `source` is `"voice"`, `"gesture"` or `"agent"`. A key press has no source, because it is not an intent.
+- `target` is optional: the visible label of the item to act on. Without it, the request goes to the active item. Labels are compared after both sides are lowercased and cut to their words, so "Don’t save" and "don't save" are the same label.
+
+## Bring intents to components: `IntentScope`
+
+Wrap the part of the app that takes intents in an `IntentScope` and pass it providers. A provider watches one source and emits intents. It starts when the scope mounts and stops when it unmounts. Without a scope nothing listens, so a page that never mounts one pays nothing, and server rendering starts no provider.
+
+```tsx
+import { IntentScope, RadialMenu, RadialMenuItem } from "@vllnt/ui"
+import { createManualIntentProvider } from "@vllnt/ui-core/spatial"
+
+const agent = createManualIntentProvider()
+const providers = [agent]
+
+export function Menu() {
+  return (
+    <IntentScope
+      providers={providers}
+      onIntent={(intent, result) => {
+        if (result === "ignored") say("Nothing to select")
+      }}
+    >
+      <RadialMenu label="Quick actions" defaultOpen>
+        <RadialMenuItem label="Copy" value="copy" onSelect={copy} />
+        <RadialMenuItem label="Paste" value="paste" onSelect={paste} />
+      </RadialMenu>
+    </IntentScope>
+  )
+}
+
+agent.send({ intent: "next", source: "agent" })
+```
+
+Pass the same array on every render, a constant or a `useMemo`. A new array restarts the providers. `onIntent` runs for every intent and says whether a target ran it: `"handled"` or `"ignored"`. Use `"ignored"` to tell the person that nothing matched.
+
+`@vllnt/ui-native` exports the same `IntentScope` and `useIntentTarget`, and the native [`RadialMenu`](/components/radial-menu) answers the same intents.
+
+## Providers
+
+Four helpers make intents. Each one ends at `provider.send`, or inside a provider you start in the scope.
+
+- `createManualIntentProvider()` is a provider you drive by hand with `send`. Use it for an agent, a demo or a test.
+- `matchVoiceIntent(transcript, vocabulary?)` turns what a speech engine heard into an intent, or `undefined`.
+- `gestureToIntent(event, map?)` turns a hand gesture into an intent, or `undefined`.
+- `createXrIntentProvider(session)` comes from `@vllnt/ui-3d/xr`. A headset `select` activates and `squeeze` dismisses.
+
+**Voice.** The whole utterance is matched after it is lowercased and cut to its words. "next" is `next`. "select Copy" is `activate` with the target "copy". Anything else gives no intent: the match fails closed and never guesses, and a phrase that reads as two intents gives none. Only `activate` takes a target by voice.
+
+| Intent | Default words |
+| ------ | ------------- |
+| `activate` | activate, choose, select |
+| `dismiss` | cancel, close, dismiss |
+| `next` | next |
+| `previous` | previous |
+
+The defaults are English. Pass your own vocabulary for another language: `matchVoiceIntent(text, { activate: ["ouvrir"], dismiss: ["fermer"], next: ["suivant"], previous: ["précédent"] })`.
+
+**Gesture.** Only a release acts, so a hand that starts, moves or cancels does nothing. A `target` on the gesture goes to the intent.
+
+| Gesture | Default intent |
+| ------- | -------------- |
+| pinch | `activate` |
+| grab | `dismiss` |
+| swipe right, swipe down | `next` |
+| swipe left, swipe up | `previous` |
+
+Pass a `GestureMap` as the second argument to change them.
+
+A speech engine and a hand tracker are yours. Connect them in a few lines:
+
+```ts
+function onTranscript(text: string) {
+  const intent = matchVoiceIntent(text)
+  if (intent) agent.send(intent)
+}
+```
+
+## Take intents in your own component: `useIntentTarget`
+
+```tsx
+import { useIntentTarget } from "@vllnt/ui"
+
+function Tray({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
+  useIntentTarget({ dismiss: () => setOpen(false) }, { active: open })
+  return open ? <div role="dialog">…</div> : null
+}
+```
+
+Give the hook the action for each intent it takes, and write each one as a call to the function the key handler calls. The newest active target that has a handler for the intent runs it:
+
+- A target inside another is newer than the one around it, so `dismiss` closes the innermost layer first.
+- A later sibling is newer than an earlier one, and a target that turns active again is the newest of all.
+- A closed menu passes `active: false` and takes nothing.
+- An intent with a `target` skips a target whose `labels` option does not list it.
+
+Outside an `IntentScope` the hook does nothing.
+
+## Danger needs two
+
+An `activate` from voice, a gesture or an agent on an item with `tone="danger"` first moves focus to the item and says so. A second `activate` on the same item within 5 seconds runs it. A tap or a key runs it at once, and an intent never skips a confirmation the host asks for.
+
+## Gaze never activates
+
+Gaze highlights, with the hover styles. Activation needs a key, a pinch, a spoken command, a press or an agent. A long look is not consent.
+
+## Scenes make intents too
+
+A scene lists the intents each node takes. The web [`SceneA11yMirror`](/docs/ui-3d) and the native [`SceneList`](/docs/scene-list) draw one button per listed intent and call `onAction(intent, node)` when it runs. They have no `source`, because a press is not an intent. Send `{ intent, source: "agent", target: node.label }` through a provider when you want the request to reach the components of an `IntentScope`.
+
+## Test that an intent and a key do the same
+
+Play a recorded stream through the real mappers, record what the component calls, and compare it with the log of the keys.
+
+```tsx
+import { act, fireEvent, render } from "@testing-library/react"
+import { IntentScope } from "@vllnt/ui"
+import { createManualIntentProvider, matchVoiceIntent } from "@vllnt/ui-core/spatial"
+
+function run(by: "keys" | "voice") {
+  const log: string[] = []
+  const provider = createManualIntentProvider()
+  const providers = [provider]
+  const view = render(
+    <IntentScope providers={providers}>
+      <MyMenu onSelect={(value) => log.push(`select:${value}`)} />
+    </IntentScope>,
+  )
+  if (by === "keys") {
+    ;["ArrowRight", "Enter"].forEach((key) => {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key })
+    })
+  } else {
+    ;["next", "select"].forEach((heard) => {
+      const intent = matchVoiceIntent(heard)
+      if (intent) act(() => provider.send(intent))
+    })
+  }
+  view.unmount()
+  return log
+}
+
+expect(run("voice")).toEqual(run("keys"))
+```
+
+Keep the recordings as data, one row per stream with the keys, the input and the expected log. A new component then needs new rows, and no new test code. Run each row in every place the component can sit, such as bare, inside a [`HoloPanel`](/components/holo-panel) and inside a [`ScenePanel`](/docs/ui-3d), and require the same log in all of them.

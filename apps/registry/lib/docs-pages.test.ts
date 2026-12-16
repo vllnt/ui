@@ -30,17 +30,29 @@ describe("getDocsPath", () => {
 });
 
 describe("DOCS_PAGES content", () => {
-  it.each(
-    DOCS_PAGES.flatMap((page) =>
-      routing.locales.map((locale) => [page.slug, locale] as const),
-    ),
-  )(
+  const pageLocales = DOCS_PAGES.flatMap((page) =>
+    routing.locales.map((locale) => [page.slug, locale] as const),
+  );
+
+  it.each(pageLocales)(
     "has its own %s page in %s, not the English fallback",
     async (slug, locale) => {
       const page = await getPageContent(`docs/${slug}`, locale);
 
       expect(page.locale).toBe(locale);
       expect(page.frontmatter.title).not.toBe("");
+    },
+  );
+
+  it.each(pageLocales)(
+    "keeps %s in %s on the Markdown path, where tables render",
+    async (slug, locale) => {
+      const { content } = await getPageContent(`docs/${slug}`, locale);
+      // MDXContent sends a page with a capitalised tag outside a code fence to
+      // MDX, which has no tables. An inline `<Canvas>` counts: write `Canvas`.
+      const outsideFences = content.replaceAll(/```[\S\s]*?```/g, "");
+
+      expect(outsideFences).not.toMatch(/<[A-Z][A-Za-z]*/);
     },
   );
 });
