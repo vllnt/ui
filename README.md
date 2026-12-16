@@ -2,7 +2,7 @@
 
 # @vllnt/ui
 
-**333 accessible React components** built on Vercel's [ui-sdk](https://ui-sdk.dev) behaviors and styled with [Tailwind CSS](https://tailwindcss.com).
+**337 accessible React components** built on Vercel's [ui-sdk](https://ui-sdk.dev) behaviors and styled with [Tailwind CSS](https://tailwindcss.com).
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)](https://www.typescriptlang.org)
@@ -16,7 +16,7 @@
 
 ## Features
 
-- **333 components** — primitives (Button, Input), composites (Command, DataTable, Carousel), and domain families (AI, Financial, Ops, Educational, Billing, Animation, Maps, Canvas, Timelines)
+- **337 components** — primitives (Button, Input), composites (Command, DataTable, Carousel), and domain families (AI, Financial, Ops, Educational, Billing, Animation, Maps, Canvas, Timelines)
 - **Accessible by default** — ui-sdk handles focus, keyboard nav, and ARIA
 - **Tailwind CSS** — variant-driven styling (a built-in `cva` helper, no extra dependency) with full theme override via CSS variables
 - **shadcn-compatible registry** — install individual components with `shadcn add`
@@ -143,9 +143,9 @@ Override CSS variables after importing styles:
 ## Components
 
 <details>
-<summary>Selected components by category (333 total in the full catalog)</summary>
+<summary>Selected components by category (337 total in the full catalog)</summary>
 
-Browse all 333 components with live demos and install snippets at [ui.vllnt.com/components](https://ui.vllnt.com/components).
+Browse all 337 components with live demos and install snippets at [ui.vllnt.com/components](https://ui.vllnt.com/components).
 
 | Category | Components |
 |----------|------------|

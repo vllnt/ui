@@ -10,6 +10,24 @@ Release automation can regenerate this file from Conventional Commits with
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
+`@vllnt/ui` 0.6.0 removes the deprecated `JarvisDock` alias and brings the
+component count to 337. The package changelog lists every change. Upgrading from
+0.5.0: see the
+[migration guide](https://github.com/vllnt/ui/blob/main/packages/ui/MIGRATION.md).
+
+### Breaking
+
+- **Removed the deprecated `JarvisDock` alias** (#682) - Import `CommandDock`
+  and its `CommandDock*` types. The props stay the same. Install from
+  `/r/command-dock.json` when using the shadcn registry. See the
+  [migration guide](https://github.com/vllnt/ui/blob/main/packages/ui/MIGRATION.md).
+
+### Added
+
+- Total component count: **337** (up from 333).
+
 ## [0.5.0] - 2026-12-10
 
 `@vllnt/ui` 0.5.0 builds on the flat monochrome default from 0.4.0 with opt-in
@@ -1445,6 +1463,8 @@ Endless animations such as spinners are not affected. The fix is planned for
 
 - Initial public publish to the public npm registry.
 
+[0.6.0]: https://github.com/vllnt/ui/releases/tag/v0.6.0
+[0.5.0]: https://github.com/vllnt/ui/releases/tag/v0.5.0
 [0.4.0]: https://github.com/vllnt/ui/releases/tag/v0.4.0
 [0.3.0]: https://github.com/vllnt/ui/releases/tag/v0.3.0
 [0.2.1]: https://github.com/vllnt/ui/releases/tag/v0.2.1
