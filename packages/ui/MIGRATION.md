@@ -299,8 +299,8 @@ import "@vllnt/ui/styles.css";
 `:root`. If your app defines variables with these names, declare yours later in
 the cascade (or on `body`) so they win.
 
-Tailwind also has to scan the compiled components. Add
-`./node_modules/@vllnt/ui/dist/**/*.js` to `content`, next to your own paths:
+Tailwind also has to scan the compiled components. Spread the preset's `content`
+into yours, next to your own paths:
 
 ```ts
 // tailwind.config.ts
@@ -308,14 +308,17 @@ import uiPreset from "@vllnt/ui/tailwind-preset";
 
 export default {
   presets: [uiPreset],
-  content: ["./src/**/*.{ts,tsx}", "./node_modules/@vllnt/ui/dist/**/*.js"],
+  content: ["./src/**/*.{ts,tsx}", ...uiPreset.content],
 };
 ```
 
 Tailwind 3 ignores a preset's `content` once your config sets its own. Without
-this glob the library's classes, including `animate-in` and `animate-out`, are
-missing from your CSS. The 0.3.0 README said the preset adds these paths by
-itself; that was wrong for any config that sets `content`.
+the spread the library's classes, including `animate-in` and `animate-out`, are
+missing from your CSS. `uiPreset.content` names the compiled components wherever
+the package is installed (hoisted, linked or nested), so it replaces a
+`./node_modules/@vllnt/ui/dist/**/*.js` path, which misses a package that sits
+in a parent folder. The 0.3.0 README said the preset adds these paths by itself;
+that was wrong for any config that sets `content`.
 
 ## 3. Check the look: the default theme is flat
 

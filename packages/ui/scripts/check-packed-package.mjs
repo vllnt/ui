@@ -364,21 +364,36 @@ async function assertNodeResolution(manifest, packedDirectory) {
   await assertTailwindConfigBuilds();
 }
 
+/** The class selectors that start a line of Tailwind's CLI output. */
+function classesIn(stylesheet) {
+  return new Set(
+    stylesheet
+      .split("\n")
+      .map((line) => /^\s*\.((?:\\.|[\w-])+)/.exec(line)?.[1])
+      .filter((name) => name !== undefined),
+  );
+}
+
 /**
  * The setup in the README, run through Tailwind 3's own CLI: a config that loads
- * the preset and lists the packed components in `content`. The output CSS has the
- * preset's colours and the classes the packed components use. Two config styles:
- * the README's `tailwind.config.ts` (an `import`), and a CommonJS config
- * (`require`), which fails with ERR_PACKAGE_PATH_NOT_EXPORTED when the preset
- * has no `require` condition.
+ * the preset and spreads the preset's `content` next to the app's own paths. The
+ * output CSS has the preset's colours, the app's own class and a class only a
+ * packed component uses (`border-warning/40`, from the Banner). The two files
+ * the preset excludes list class names as data, so the check also builds them
+ * alone and expects some of their classes to be missing from the output. Two
+ * config styles: the README's `tailwind.config.ts` (an `import`), and a
+ * CommonJS config (`require`), which fails with ERR_PACKAGE_PATH_NOT_EXPORTED
+ * when the preset has no `require` condition.
  */
 async function assertTailwindConfigBuilds() {
-  const content = '["./node_modules/@vllnt/ui/dist/**/*.js"]';
+  const spread = '  content: ["./app/**/*.tsx", ...uiPreset.content],';
   const configs = {
     "tailwind.config.cjs": [
+      'const uiPreset = require("@vllnt/ui/tailwind-preset");',
+      "",
       "module.exports = {",
-      '  presets: [require("@vllnt/ui/tailwind-preset")],',
-      `  content: ${content},`,
+      spread,
+      "  presets: [uiPreset],",
       "};",
       "",
     ],
@@ -386,8 +401,20 @@ async function assertTailwindConfigBuilds() {
       'import uiPreset from "@vllnt/ui/tailwind-preset";',
       "",
       "export default {",
+      spread,
       "  presets: [uiPreset],",
-      `  content: ${content},`,
+      "};",
+      "",
+    ],
+    // The files the preset excludes, scanned alone: what leaking would add.
+    "tailwind.excluded.config.cjs": [
+      'const uiPreset = require("@vllnt/ui/tailwind-preset");',
+      "",
+      "module.exports = {",
+      "  content: uiPreset.content",
+      '    .filter((glob) => glob.startsWith("!"))',
+      "    .map((glob) => glob.slice(1)),",
+      "  presets: [uiPreset],",
       "};",
       "",
     ],
@@ -396,7 +423,13 @@ async function assertTailwindConfigBuilds() {
     join(temporaryDirectory, "input.css"),
     "@tailwind utilities;\n",
   );
+  await mkdir(join(temporaryDirectory, "app"), { recursive: true });
+  await writeFile(
+    join(temporaryDirectory, "app", "page.tsx"),
+    'export default () => <p className="p-7">App</p>;\n',
+  );
 
+  const stylesheets = {};
   for (const [config, lines] of Object.entries(configs)) {
     await writeFile(join(temporaryDirectory, config), lines.join("\n"));
     run(
@@ -412,12 +445,42 @@ async function assertTailwindConfigBuilds() {
       ],
       temporaryDirectory,
     );
-    const output = readFileSync(join(temporaryDirectory, `${config}.css`), "utf8");
-    if (!output.includes("oklch(var(--primary)")) {
+    stylesheets[config] = readFileSync(
+      join(temporaryDirectory, `${config}.css`),
+      "utf8",
+    );
+  }
+
+  for (const config of ["tailwind.config.cjs", "tailwind.config.ts"]) {
+    const lines = stylesheets[config].split("\n");
+    if (!stylesheets[config].includes("oklch(var(--primary)")) {
       throw new Error(
         `The Tailwind CLI output for ${config} has no class that reads the preset's primary colour; the preset or the content glob did not load.`,
       );
     }
+    for (const [rule, source] of [
+      [".p-7 {", "the app's own file"],
+      [".border-warning\\/40 {", "the packed Banner"],
+    ]) {
+      if (!lines.includes(rule)) {
+        throw new Error(
+          `The Tailwind CLI output for ${config} has no ${rule.slice(0, -2)} rule from ${source}; spreading uiPreset.content into content did not scan it.`,
+        );
+      }
+    }
+  }
+
+  // Scanning the two data files would add classes no component uses. Some of
+  // them must be missing from the output, or the preset scans the files (or
+  // its exclusion paths match nothing, so the files add nothing here either).
+  const output = classesIn(stylesheets["tailwind.config.cjs"]);
+  const leakable = [
+    ...classesIn(stylesheets["tailwind.excluded.config.cjs"]),
+  ].filter((name) => !output.has(name));
+  if (leakable.length === 0) {
+    throw new Error(
+      "Every class that tailwind-animate.js and the tailwind-merge config would add is in the Tailwind CLI output for tailwind.config.cjs (or they add none). The preset's content must scan the components and leave out those two files.",
+    );
   }
 
   // `FlowDiagram` gets the @xyflow/react stylesheet from flow-diagram.css:

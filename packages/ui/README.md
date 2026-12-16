@@ -211,8 +211,9 @@ export default {
   content: [
     "./src/**/*.{ts,tsx}",
     // Required: Tailwind 3 ignores a preset's `content` once your config sets
-    // its own, so list the package's compiled components here.
-    "./node_modules/@vllnt/ui/dist/**/*.js",
+    // its own, so spread it in. It names the package's compiled components
+    // wherever they are installed (hoisted, linked or nested).
+    ...uiPreset.content,
   ],
 };
 ```
@@ -221,9 +222,11 @@ The preset ships as ESM and CommonJS, so a CommonJS config (`tailwind.config.js`
 
 ```js
 // tailwind.config.cjs
+const uiPreset = require("@vllnt/ui/tailwind-preset");
+
 module.exports = {
-  presets: [require("@vllnt/ui/tailwind-preset")],
-  content: ["./src/**/*.{ts,tsx}", "./node_modules/@vllnt/ui/dist/**/*.js"],
+  presets: [uiPreset],
+  content: ["./src/**/*.{ts,tsx}", ...uiPreset.content],
 };
 ```
 

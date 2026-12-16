@@ -1,7 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { StatusIndicator } from "./status-indicator";
+import { statusIcons, StatusIndicator } from "./status-indicator";
+
+const ALL_TONES = ["danger", "info", "neutral", "success", "warning"] as const;
+
+/** The markup of a tone's glyph, without its class list. */
+function glyphMarkup(tone: (typeof ALL_TONES)[number]): string {
+  const Glyph = statusIcons[tone];
+  return render(<Glyph />).container.querySelector("svg")?.innerHTML ?? "";
+}
 
 describe("StatusIndicator", () => {
   it("renders the provided label", () => {
@@ -130,6 +138,75 @@ describe("StatusIndicator", () => {
     expect(screen.getByTestId("mark").parentElement).toHaveClass(
       "animate-pulse",
       "motion-reduce:animate-none",
+    );
+  });
+
+  it.each(ALL_TONES)(
+    "draws the %s glyph from statusIcons in place of the dot when showIcon is set",
+    (tone) => {
+      const { container } = render(
+        <StatusIndicator showIcon tone={tone}>
+          State
+        </StatusIndicator>,
+      );
+      const svg = container.querySelector("svg");
+      expect(svg?.innerHTML).toBe(glyphMarkup(tone));
+      expect(svg?.parentElement).toHaveAttribute("aria-hidden", "true");
+      expect(svg?.parentElement).toHaveClass("size-3.5");
+      expect(container.querySelectorAll("span > span")).toHaveLength(1);
+    },
+  );
+
+  it("gives each tone its own glyph, so a state is not carried by colour alone", () => {
+    const markup = ALL_TONES.map((tone) => glyphMarkup(tone));
+    expect(new Set(markup).size).toBe(ALL_TONES.length);
+    expect(markup).not.toContain("");
+  });
+
+  it("draws the neutral glyph when no tone is given", () => {
+    const { container } = render(
+      <StatusIndicator showIcon>State</StatusIndicator>,
+    );
+    expect(container.querySelector("svg")?.innerHTML).toBe(
+      glyphMarkup("neutral"),
+    );
+  });
+
+  it("draws no glyph unless showIcon is set", () => {
+    const { container } = render(
+      <StatusIndicator tone="danger">Down</StatusIndicator>,
+    );
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("lets an explicit icon win over showIcon", () => {
+    const { container } = render(
+      <StatusIndicator icon={<svg data-testid="mark" />} showIcon tone="danger">
+        Down
+      </StatusIndicator>,
+    );
+    expect(screen.getByTestId("mark")).toBeInTheDocument();
+    expect(container.querySelectorAll("svg")).toHaveLength(1);
+  });
+
+  it("keeps the glyph when showDot is false and the label in foreground", () => {
+    const { container } = render(
+      <StatusIndicator showDot={false} showIcon tone="warning">
+        Degraded
+      </StatusIndicator>,
+    );
+    expect(container.querySelector("svg")).not.toBeNull();
+    expect(screen.getByText("Degraded")).toHaveClass("text-foreground");
+  });
+
+  it("draws the glyph in the label colour on a solid pill", () => {
+    const { container } = render(
+      <StatusIndicator showIcon tone="success" variant="solid">
+        Operational
+      </StatusIndicator>,
+    );
+    expect(container.querySelector("svg")?.parentElement).toHaveClass(
+      "text-current",
     );
   });
 

@@ -1,3 +1,4 @@
+import { expect } from "@playwright/experimental-ct-react";
 import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Banner, BannerAction } from "./banner";
@@ -29,6 +30,35 @@ test.describe("Banner Visual", () => {
       <Banner variant="destructive">Payment failed. Update billing info.</Banner>,
     );
     await expectRendered(component);
+  });
+
+  test("variant-neutral", async ({ mount }) => {
+    const component = await mount(
+      <Banner variant="neutral">No reading yet for this service.</Banner>,
+    );
+    await expectRendered(component);
+  });
+
+  test("layout-bar draws only a bottom edge, layout-card draws all four", async ({
+    mount,
+  }) => {
+    const bar = await mount(<Banner variant="warning">Maintenance.</Banner>);
+    await expectRendered(bar);
+    await expect(bar).toHaveCSS("border-top-width", "0px");
+    await expect(bar).toHaveCSS("border-bottom-width", "1px");
+    await expect(bar).toHaveCSS("border-top-left-radius", "0px");
+    await bar.unmount();
+
+    const card = await mount(
+      <Banner layout="card" variant="warning">
+        Maintenance.
+      </Banner>,
+    );
+    await expectRendered(card);
+    for (const side of ["top", "right", "bottom", "left"]) {
+      await expect(card).toHaveCSS(`border-${side}-width`, "1px");
+    }
+    await expect(card).not.toHaveCSS("border-top-left-radius", "0px");
   });
 
   test("with-action", async ({ mount }) => {

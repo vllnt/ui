@@ -43,6 +43,7 @@ Props: `StatusIndicatorProps`
 | `label` | `string` | No | - |
 | `pulse` | `boolean` | No | `true` or `false` |
 | `showDot` | `boolean` | No | `true` or `false` |
+| `showIcon` | `boolean` | No | `true` or `false` |
 
 Also accepts all native `HTMLSpanElement` attributes and the variant props `size`, `tone` and `variant`.
 
@@ -74,4 +75,27 @@ Every pairing keeps text at 4.5:1 or more in light and dark, in the default them
 Pass `icon` to show a mark in place of the dot. The pill keeps its tone tint (`border-{tone}/40` on `outline`, `bg-{tone}/10` on `soft`, `bg-{tone}` on `solid`) and the tone colours the icon alone, so the label stays foreground (lint rule A12). On a `solid` pill the icon takes the pill's text colour (`text-current`), like the dot. The icon reads at 3:1 or more on its pill in every tone, variant, theme and mode (`src/lib/status-icon-contrast.test.tsx`). The icon is decorative (`aria-hidden`), so give an indicator that has no label an `aria-label`. When `icon` is set, `showDot` has no effect.
 
 <Canvas of={Stories.WithIcon} sourceState="shown" />
+
+## Status glyphs
+
+Set `showIcon` to draw the glyph of the tone in place of the dot, so a state does not rest on colour alone. `statusIcons` maps each tone to an icon, and an `icon` you pass wins over `showIcon`. The glyph follows the same colour and contrast rules as `icon`.
+
+| Tone | State | Glyph |
+| ---- | ----- | ----- |
+| `success` | Operational | `CircleCheck` |
+| `warning` | Degraded | `CircleAlert` |
+| `danger` | Down | `CircleX` |
+| `info` | Maintenance | `Info` |
+| `neutral` | Unknown | `CircleHelp` |
+
+```tsx
+import { Banner, StatusIndicator, statusIcons } from '@vllnt/ui'
+
+<StatusIndicator showIcon tone="danger">Down</StatusIndicator>
+
+const Glyph = statusIcons.warning
+<Banner icon={<Glyph />} variant="warning">Degraded performance.</Banner>
+```
+
+<Canvas of={Stories.StatusGlyphs} sourceState="shown" />
 
