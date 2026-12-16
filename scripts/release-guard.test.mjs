@@ -156,7 +156,7 @@ test("after 0.1.0 stable, Core and Native canaries build on 0.2.0, which ranks a
     assert.equal(releaseVersion({ ...input, mode }), `0.2.0-${canaryTail}`, mode);
   }
   // The base follows the package version: the next minor, whatever the patch.
-  for (const [stable, base] of [["0.1.0", "0.2.0"], ["0.1.7", "0.2.0"], ["0.2.0", "0.3.0"], ["0.9.3", "0.10.0"], ["0.0.1", "0.1.0"], ["0.99.0", "0.100.0"]]) {
+  for (const [stable, base] of [["0.1.0", "0.2.0"], ["0.1.7", "0.2.0"], ["0.2.0", "0.3.0"], ["0.9.3", "0.10.0"], ["0.99.0", "0.100.0"]]) {
     for (const mode of ["core-canary", "native-canary"]) {
       const version = releaseVersion({ ...input, core: stable, native: stable, mode });
       assert.equal(version, `${base}-${canaryTail}`, `${mode} on ${stable}`);
@@ -195,6 +195,16 @@ test("there is no 1.x canary line: a 1.x package version, or a canary that claim
   for (const stable of ["0.1", "0.1.0-canary.1", "0.1.0-rc.1", "0.1.0+build", "v0.1.0", "00.1.0", "0.01.0", "0.1.00", "", undefined]) {
     assert.throws(() => releaseVersion({ ...input, core: stable, native: stable, mode: "core-canary" }), /stable 0\.x\.y package version/, String(stable));
   }
+});
+test("the canary line starts at 0.1.0: a 0.0.x package version has no canary base", () => {
+  for (const stable of ["0.0.0", "0.0.1", "0.0.12"]) {
+    for (const mode of ["core-canary", "native-canary"]) {
+      assert.throws(() => releaseVersion({ ...input, core: stable, native: stable, mode }), /start at 0\.1\.0; \S+ has no canary base/, `${mode} ${stable}`);
+    }
+    assert.throws(() => assertNativeCanary(`0.1.0-${canaryTail}`, stable), /start at 0\.1\.0/, stable);
+  }
+  // 0.1.0 is the first version with a base (0.2.0), so the line is closed below it only.
+  assert.equal(releaseVersion({ ...input, core: "0.1.0", native: "0.1.0", mode: "core-canary" }), `0.2.0-${canaryTail}`);
 });
 test("Core/Native canary CLI follows the checked-in package versions and refuses a 1.x one", () => {
   const dir = mkdtempSync(join(tmpdir(), "canary-base-"));

@@ -8,10 +8,12 @@ import { resolve } from "node:path";
  * npm ranks `0.1.0-canary.N` below `0.1.0`, so once 0.1.0 is out, a canary on that base would sort
  * under the stable it follows. The next minor ranks above it, whatever patch the stable is on.
  * There is no 1.x line: only a 0.x.y version has a base, so a canary is never 1.x either.
+ * The line starts at 0.1.0, so a 0.0.x version has no base.
  */
 function nativeCanaryBase(stable) {
   const match = /^0\.(0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.exec(stable ?? "");
   if (!match) throw new Error(`Core/Native canaries need a stable 0.x.y package version, got "${stable ?? ""}"; there is no 1.x line`);
+  if (match[1] === "0") throw new Error(`Core/Native canaries start at 0.1.0; ${stable} has no canary base`);
   return `0.${BigInt(match[1]) + 1n}.0`;
 }
 
