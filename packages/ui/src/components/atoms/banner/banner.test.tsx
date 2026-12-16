@@ -44,6 +44,20 @@ describe("Banner", () => {
     expect(screen.getByRole(role)).toBeInTheDocument();
   });
 
+  it.each(["success", "warning"] as const)(
+    "draws the %s bar and icon from theme tokens",
+    (variant) => {
+      const { container } = render(<Banner variant={variant}>x</Banner>);
+      const classes = container.firstElementChild?.className ?? "";
+      expect(classes).toContain(`border-${variant}/40`);
+      expect(classes).toContain(`bg-${variant}/10`);
+      expect(classes).toContain(`[&_svg]:text-${variant}`);
+      expect(classes).not.toMatch(
+        /(?:bg|border|\[&_svg\]:text)-(?:amber|emerald)-/,
+      );
+    },
+  );
+
   it("honors a caller-provided role override", () => {
     render(
       <Banner role="region" variant="warning">

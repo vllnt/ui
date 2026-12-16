@@ -39,7 +39,7 @@ describe("StatusIndicator", () => {
     expect(container.querySelectorAll("span > span")).toHaveLength(1);
   });
 
-  it("keeps the pill and label neutral and puts the tone on the icon alone", () => {
+  it("tints the pill by tone, keeps the label in foreground and puts the tone on the icon", () => {
     render(
       <StatusIndicator
         icon={<svg data-testid="mark" />}
@@ -50,24 +50,43 @@ describe("StatusIndicator", () => {
       </StatusIndicator>,
     );
     const pill = screen.getByText("Outage");
-    expect(pill).toHaveClass("border-border", "text-foreground");
-    expect(pill.className).not.toMatch(/destructive/);
+    expect(pill).toHaveClass("border-destructive/40", "text-foreground");
+    expect(pill.className).not.toMatch(/\btext-destructive\b/);
     expect(screen.getByTestId("mark").parentElement).toHaveClass(
       "text-destructive",
     );
   });
 
-  it.each(["outline", "soft", "solid"] as const)(
-    "does not tint the %s pill by tone when an icon is given",
-    (variant) => {
+  it.each([
+    ["outline", ["border-success/40", "text-foreground"]],
+    ["soft", ["bg-success/10", "text-foreground"]],
+    ["solid", ["bg-success", "text-success-foreground"]],
+  ] as const)(
+    "keeps the %s pill's tone tint when an icon is given",
+    (variant, classes) => {
       render(
         <StatusIndicator icon={<svg />} tone="success" variant={variant}>
           Operational
         </StatusIndicator>,
       );
-      expect(screen.getByText("Operational").className).not.toMatch(/success/);
+      expect(screen.getByText("Operational")).toHaveClass(...classes);
     },
   );
+
+  it("draws the icon in the label colour on a solid pill", () => {
+    render(
+      <StatusIndicator
+        icon={<svg data-testid="mark" />}
+        tone="warning"
+        variant="solid"
+      >
+        Degraded
+      </StatusIndicator>,
+    );
+    const icon = screen.getByTestId("mark").parentElement;
+    expect(icon).toHaveClass("text-current");
+    expect(icon).not.toHaveClass("text-warning");
+  });
 
   it("still tints the pill by tone without an icon", () => {
     render(
