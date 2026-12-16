@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 
 import { expect } from "@playwright/experimental-ct-react";
 import { polarRadius } from "@vllnt/ui-core/spatial";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 
 import { expectRendered, test } from "../../../../playwright/ct";
 
@@ -60,6 +60,19 @@ async function settle(page: Page): Promise<void> {
         .map((animation) => animation.finished.catch(() => undefined)),
     );
   });
+}
+
+/**
+ * Sends the spoken "delete" from the fixture once the menu has run its mount effects. `mount`
+ * can resolve before they run, and an intent that comes first has no target, so the item never
+ * arms. The menu moves focus to its first item in the same effect pass that registers the
+ * target, so a focused item says the target is there.
+ */
+async function sayDelete(component: Locator): Promise<void> {
+  await expect(component.getByRole("menuitem", { name: "Copy" })).toBeFocused();
+  await component
+    .getByRole("button", { name: "Say delete" })
+    .dispatchEvent("click");
 }
 
 async function setMode(page: Page, mode: Mode): Promise<void> {
@@ -289,9 +302,7 @@ test.describe("RadialMenu Visual", () => {
     const item = component.getByRole("menuitem", { name: "Delete" });
     await expect(item).toHaveAccessibleDescription("");
     await expect(item).not.toHaveCSS("outline-style", "dashed");
-    await component
-      .getByRole("button", { name: "Say delete" })
-      .dispatchEvent("click");
+    await sayDelete(component);
     await expect(item).toHaveAccessibleDescription(
       "Activate again to confirm.",
     );
@@ -309,9 +320,7 @@ test.describe("RadialMenu Visual", () => {
     await page.emulateMedia({ forcedColors: "none" });
     const component = await mount(<DangerPreview />);
     const item = component.getByRole("menuitem", { name: "Delete" });
-    await component
-      .getByRole("button", { name: "Say delete" })
-      .dispatchEvent("click");
+    await sayDelete(component);
     await expect(item).toHaveAccessibleDescription(
       "Activate again to confirm.",
     );

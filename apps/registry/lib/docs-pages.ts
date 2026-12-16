@@ -31,6 +31,24 @@ export const DOCS_PAGES: readonly DocsPage[] = [
   },
   {
     description:
+      "One contract for voice, gesture, headset and agent input: four intents that run the same action as a key, through an IntentScope.",
+    slug: "intents",
+    title: "Input intents",
+  },
+  {
+    description:
+      "Place a SceneSpec in React Three Fiber with @vllnt/ui-3d: panels of real DOM, depth layers, an accessible mirror and headset intents.",
+    slug: "ui-3d",
+    title: "3D scenes",
+  },
+  {
+    description:
+      "Draw a SceneSpec on iOS and Android with SceneList, a list of glass panels with one button per intent.",
+    slug: "scene-list",
+    title: "Scene list on native",
+  },
+  {
+    description:
       "Understand the /r/registry.json schema and how to build a compatible registry surface.",
     slug: "registry",
     title: "Registry",

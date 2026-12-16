@@ -67,7 +67,7 @@ function detect(files, event = "pull_request") {
 }
 
 /** Run the aggregation script of the `required` job. Returns its exit status. */
-function required({ results, affected, renderers, threedAffected = "false", threed = "skipped" }) {
+function required({ results, affected, renderers, threedAffected = "false", threed = "skipped", cleanInstallAffected = "false", cleanInstall = "skipped" }) {
   return spawnSync("bash", ["-c", stepScript("Every affected lane passed")], {
     encoding: "utf8",
     env: {
@@ -77,13 +77,15 @@ function required({ results, affected, renderers, threedAffected = "false", thre
       RENDERERS_RESULT: renderers,
       THREED_AFFECTED: threedAffected,
       THREED_RESULT: threed,
+      CLEAN_INSTALL_AFFECTED: cleanInstallAffected,
+      CLEAN_INSTALL_RESULT: cleanInstall,
     },
   }).status;
 }
 
-/** The outputs for a change that touches `packages/ui/` (web and 3D both read it) or one renderer package. */
-const only = (renderers, web = "true") => ({ core: "false", native: "false", web, renderers, threed: web });
-const every = { core: "true", native: "true", web: "true", renderers: "true", threed: "true" };
+/** The outputs for a change that touches `packages/ui/` (web, 3D and the clean install all read it) or one renderer package. */
+const only = (renderers, web = "true") => ({ core: "false", native: "false", web, renderers, threed: web, cleaninstall: web });
+const every = { core: "true", native: "true", web: "true", renderers: "true", threed: "true", cleaninstall: "true" };
 
 test("a renderer-only change runs the renderer gates and the web lane, not core or native", () => {
   assert.deepEqual(detect(["packages/ui/scripts/renderers/targets/wc/element.ts"]), only("true"));
@@ -125,12 +127,12 @@ test("a shared input runs every lane, the renderers included", () => {
 });
 
 test("an unrelated change runs no renderer gate", () => {
-  assert.deepEqual(detect(["docs/agents/PR_PLAYBOOK.md"]), { core: "false", native: "false", web: "false", renderers: "false", threed: "false" });
-  assert.deepEqual(detect(["packages/ui-native/src/index.ts"]), { core: "false", native: "true", web: "false", renderers: "false", threed: "false" });
+  assert.deepEqual(detect(["docs/agents/PR_PLAYBOOK.md"]), { core: "false", native: "false", web: "false", renderers: "false", threed: "false", cleaninstall: "false" });
+  assert.deepEqual(detect(["packages/ui-native/src/index.ts"]), { core: "false", native: "true", web: "false", renderers: "false", threed: "false", cleaninstall: "true" });
 });
 
 test("a ui-3d change runs the 3D gates and no other lane", () => {
-  assert.deepEqual(detect(["packages/ui-3d/src/index.ts"]), { core: "false", native: "false", web: "false", renderers: "false", threed: "true" });
+  assert.deepEqual(detect(["packages/ui-3d/src/index.ts"]), { core: "false", native: "false", web: "false", renderers: "false", threed: "true", cleaninstall: "false" });
 });
 
 test("the web package and the shared inputs run the 3D gates, and the other packages do not", () => {
@@ -244,6 +246,81 @@ test("the 3D job installs only ui-3d and what it needs, then runs every ui-3d ga
   assert.match(job, /^\s+- run:\s*pnpm install --frozen-lockfile --filter '@vllnt\/ui-3d\.\.\.'\s*$/m);
   const gates = [...job.matchAll(/^\s+run:\s*pnpm -F @vllnt\/ui-3d (\S+)\s*$/gm)].map(([, script]) => script);
   assert.deepEqual(gates, ["lint", "typecheck", "build", "test:once", "size", "pack:check"]);
+});
+
+test("the clean-install job runs on its own filter output and the required gate waits for it", () => {
+  const job = jobBlock("clean-install");
+  assert.match(job, /^\s+needs:\s*changes\s*$/m);
+  assert.match(job, /^\s+if:\s*needs\.changes\.outputs\.cleaninstall\s*==\s*'true'\s*$/m);
+  assert.match(jobBlock("required"), /^\s+needs:\s*\[[^\]]*\bclean-install\b[^\]]*\]/m);
+  assert.match(jobBlock("required"), /^\s+CLEAN_INSTALL_RESULT:\s*\$\{\{\s*needs\.clean-install\.result\s*\}\}\s*$/m);
+  assert.match(jobBlock("required"), /^\s+CLEAN_INSTALL_AFFECTED:\s*\$\{\{\s*needs\.changes\.outputs\.cleaninstall\s*\}\}\s*$/m);
+  // The job reads nothing from the repo it needs a token for: it keeps the workflow's read-only permissions.
+  assert.doesNotMatch(job, /^\s+(permissions|secrets|env):/m);
+});
+
+test("the clean install runs for what it installs and builds, and not for docs, the registry, the changelog or the catalog", () => {
+  const runs = (file) => detect([file]).cleaninstall;
+  const paid = [
+    "packages/ui/src/components/atoms/badge/badge.tsx",
+    "packages/ui-native/src/index.ts",
+    "packages/ui-core/src/index.ts",
+    "packages/design/tokens.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "package.json",
+    ".github/workflows/ci.yml",
+    "scripts/check-clean-install.mjs",
+    "scripts/check-clean-install.test.mjs",
+  ];
+  const free = [
+    "docs/agents/PR_PLAYBOOK.md",
+    "README.md",
+    "ROADMAP.md",
+    "apps/registry/content/pages/docs/intents/en.mdx",
+    "apps/registry/lib/docs-pages.ts",
+    "apps/storybook/.storybook/main.ts",
+    "apps/native-catalog/src/App.tsx",
+    "CHANGELOG.md",
+    "changelog.d/note.md",
+    "packages/ui-3d/src/index.ts",
+    "packages/ui-wc/src/generated/badge.ts",
+  ];
+  assert.deepEqual(paid.filter((file) => runs(file) !== "true"), []);
+  assert.deepEqual(free.filter((file) => runs(file) !== "false"), []);
+  assert.equal(detect([], "push").cleaninstall, "true");
+});
+
+test("the clean-install job leaves out ui-3d and the native catalog, proves the packages are absent, then builds", () => {
+  const job = jobBlock("clean-install");
+  const install = job.match(/^\s+- run:\s*pnpm install --frozen-lockfile (.+)$/m);
+  assert.ok(install, "the job has no frozen filtered install");
+  const filters = [...install[1].matchAll(/--filter '([^']+)'/g)].map(([, filter]) => filter);
+  assert.deepEqual(filters, ["@vllnt/ui...", "@vllnt/ui-native...", "@vllnt/design-source..."]);
+
+  const at = (pattern) => job.search(pattern);
+  const order = [
+    at(/node --test scripts\/check-clean-install\.test\.mjs/),
+    at(/pnpm install --frozen-lockfile/),
+    at(/node scripts\/check-clean-install\.mjs/),
+    at(/pnpm -F @vllnt\/ui-core build/),
+    at(/pnpm -F @vllnt\/ui build/),
+    at(/pnpm -F @vllnt\/ui check:dist-imports/),
+    at(/pnpm -F @vllnt\/ui-native build/),
+  ];
+  assert.ok(!order.includes(-1), `a step is missing: ${order}`);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.match(job, /pnpm -F @vllnt\/ui exec tsc --noEmit --project tsconfig\.build\.json/);
+  assert.match(job, /pnpm -F @vllnt\/ui-native typecheck/);
+});
+
+test("required fails when the clean install was affected but did not succeed, and passes when it was not affected", () => {
+  const base = { results: ["success", "success"], affected: "false", renderers: "skipped" };
+  assert.equal(required({ ...base, cleanInstallAffected: "true", cleanInstall: "success" }), 0);
+  assert.equal(required({ ...base, results: ["success", "skipped"], cleanInstallAffected: "true", cleanInstall: "skipped" }), 1);
+  assert.equal(required({ ...base, results: ["success", "skipped"], cleanInstallAffected: "true", cleanInstall: "" }), 1);
+  assert.equal(required({ ...base, results: ["success", "failure"], cleanInstallAffected: "true", cleanInstall: "failure" }), 1);
+  assert.equal(required({ ...base, results: ["success", "skipped"], cleanInstallAffected: "false", cleanInstall: "skipped" }), 0);
 });
 
 test("required fails when the 3D gates were affected but skipped, and passes when they were not affected", () => {
