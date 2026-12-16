@@ -105,10 +105,12 @@ export {
   useIntentTarget,
 } from "./lib/intent-scope";
 export {
+  diagnoseChildren,
   ringConfirmation,
   RingFace,
   ringItem,
   type RingNodes,
+  type RingStyle,
   useDangerGate,
   useRingIntents,
 } from "./lib/ring-menu";

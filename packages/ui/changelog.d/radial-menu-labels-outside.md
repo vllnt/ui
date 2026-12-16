@@ -7,3 +7,5 @@ type: Changed
   circle no longer covers a label. The labels are outside the ring's own box,
   so leave room around the menu. RadialMenu now runs on the ring helpers it
   shares with OrbitalMenu, and its behaviour is otherwise unchanged.
+  `diagnoseChildren` and the `RingStyle` type join the other ring helpers in
+  the package exports.
