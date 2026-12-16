@@ -342,7 +342,6 @@ test.describe("RadialMenu Visual", () => {
   }) => {
     await page.emulateMedia({ forcedColors: "active" });
     const component = await mount(<DangerPreview />);
-    await settle(page);
     const item = component.getByRole("menuitem", { name: "Delete" });
     await expect(item).toHaveAccessibleDescription("");
     await expect(item).not.toHaveCSS("outline-style", "dashed");
@@ -363,7 +362,6 @@ test.describe("RadialMenu Visual", () => {
   }) => {
     await page.emulateMedia({ forcedColors: "none" });
     const component = await mount(<DangerPreview />);
-    await settle(page);
     const item = component.getByRole("menuitem", { name: "Delete" });
     await sayDelete(component);
     await expect(item).toHaveAccessibleDescription(
