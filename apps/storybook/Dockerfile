@@ -22,7 +22,12 @@ RUN pnpm install --frozen-lockfile --filter @vllnt/ui --filter @vllnt/ui... --in
 ARG NEXT_PUBLIC_CF_BEACON_TOKEN=
 ENV NEXT_PUBLIC_CF_BEACON_TOKEN=$NEXT_PUBLIC_CF_BEACON_TOKEN
 
-# Build storybook → packages/ui/storybook-static
+# Commit this image is built from, published as /version.json. The build context has
+# no .git, so pass it: --build-arg SOURCE_COMMIT=<40-hex sha>. The build fails without it.
+ARG SOURCE_COMMIT=
+ENV SOURCE_COMMIT=$SOURCE_COMMIT
+
+# Build storybook → packages/ui/storybook-static (also writes version.json)
 RUN pnpm --filter @vllnt/ui build-storybook
 
 # ---
