@@ -273,7 +273,9 @@ function press(key: string): void {
       '[role="toolbar"] [tabindex="0"]',
     );
     if (stop === null) {
-      throw new Error("A recording starts with Tab, and no toolbar has a tab stop.");
+      throw new Error(
+        "A recording starts with Tab, and no toolbar has a tab stop.",
+      );
     }
     stop.focus();
     return;
