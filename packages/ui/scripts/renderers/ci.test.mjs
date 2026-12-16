@@ -246,6 +246,38 @@ test("the 3D job installs only ui-3d and what it needs, then runs every ui-3d ga
   assert.deepEqual(gates, ["lint", "typecheck", "build", "test:once", "size", "pack:check"]);
 });
 
+test("the clean-install job runs for a web or native change and the required gate waits for it", () => {
+  const job = jobBlock("clean-install");
+  assert.match(job, /^\s+needs:\s*changes\s*$/m);
+  assert.match(job, /^\s+if:\s*needs\.changes\.outputs\.web\s*==\s*'true'\s*\|\|\s*needs\.changes\.outputs\.native\s*==\s*'true'\s*$/m);
+  assert.match(jobBlock("required"), /^\s+needs:\s*\[[^\]]*\bclean-install\b[^\]]*\]/m);
+  // The job reads nothing from the repo it needs a token for: it keeps the workflow's read-only permissions.
+  assert.doesNotMatch(job, /^\s+(permissions|secrets|env):/m);
+});
+
+test("the clean-install job leaves out ui-3d and the native catalog, proves the packages are absent, then builds", () => {
+  const job = jobBlock("clean-install");
+  const install = job.match(/^\s+- run:\s*pnpm install --frozen-lockfile (.+)$/m);
+  assert.ok(install, "the job has no frozen filtered install");
+  const filters = [...install[1].matchAll(/--filter '([^']+)'/g)].map(([, filter]) => filter);
+  assert.deepEqual(filters, ["@vllnt/ui...", "@vllnt/ui-native...", "@vllnt/design-source..."]);
+
+  const at = (pattern) => job.search(pattern);
+  const order = [
+    at(/node --test scripts\/check-clean-install\.test\.mjs/),
+    at(/pnpm install --frozen-lockfile/),
+    at(/node scripts\/check-clean-install\.mjs/),
+    at(/pnpm -F @vllnt\/ui-core build/),
+    at(/pnpm -F @vllnt\/ui build/),
+    at(/pnpm -F @vllnt\/ui check:dist-imports/),
+    at(/pnpm -F @vllnt\/ui-native build/),
+  ];
+  assert.ok(!order.includes(-1), `a step is missing: ${order}`);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.match(job, /pnpm -F @vllnt\/ui exec tsc --noEmit --project tsconfig\.build\.json/);
+  assert.match(job, /pnpm -F @vllnt\/ui-native typecheck/);
+});
+
 test("required fails when the 3D gates were affected but skipped, and passes when they were not affected", () => {
   assert.equal(required({ results: ["success", "success"], affected: "false", renderers: "skipped", threedAffected: "true", threed: "success" }), 0);
   assert.equal(required({ results: ["success", "skipped"], affected: "false", renderers: "skipped", threedAffected: "true", threed: "skipped" }), 1);
