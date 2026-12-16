@@ -19,12 +19,18 @@ const bannedImports = [
  * matched on import specifiers, not on text, so a comment may name one.
  */
 const bannedPackages = ["@react-three", "react-native-svg", "three"];
-const specifierPattern =
-  /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)(["'])([^"']+)\1/g;
+// `from "x"`, `import "x"`, `import("x")`, `require("x")` and `require.resolve("x")`, then the call
+// forms with a template literal that has no `${}`. A `from` never takes a backtick: Markdown code
+// in a comment would match it.
+const specifierPatterns = [
+  /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire(?:\.resolve)?\s*\(\s*)(["'])([^"']+)\1/g,
+  /\b(?:import|require(?:\.resolve)?)\s*\(\s*`([^`$]+)`/g,
+];
 
 function bannedPackageImports(source) {
-  return [...source.matchAll(specifierPattern)]
-    .map((match) => match[2])
+  return specifierPatterns
+    .flatMap((pattern) => [...source.matchAll(pattern)])
+    .map((match) => match.at(-1)) // the specifier is the last group of either pattern
     .filter((specifier) =>
       bannedPackages.some(
         (name) => specifier === name || specifier.startsWith(`${name}/`),

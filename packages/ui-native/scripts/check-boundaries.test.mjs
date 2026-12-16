@@ -46,6 +46,11 @@ test("rejects 3D and SVG packages by import specifier, and lets a comment name t
       'export { Circle } from "react-native-svg";\n',
       'const svg = require("react-native-svg");\n',
       'const three = await import("three");\n',
+      'const path = require.resolve("three");\n',
+      "const path = require.resolve('react-native-svg/package.json');\n",
+      "const three = await import(`three`);\n",
+      "const path = require.resolve(`@react-three/fiber`);\n",
+      "const loader = await import(`three/examples/jsm/loaders/GLTFLoader.js`);\n",
     ]) {
       const result = await run(source);
       assert.equal(result.status, 1, source);
@@ -57,6 +62,10 @@ test("rejects 3D and SVG packages by import specifier, and lets a comment name t
         "// react-native-svg and three are not dependencies of this package.",
         'const note = "uses react-native-svg and @react-three/fiber";',
         'import "three-stdlib-lookalike";',
+        "const lazy = await import(`./${name}.js`);",
+        "const dynamic = await import(`${name}`);",
+        "const lookalike = await import(`three-stdlib-lookalike`);",
+        "// Markdown code such as from `three` in a comment is not an import.",
         "",
       ].join("\n"),
     );
