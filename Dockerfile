@@ -1,7 +1,7 @@
 # ui.vllnt.com — component registry/docs site (standalone output).
 # Built from vllnt/ui monorepo, app: apps/registry. Workspace dep: @vllnt/ui.
 
-FROM node:22.23.4-alpine@sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc AS builder
+FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS builder
 WORKDIR /src
 
 RUN corepack enable && corepack prepare pnpm@11.28.8 --activate
@@ -41,7 +41,7 @@ RUN case " $COOLIFY_URL $COOLIFY_FQDN" in *//pr-[0-9]*|*" pr-"[0-9]*) export NEX
 
 # ---
 
-FROM node:22.23.4-alpine@sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc AS runtime
+FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS runtime
 WORKDIR /app
 
 # npm is build tooling only. Removing it from the final image also removes its
