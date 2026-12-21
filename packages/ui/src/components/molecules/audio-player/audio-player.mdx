@@ -49,12 +49,14 @@ The seek control announces the elapsed time and duration, for example “1:05 of
 
 {/* api-table:start */}
 
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `labels` | `Partial<AudioPlayerLabels>` | No | Override control labels, error messages, or the seek value text. |
-| `src` | `string` | Yes | URL of an audio file supported by the browser. |
-| `transcript` | `ReactNode` | No | Content displayed by the transcript button. |
+Props: `AudioPlayerProps`
 
-Also accepts the other props of a `div`, including `ref` and `className`.
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `labels` | `Partial<`[`AudioPlayerLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/audio-player/audio-player.tsx)`>` | No | - |
+| `src` | `string` | Yes | - |
+| `transcript` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts the other native `<div>` element props.
 
 {/* api-table:end */}
