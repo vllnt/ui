@@ -895,7 +895,7 @@ Endless animations such as spinners are not affected. The fix is planned for
   makes the days interactive. `animate`, `broadcastCalendar`, `dateLib`,
   `noonSafe`, `numerals`, `useAdditionalDayOfYearTokens` and
   `useAdditionalWeekYearTokens` are accepted and do nothing. See
-  [MIGRATION.md](./MIGRATION.md).
+  [MIGRATION.md](https://github.com/vllnt/ui/blob/main/packages/ui/MIGRATION.md).
 - **Accessibility** - `AlertDialog` focuses Cancel first even when Action
   comes first; `CompletionDialog`'s one-key shortcuts ignore typing in fields
   and modified keys; `Combobox` announces its label and chosen value and marks

@@ -87,9 +87,14 @@ for the adapter contract and migration details.
 
 #### AI SDK adapter
 
-Use `@vllnt/ui/adapters/ai-sdk` with the tested pair `ai@7.1.1` and
-`@ai-sdk/react@4.0.196`. Install the matching `@vllnt/ui-core` canary for
-the public agent types. These installs are only needed by adapter consumers.
+For `@vllnt/ui/adapters/ai-sdk`, install the tested SDK versions, Zod and
+stable Core 0.1.0. The adapter imports its public agent types from
+`@vllnt/ui-core/agent`.
+
+```bash
+pnpm add ai@7.1.1 @ai-sdk/react@4.0.196 zod@4.6.7 @vllnt/ui-core@0.1.0
+```
+
 Strict library declaration checking also needs `@types/node` and
 `@types/json-schema` for the SDK's declarations. Include `node` in
 `compilerOptions.types`.
@@ -171,9 +176,9 @@ Live chunk replay and inline citations are not supported yet. Follow
 
 #### Bring your own SDK
 
-The AI SDK adapter is optional. It is one example of mapping a stream to the
-public agent events in `@vllnt/ui-core/agent`. A custom transport or another SDK
-can emit the same typed events with a stable stream ID and consecutive sequence
+Install Core with `pnpm add @vllnt/ui-core@0.1.0`. The AI SDK adapter is
+optional. A custom transport or another SDK can emit the typed events in
+`@vllnt/ui-core/agent` with a stable stream ID and consecutive sequence
 numbers starting at 1. Fold them in order and use the snapshot to render your UI.
 
 ```ts
